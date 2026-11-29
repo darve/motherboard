@@ -9,11 +9,18 @@ drawn, with everything that runs in the lane under the top edge (USB, the spare 
 lines), the audio bus from the P4 to the codec, the link between the two chips, the quiet lines to contacts 6
 to 22, LED data and the backlight, the RP2350's crystal, and the pull-ups at both chips. Every digital line to the
 connector is now drawn.
-The analogue, speaker and supply tracks are not.**
+The analogue and speaker tracks are not.**
 
-**The script's share of the routing is finished. The board is locked for routing by hand: see
-[HAND_ROUTING.md](HAND_ROUTING.md). `core.kicad_pcb` now belongs to whoever is routing it; the script cannot
-write it.**
+**Supply and ground, 2026-11-29.** The board has 180 supply and ground joins to make. David handed them back to
+the script the same day. The script now draws 111 of them: a short stub and a via to its plane for each small
+part, and 14 of the connector's supply and ground contacts. 69 are left, each for a reason: see "Supply and
+ground: what is left".
+
+**The lock is off.** The board was locked for routing by hand earlier the same day. David lifted the lock for
+these joins, with KiCad closed and nothing saved by hand, so `core.kicad_pcb` is the script's board again and
+has the 111 joins in it. An autorouter trial he had on screen was not saved (see "No autorouter" below).
+**Before anyone routes by hand in KiCad again, the lock has to go back on first** (see `HAND_ROUTING.md` in
+the table below), or the next run of the script overwrites that work.
 
 Not ordered. No person has reviewed it.
 
@@ -31,7 +38,9 @@ the board. It is not updated by hand routing.
 | `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 30 meant, 0 unexplained |
 | `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, and copies of three footprints megacondenser uses |
 | `../tools/core/mkboard.py` | Builds the board (outline, parts, nets, planes, and the tracks listed under Stage 1) and the pictures in `img/`. While `HAND_ROUTING.md` exists it leaves `core.kicad_pcb` alone and writes its board into `script_board/` instead |
-| `HAND_ROUTING.md` | **The lock.** While this file exists, `core.kicad_pcb` is being routed by hand and the script will not write it. Only David removes it |
+| `../tools/core/joins.py` | Finds a place for each supply or ground via: over its own plane, clear of everything on both faces, off every pad, not under a crystal or a coil. Used by `mkboard.py` |
+| `HAND_ROUTING.md` | **The lock. Not there at the moment.** While a file of this name exists in this folder, `core.kicad_pcb` is being routed by hand: the script will not write it, and writes its own board into `script_board/` instead. The last one is in git (`git show 3b7c2e1:hardware/core/HAND_ROUTING.md`). Only David puts it on or takes it off |
+| `joins.json` | Written by `mkboard.py`: where each supply or ground via went, and the pads it left unjoined, with the reason |
 | `../tools/core/pinlist.py` | Writes `PINS.md`, the contact list, from the circuit |
 | `../tools/core/kept_places.json` | Where the placement search put each small part that has no place written in `mkboard.py`. The tracks are drawn round those places, so the script reads this file and puts each part back where it was. Without it, taking one part away lets its neighbours shuffle along. To have a part searched for again, delete its line |
 | `PINS.md` | The 67 contacts. **This replaces the first list in the study**: the order changed to suit the layout |
@@ -45,12 +54,11 @@ the board. It is not updated by hand routing.
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
-KiCad's check on the board as the script left it (2026-11-29): no part overlaps another, no clearance errors, no shorts. It lists 260
-unconnected items (the screen bus, the ten lane tracks, the audio bus, the link, the quiet lines, LED data and
-the backlight are routed),
-two vias "connected on one layer only" (the P4 converter's enable and feedback, which finish on the underside
-later), four "isolated copper" notes (plane islands that nothing is joined to
-yet) and silkscreen warnings (part names overlap; they are not laid out yet).
+KiCad's check on the board (2026-11-29, with the supply and ground joins): no part overlaps another, no
+clearance errors, no shorts. It lists 149 unconnected items (it was 260 before the joins), two vias "connected
+on one layer only" (the P4 converter's enable and feedback, which finish on the underside later), three
+"isolated copper" notes (plane islands that nothing is joined to yet) and silkscreen warnings (part names
+overlap; they are not laid out yet). No track is on either inner layer.
 
 ## Audio first: what the placement does about noise
 
@@ -111,6 +119,8 @@ fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be draw
 | **LED data and backlight: RP2350 to contacts 40 and 42** | They start on the top face, because BOOT runs down the card underneath: down from their pins, west beside the I2C pair, and up the screen bus's 45-degree step on its outer side. East of the amp each drops through a via, slants away from the amp's small parts, goes up the card underneath and runs west 0.8 mm north of the amp's supply capacitor. There they turn down to the contacts as the two innermost columns of the nest that USB, serial and the card's lines already use |
 | **The RP2350's five pull-ups** (I2C pair, screen chip-select, RESET, key interrupt) | Underneath, four of them upright in a row just below the chip. The I2C pins are in the middle of the screen bus, where no via fits, so each has a second short track inward to a via inside the chip's pad row, and from there straight down to its resistor. Chip-select has a via just below its pin. RESET's and key interrupt's stand beside the vias their lines already come down through. No via to the 3.3 V layer fits here (the top face is full), so the five are fed from the two supply vias the chip already has on this side; they draw a fraction of a milliamp |
 | **The P4's five pull-ups** (two boot resistors, headphone detect, the codec's I2C pair) | Underneath. BOOT, the second boot strap and headphone detect each get a second short track inward, to a via inside the P4's pad row, and from there straight to their resistor. The boot resistors now stand upright just above the chip. The codec's I2C pull-ups moved from under the codec to the P4 end of the pair: the outer of the two lines steps 0.3 mm further out for a few millimetres, a via sits on each, and the resistors stand beside those vias. 3.3 V comes from supply vias the P4 already has (pins 62 and 96) and, for the I2C pair, from one new via to the 3.3 V layer |
+| **Supply and ground joins: 99 vias, 22 short links, 6 inward** (`joins.py`) | For every pad on ground, 3.3 V, either 5 V, or the P4's 1.1 V that nothing joined yet: a stub of at most a millimetre and one via down to its plane. The via must stand over its own plane on layer 3 (a 5 V via on a 5 V island), clear every other net on both faces, stay off every pad, and not be under a crystal or a coil. It leans away from the part's middle and from the pin the part serves. A big capacitor gets two vias. Where no via fits within a millimetre, the pad is joined to a neighbour on the same supply no more than 0.6 mm away. A chip's ground pin goes straight inward to the chip's own centre pad. Whatever is still left is listed, not forced |
+| **The connector's supply and ground contacts: 14 of 23** | Contacts 68 to 75 (ground, 5 V, ground, 3.3 V) and 36 to 39 (audio 5 V, ground). Each pair of contacts, one on each face, steps onto one row just behind the connector and ends in a via: ground vias in one column, supply vias in the next, so that each via keeps an open side on the inner layers. 5 V runs on along the top face into its capacitor, and audio 5 V into the amp's first 100 uF. The 5 V island's edge moved up 0.15 mm so the 3.3 V vias stand clear of it. Contacts 54 and 58, the two grounds either side of the card's clock: a via each, 1.5 and 2.7 mm behind the connector. On top, four screen lines (D4 to D7) step 0.17 mm aside to let those two vias through |
 
 Battery sense and the spare pin swapped places on the RP2350 (GPIO27 is battery sense now, GPIO26 the spare), so
 that their two tracks do not cross. The contacts did not change.
@@ -135,10 +145,29 @@ Left out on purpose, because each needs a person's judgement:
   offset by a quarter of a millimetre). KiCad's interactive router does this well; a script did not.
 - **The codec's tracks.** Short and wide apart; quick by hand, and they decide the noise.
 
+### Supply and ground: what is left (69 of 180)
+
+| What | Pads | Why it is left |
+|---|---|---|
+| Ground contacts between the audio contacts (1, 2, 3, 4, 7, 11, 15, 19, 23) | 9 | The quiet lines run underneath, half a millimetre apart, and no via fits between them. They want joining on the top face to the audio parts' ground ends, together with the audio tracks |
+| The audio corner: the codec's own 3.3 V (pins 16 and 17, three capacitors, the regulator's output), the ground ends of eight parts beside the codec, and two audio 5 V pads | 17 | One place fits a via for that 3.3 V (kept free: `JOIN_NOT_HERE`). The grounds' nearest via lands among the headphone parts. This corner wants laying out as one piece with the audio tracks, and perhaps a part moved a quarter of a millimetre |
+| The pins of the three converters and the amp, and the two coils' output ends | 10 | Their current loops want wide copper on the surface to their capacitors first. The capacitors themselves have their vias |
+| The P4's 1.1 V: pin 91, a capacitor, two resistors | 4 | As before: pin 91 has no room for a via outside the chip |
+| Pads with lanes underneath and no way through: the RP2350 flash's supply pin, the RP2350 crystal's two ground pads with their capacitors, the ground end of the 5 V capacitor at the connector, and eight more at the two converters | 14 | Each needs a longer track round something, drawn deliberately |
+| Three test pads (5 V, the codec's 3.3 V, the P4's 1.1 V) | 3 | No plane of their own net below them. They need tracks |
+| Supplies that have no plane (the RP2350's 1.1 V, both flash supplies, the amp's filtered 5 V, two more) | 22 joins | Real tracks, not vias |
+
+KiCad counts the 69 as joins still to make between pads; the table counts pads, so its numbers do not add up to
+69 exactly.
+
+The exact list is printed by `mkboard.py` every time it runs.
+
 ### Stage 2, by hand in KiCad (interactive router, "shove" on)
 
-Before the first track:
+Not started. Before the first track:
 
+0. **Put the lock on** (ask for it, or restore `HAND_ROUTING.md` from git as in the table above). Without it
+   the script's next run overwrites whatever was drawn by hand.
 1. In KiCad, open the project `hardware/core/core.kicad_pro`, then open the board from inside the project. Opened
    that way the board gets its design rules (JLCPCB's limits). Opened on its own it does not.
 2. Every track and via the script drew is **locked**. The router goes round a locked track and does not push
@@ -179,7 +208,7 @@ What to route, in this order:
 2. **Speaker**: amp outputs through the beads to contacts 32 to 35 (underside), as a close pair. The amp's
    supply and ground straight up through vias to the two capacitors above it. The gap between the amp and its
    10 uF capacitor (C76) was left empty for this.
-3. The supply pins and contacts listed above as left out.
+3. The supply pins and contacts still left (the table "Supply and ground: what is left").
 4. **The P4's crystal** (no vias, nothing beneath; the RP2350's is drawn), the three converters' loops (short
    and wide). Ground vias beside the RP2350 crystal's two ground pads.
 

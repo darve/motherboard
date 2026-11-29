@@ -28,6 +28,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import circuit  # noqa: E402
+import joins  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "hardware", "core")
@@ -196,7 +197,7 @@ RING = {"U1": (0.95, 1.25), "U3": (1.15, 1.35), "U8": (None, 1.25)}
 P4X, P4Y = 46.5, 11.0
 ISLANDS = [
     # logic 5 V: in at contacts 72 / 73, along the top edge to the 3.3 V converter at the far end
-    ("+5V", [(2.6, -0.5), (72.5, -0.5), (72.5, 10.0), (62.0, 10.0), (62.0, 1.8), (9.0, 1.8), (9.0, 2.9), (2.6, 2.9)], 2),
+    ("+5V", [(2.6, -0.5), (72.5, -0.5), (72.5, 10.0), (62.0, 10.0), (62.0, 1.8), (9.0, 1.8), (9.0, 2.75), (2.6, 2.75)], 2),
     # audio 5 V: in at contacts 36 / 37, under the amp and its capacitors, and nowhere else
     ("+5VA", [(2.6, 9.2), (15.6, 9.2), (15.6, 14.45), (2.6, 14.45)], 2),
     # under the codec's analogue half the third layer is ground too, not 3.3 V ...
@@ -214,6 +215,39 @@ EP_VIAS = {
     "U8": [(0, 0), (-0.65, 0), (0.65, 0), (0, -0.65), (0, 0.65)],
     "U4": [(0, 0)],
 }
+
+# ---- the connector's supply and ground contacts. A pair of contacts (one on each face, a quarter of a millimetre
+# apart) shares a row just behind the connector: (net, contacts, row y, via x's, which capacitor it runs on to).
+# Ground vias stand at x = 3.0 and supply vias at 3.9 and beyond, so that every via keeps an open side on the
+# inner layers: four vias in a tight diamond would cut the one in the middle off from its plane.
+CONTACT_ROWS = [
+    ("GND", (75, 74), 1.825, (3.0,), None),
+    ("+5V", (73, 72), 2.325, (3.9,), "J1"),                 # ... and on along the top face into the 5 V capacitor
+    ("GND", (71, 70), 2.825, (3.0,), None),
+    ("+3V3", (69, 68), 3.325, (3.9, 4.5), None),
+    ("GND", (39, 38), 10.95, (3.0,), None),
+    ("+5VA", (37, 36), 11.45, (3.9,), "100uF#0"),           # ... and on into the amp's first 100 uF
+]
+# Two ground contacts lie among the card's lines, either side of its clock. Underneath, each has a clear run to
+# a via. On top, the screen bus runs past at half-millimetre steps and a via does not fit between two of its
+# lines, so the two lines either side of each via step 0.17 mm away from it: contact -> (via x, step).
+CONTACT_GND = {58: (3.0, 6.0), 54: (4.2, 7.0)}              # contact -> its via
+BUS_STEPS = {59: (3.0, -0.17), 57: (3.0, 0.17), 55: (4.2, -0.17), 53: (4.2, 0.17)}
+
+# ---- supply and ground joins (joins.py): a stub and a via to the plane for every pad on these nets
+JOIN_NETS = ("GND", "+3V3", "+5V", "+5VA", "+3V3A", "P4_VDD_HP")
+# not joined by the script: the contacts (their own piece), and the pins of the three converters and the amp, whose
+# current loops want wide copper on the surface to their capacitors first
+JOIN_LEAVE = {"J1", "U5", "U6", "U9", "L1", "L2", "L3", ("U1", "47"), ("U1", "49"),
+              # the ground ends of the codec's three supply and reference capacitors, in a column beside it: the only
+              # via within reach lands among the headphone tracks' parts. They are joined with the audio tracks
+              ("C57", "2"), ("C58", "2"), ("C62", "2")}
+JOIN_NOT_UNDER = ("Y1", "Y2", "L1", "L2", "L3")       # no via under a crystal or a coil
+# ... and none here: the one place where a via for the codec's own 3.3 V fits (underneath it comes out between the
+# regulator's two rows of pins). Kept for that via, which is drawn with the audio tracks
+JOIN_NOT_HERE = [(10.85, 15.1, 11.75, 15.8)]
+# (face, (x0, y0, x1, y1)): room kept for tracks still to come
+JOIN_KEEP_CLEAR = [("F", (9.3, 12.9, 10.25, 15.7))]   # the headphone tracks' way from their 22 ohm resistors to the 100 uF capacitors
 
 LIBS = {"core": CORE_FP, "megacondenser": CORE_FP, "rpi": CORE_FP}
 PLANES = ("GND", "+3V3", "+5V", "+5VA", "+3V3A", "P4_VDD_HP", "RP_1V1")
@@ -500,9 +534,11 @@ class Card:
         n2 = self.supply_pins("U1", RP_VIA_IN, RP_VIA_R,
                               caps("U1", inner=lambda ref, p: p["value"] == "100nF" and int(p["near"][1]) in RP_CAPS))
         # ground under each chip, on the underside: joins the chip's ground vias to its capacitors' ground ends
+        self.bzones = []
         for chip, half in (("U3", 3.05), ("U1", 1.62)):
             cx, cy = self.centre(chip)
             self.zone("GND", pcbnew.B_Cu, [(cx - half, cy - half), (cx + half, cy - half), (cx + half, cy + half), (cx - half, cy + half)], 1)
+            self.bzones.append((cx - half, cy - half, cx + half, cy + half))
         return n1, n2
 
     def contacts(self):
@@ -537,7 +573,11 @@ class Card:
             start = [(cx, cy)]
             if net_c != net_u:                                   # through its resistor
                 r = self.find("R", net_u, net_c)
-                self.track(pcbnew.F_Cu, [(cx, cy), self.pad(r, "2")], net_c, w)
+                out = [(cx, cy)]
+                if contact in BUS_STEPS:                         # round a ground via that comes up between two lines
+                    vx, d = BUS_STEPS[contact]
+                    out += [(vx - 0.45 - abs(d), cy), (vx - 0.45, cy + d), (vx + 0.45, cy + d), (vx + 0.45 + abs(d), cy)]
+                self.track(pcbnew.F_Cu, out + [self.pad(r, "2")], net_c, w)
                 start = [self.pad(r, "1")]
             elif abs(cy - lane) > 1e-6:                          # step up into its lane just behind the contact
                 start += [(2.4, cy), (2.4 + (cy - lane), lane)]
@@ -950,11 +990,54 @@ class Card:
         self.zone("+3V3", pcbnew.In2_Cu, whole)
         for net, pts, prio in ISLANDS:
             self.zone(net, pcbnew.In2_Cu, pts, prio)
+        pcbnew.ZONE_FILLER(self.board).Fill(self.board.Zones())
+
+    def centre_vias(self):
+        """Ground vias in the chips' centre pads."""
         for chip, offs in EP_VIAS.items():
             cx, cy = self.centre(chip)
             for dx, dy in offs:
                 self.via(cx + dx, cy + dy, "GND")
-        pcbnew.ZONE_FILLER(self.board).Fill(self.board.Zones())
+
+    def contact_joins(self):
+        """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
+        CONTACT_GND). Returns how many contacts were joined."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        n = 0
+        for net, contacts, y, xs, on in CONTACT_ROWS:
+            for c in contacts:
+                assert circuit.EDGE[c] == net, (c, net)
+                px, py = self.pad("J1", c)
+                end = (2.0 if c % 2 else 2.5) + 0.1               # just past the inner end of the contact
+                step = abs(y - py)
+                self.track(F if c % 2 else B, [(px, py), (end, py), (end + step, y), (max(xs), y)], net, 0.25)
+                n += 1
+            for x in xs:
+                self.via(x, y, net)
+            if on:                                                # the supply runs on into its big capacitor
+                ref = self.find("C", net, "GND", on)
+                x0, y0, x1, y1 = self.box(ref)
+                cx, cy = self.pad(ref, "1")
+                ty = min(max(y, cy - 0.45), cy + 0.45)            # a height that is inside the capacitor's pad
+                self.track(F, [(max(xs), y), (cx - 0.9 - abs(ty - y), y), (cx - 0.9, ty), (cx, ty)], net, 0.3)
+        for c, (vx, vy) in CONTACT_GND.items():
+            assert circuit.EDGE[c] == "GND" and c % 2 == 0, c
+            px, py = self.pad("J1", c)
+            self.track(B, [(px, py), (vx, vy)], "GND", 0.25)
+            self.via(vx, vy, "GND")
+            n += 1
+        return n
+
+    def plane_joins(self):
+        """Every supply or ground pad that nothing joins yet: a short stub and a via down to its plane (joins.py).
+        Must run after all other copper is drawn, and before the planes are filled."""
+        nogo = []
+        for ref in JOIN_NOT_UNDER:
+            x0, y0, x1, y1 = self.box(ref)
+            nogo.append((x0 - 0.1, y0 - 0.1, x1 + 0.1, y1 + 0.1))
+        nogo += JOIN_NOT_HERE
+        j = joins.Joiner(self, OX, OY, JOIN_NETS, ISLANDS, bzones=self.bzones, leave=JOIN_LEAVE, nogo=nogo, keep_clear=JOIN_KEEP_CLEAR)
+        return j.run()
 
     # ---- output
     def save(self, path):
@@ -1180,6 +1263,11 @@ if __name__ == "__main__":
     leds = k.led_lines()
     pulls = k.rp_pullups()
     pulls4 = k.p4_pullups()
+    k.centre_vias()
+    joined, not_joined, inward, links = k.plane_joins()
+    contacts = k.contact_joins()
+    not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
+                                                [c for r in CONTACT_ROWS for c in r[1]] + list(CONTACT_GND))]
     k.planes()
     k.save(os.path.join(out, name + ".kicad_pcb"))
     if locked:
@@ -1195,6 +1283,18 @@ if __name__ == "__main__":
     print("LED data and backlight: %d lines drawn, RP2350 to contacts 40 and 42" % leds)
     print("RP2350 pull-ups: %d joined to their lines and to 3.3 V" % pulls)
     print("P4 pull-ups: %d joined to their lines and to 3.3 V" % pulls4)
+    print("supply and ground joins: %d vias with their stubs; %d pads joined to a neighbour on the same supply; "
+          "%d ground pins straight to their chip's centre pad" % (len(joined), links, inward))
+    for net in JOIN_NETS:
+        print("   %-10s %3d" % (net, sum(1 for j in joined if j[0] == net)))
+    print("not joined: %d groups of pads" % len(not_joined))
+    for net, names, why in not_joined:
+        if names[0].split(".")[0] != "J1":
+            print("   %-10s %-40s %s" % (net, " ".join(names)[:40], why))
+    print("   and %d contacts of the connector, left on purpose" % sum(1 for n in not_joined if n[1][0].split(".")[0] == "J1"))
+    print("connector: %d supply and ground contacts joined to their planes" % contacts)
+    json.dump({"vias": [[n, r, p, round(x, 3), round(y, 3)] for n, r, p, x, y in joined], "not_joined": not_joined},
+              open(os.path.join(out, "joins.json"), "w"), indent=0)
     k.picture(os.path.join(out, "img", "placement.png"))
     k.picture(os.path.join(out, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
     k.picture(os.path.join(out, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)
