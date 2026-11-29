@@ -49,7 +49,9 @@ PLACE = {
     # It stands well clear of the codec: its crystal is the nearest oscillator to the audio corner.
     "U1": (26.0, 10.3, 0, "F"),
     "U2": (21.1, 3.2, 0, "F"),          # its flash, by the QSPI pins
-    "Y1": (24.0, 16.9, 0, "F"),
+    # its crystal: left of the two crystal pins, so that the six quiet pins to their right have the room below
+    # them. Turned half round: the crystal's XIN pad is then the one nearest the XIN pin
+    "Y1": (23.0, 16.9, 180, "F"),
     "L1": (28.6, 5.0, 90, "F"),          # the RP2350's core coil, at its regulator pins
     # ESP32-P4, turned so the card and audio pins (39-54) face the connector and the link pins face up
     "U3": (46.5, 11.0, 90, "F"),
@@ -89,6 +91,13 @@ BY_NET = [
     (("R", "LINK_TX_RP", "P4_U0RXD", 0), (32.5, 13.5, (0, 13.5), "B")),
     (("R", "P4_EN_RP", "CHIP_PU", 0), (32.5, 14.5, (0, 14.5), "B")),
     (("R", "P4_READY", "GND", 0), (31.9, 9.5, (60, 9.5), "B")),
+    # the RP2350's crystal parts, top face: the 1k straight under the XOUT pin, XIN's capacitor under that (beside
+    # the crystal's XIN pad), the other capacitor at the crystal's far pad
+    (("R", "RP_XTAL_O", "RP_XOUT", 0), (25.8, 15.475, (25.8, 30), "F")),
+    (("C", "RP_XIN", "GND", 0), (25.75, 17.455, (25.75, 0), "F")),
+    (("C", "RP_XTAL_O", "GND", 0), (20.3, 16.9, (20.3, 30), "F")),
+    # key interrupt's pull-up: underneath, upright beside the via its line comes down through
+    (("R", "+3V3", "KEY_INT", 0), (28.85, 15.25, (28.85, 0), "B")),
     # where 5 V comes in
     (("C", "+5V", "GND", "J1"), (6.6, 1.55, 0, "F")),
     # ---- audio, top face. Turn given as a point = the way pad 1 should face.
@@ -587,7 +596,8 @@ class Card:
         Out of the P4's pins; the four clocked ones through their 33 ohm resistors (two staggered columns, like
         the screen's); west in rows; south in nine columns between the two crystals; west along the card's lower
         edge. I2S and the codec's I2C end at the codec's pins, in the same order, so nothing crosses. Amp enable
-        and headphone detect end at vias: their last stretch is on the underside with the other quiet lines."""
+        and headphone detect run on west past the RP2350's crystal and end at vias: their last stretch is on the
+        underside (quiet_lines), and those vias have to be west of where BOOT comes down the card."""
         F = pcbnew.F_Cu
         c, w = 0.3, 0.15
         # net at the P4, its pad, row after the fan, where its step starts, net after its resistor, column, lane
@@ -598,7 +608,7 @@ class Card:
                 ("AUD_SDA", 97, 12.925, None, None, 34.0, 21.55)]
         asd = self.find("R", "I2S_ASDOUT_C", "I2S_ASDOUT")
         ends = {  # where each lane goes once it is running west along the lower edge
-            "AMP_EN": ("via", 30.6), "HP_DET": ("via", 30.0),
+            "AMP_EN": ("via", 20.1, 18.25), "HP_DET": ("via", 20.1, 18.95),
             "I2S_ASDOUT": ("up", 19.6, None), "I2S_LRCK": ("up", 19.3, 7), "I2S_DSDIN": ("up", 19.0, 6),
             "I2S_SCLK": ("up", 18.7, 5), "I2S_MCLK": ("up", 18.4, 1), "AUD_SCL": ("in", 28), "AUD_SDA": ("in", 27)}
         for net, upad, row, xs, net2, col, lane in rows:
@@ -612,9 +622,9 @@ class Card:
                 pts, net = [self.pad(r, "2")], net2
             pts += [(col + c, row), (col, row + c), (col, lane - c), (col - c, lane)]
             end = ends[net]
-            if end[0] == "via":
-                pts += [(end[1], lane)]
-                self.via(end[1], lane, net)
+            if end[0] == "via":                                  # on west under the crystal, then up a little to its via
+                pts += [(end[1] + (lane - end[2]), lane), (end[1], end[2])]
+                self.via(end[1], end[2], net)
             elif end[0] == "up" and end[2] is None:              # data from the codec: up past its corner to its resistor
                 ax, ay = self.pad(asd, "2")
                 pts += [(end[1] + c, lane), (end[1], lane - c), (end[1], ay + c), (end[1] - c, ay), (ax, ay)]
@@ -709,6 +719,95 @@ class Card:
             ux, uy = self.pad("U3", upad)
             self.track(F, [(vx, vy), (35.0, vy), (35.0 + abs(lane - vy), lane), (ux - 0.2, lane), (ux, lane + 0.2), (ux, uy)], net, w)
         return 5
+
+    def rp_crystal(self):
+        """The RP2350's crystal: top face, no vias.
+
+        XIN goes straight down into the crystal's near pad, 1.5 mm. XOUT goes into its 1k resistor right under
+        the pin; from there the line runs down the crystal's right-hand side and along under it to the far pad.
+        Each load capacitor stands against its crystal pad, with its ground end on the crystal's own ground pad."""
+        F, w = pcbnew.F_Cu, 0.15
+        (nx, ny), (fx, fy) = self.pad("Y1", "1"), self.pad("Y1", "3")       # near pad (XIN) and far pad
+        r = self.find("R", "RP_XTAL_O", "RP_XOUT")
+        cin, cout = self.find("C", "RP_XIN", "GND"), self.find("C", "RP_XTAL_O", "GND")
+        ux, uy = self.pad("U1", 21)
+        self.track(F, [(ux, uy), (ux, 14.45), (ux - 0.5, 14.95), (ux - 0.5, ny - 0.3)], "RP_XIN", w)
+        cx, cy = self.pad(cin, "1")
+        self.track(F, [(cx, cy), (nx + 1.05, cy), (nx + 0.6, cy - 0.45)], "RP_XIN", w)
+        ux, uy = self.pad("U1", 22)
+        rx, ry = self.pad(r, "2")
+        self.track(F, [(ux, uy), (ux, ry - 0.465), (rx, ry - 0.265), (rx, ry)], "RP_XOUT", w)
+        rx, ry = self.pad(r, "1")
+        self.track(F, [(rx, ry), (rx + 0.185, ry), (rx + 0.5, ry + 0.315), (rx + 0.5, 18.3), (rx + 0.25, 18.55),
+                       (fx + 0.2, 18.55), (fx, 18.35), (fx, fy)], "RP_XTAL_O", w)
+        cx, cy = self.pad(cout, "1")
+        self.track(F, [(cx, cy), (fx - 0.4, cy)], "RP_XTAL_O", w)
+        grounds = [self.pad("Y1", "2"), self.pad("Y1", "4")]
+        for cap in (cin, cout):                                              # ground end -> the crystal's nearest ground pad
+            cx, cy = self.pad(cap, "2")
+            gx, gy = min(grounds, key=lambda g: abs(g[0] - cx) + abs(g[1] - cy))
+            self.track(F, [(cx, cy), (gx + (0.5 if cx > gx else -0.4), cy)], "GND", w)
+
+    def quiet_lines(self):
+        """The slow lines to contacts 6-22, and the last stretch of amp enable and headphone detect: underside.
+
+        Six leave the RP2350's lower side: on the top face they open from 0.4 to 0.45 mm apart and each drops
+        through its own via in a slanting row (as the card's lines do at the P4). Two more leave its right-hand
+        side and come down a corridor between the chip and the link's vias. BOOT comes down the card from its
+        resistor by the flash pins. Underneath they all slant south-west into nine lanes along the card's lower
+        edge, pass under the codec (two ground layers between), and turn up to the contacts in nine columns:
+        the lowest lane takes the column nearest the contacts, so nothing crosses.
+        Amp enable and headphone detect come down further west than BOOT, so BOOT never has to cross them."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        c, w = 0.3, 0.15
+
+        def lane(j):                    # lane j, counted from the codec's side: 0 = BOOT ... 8 = SPARE, by the card's edge
+            return 19.38 + 0.28 * j
+
+        def to_contact(net, pts, j, contact):
+            """West along lane j, up to the contact's row in column j, and in. The card is narrower at the
+            connector (its lower edge steps in by 1.1 mm), so each lane leaves the edge on a slant before it gets
+            there: the outer the lane, the longer the slant."""
+            px, py = self.pad("J1", contact)
+            col, d = 5.01 - 0.27 * j, 0.72 + 0.16 * j
+            self.track(B, pts + [(col + d, lane(j)), (col, lane(j) - d), (col, py + c), (col - c, py), (px, py)], net, w)
+        # 1. the six on the chip's lower side: SWCLK nearest the crystal, key interrupt nearest the corner
+        south = [("SWCLK", 24, 20), ("SWDIO", 25, 18), ("RP_RUN", 26, 16), ("ENC_A", 27, 14), ("ENC_B", 28, 12), ("KEY_INT", 29, 10)]
+        via = {}
+        for i, (net, upad, contact) in enumerate(south):
+            ux, uy = self.pad("U1", upad)
+            fx, vy = 26.75 + 0.45 * i, 15.45 + 0.45 * i
+            self.track(F, [(ux, uy), (ux, 14.3), (fx, 14.3 + fx - ux), (fx, vy)], net, w)
+            self.via(fx, vy, net)
+            via[net] = (fx, vy)
+            to_contact(net, [(fx, vy), (fx - (lane(i + 1) - vy), lane(i + 1))], i + 1, contact)
+        # their two pull-ups stand just north of the via row
+        for net in ("RP_RUN", "KEY_INT"):
+            rx, ry = self.pad(self.find("R", "+3V3", net), "2")
+            vx, vy = via[net]
+            assert abs(rx - vx) < 0.25, "%s: its pull-up has moved away from its via" % net
+            self.track(B, [(vx, vy), (vx, ry)], net, w)
+        # 2. the two on the chip's right-hand side: a via each, then down a corridor beside the chip
+        for net, upad, vy, col, turn, j, contact in (("ADC_IN", 41, 9.15, 29.65, 18.6, 7, 8), ("SPARE", 40, 9.75, 29.95, 18.75, 8, 6)):
+            ux, uy = self.pad("U1", upad)
+            d = abs(vy - uy)
+            self.track(F, [(ux, uy), (30.25 - d, uy), (30.25, vy), (30.4, vy)], net, w)
+            self.via(30.4, vy, net)
+            to_contact(net, [(30.4, vy), (col + 0.25, vy), (col, vy + 0.25), (col, turn), (col - (lane(j) - turn), lane(j))], j, contact)
+        # 3. BOOT: from its 1k by the flash pins, down the card west of the RP2350
+        bx, by = self.pad(self.find("R", "BOOT", "RP_QSPI_SS"), "1")
+        to_contact("BOOT", [(bx, by), (bx, by + 0.4), (20.65, by + 0.4 + bx - 20.65), (20.65, lane(0) - c), (20.65 - c, lane(0))], 0, 22)
+        # 4. headphone detect: the lane nearest the codec, to its filter capacitor and on to its resistor
+        hx, hy = self.pad(self.find("C", "HP_DET", "GND"), "1")
+        rx, ry = self.pad(self.find("R", "HP_DETECT", "HP_DET"), "2")
+        self.track(B, [(20.1, 18.95), (19.95, 19.1), (hx + c, 19.1), (hx, 19.1 - c), (hx, hy),
+                       (hx + 0.275, hy - 0.3), (rx - 0.06, ry + 0.55), (rx - 0.06, ry)], "HP_DET", w)
+        # 5. amp enable: straight up the card, then round the top of the amp's small parts into its pin and pull-down
+        (ex, ey), (px, py) = self.pad("U9", "1"), self.pad(self.find("R", "AMP_EN", "GND"), "1")
+        y = ey - 0.025
+        self.track(B, [(20.1, 18.25), (20.1, 9.3 + c), (20.1 - c, 9.3), (15.2 + c, 9.3), (15.2, 9.3 + c), (15.2, y)], "AMP_EN", w)
+        self.track(B, [(px, y), (ex, y)], "AMP_EN", w)
+        return len(south) + 3
 
     def planes(self):
         whole = [(2.6, -0.5), (L + 0.5, -0.5), (L + 0.5, W + 0.5), (2.6, W + 0.5)]
@@ -812,8 +911,16 @@ def build():
                      (15.0, 18.6, 31.3, 21.8, "audio-bus"),                    # and west along the lower edge to the codec
                      (29.95, 10.8, 31.4, 13.4, "link-vias"),                   # the link's vias beside the RP2350,
                      (32.8, 3.6, 48.8, 5.45, "link"),                          # its way along the top face to the P4,
-                     (40.4, 5.2, 42.0, 6.7, "converter-vias")]                 # and the P4 converter's two control vias
-    k.taken["B"] += [(29.5, 18.4, 31.1, 19.8, "audio-vias"),
+                     (40.4, 5.2, 42.0, 6.7, "converter-vias"),                 # and the P4 converter's two control vias
+                     (26.35, 14.44, 29.3, 18.1, "quiet-fan"),                  # six quiet lines leaving the RP2350 southwards
+                     (29.95, 9.1, 31.4, 10.8, "quiet-vias"),                   # and two leaving it eastwards
+                     (25.9, 15.9, 26.6, 18.75, "crystal"), (21.6, 18.4, 26.6, 18.75, "crystal"),   # the crystal's own tracks
+                     (19.8, 17.9, 20.45, 19.3, "audio-vias")]                  # amp enable and headphone detect go under here
+    k.taken["B"] += [(19.8, 17.9, 20.45, 19.3, "audio-vias"),
+                     (19.4, 15.3, 30.3, W, "quiet-lines"),                     # the quiet lines: down from the RP2350 to their lanes,
+                     (29.4, 9.0, 30.25, 15.3, "quiet-lines"),                  # the two from its right-hand side,
+                     (19.8, 7.9, 21.0, 15.3, "quiet-lines"),                   # BOOT and amp enable, side by side down the card
+                     (15.0, 9.0, 19.8, 9.6, "quiet-lines"),                    # amp enable, round the top of the amp's small parts
                      (33.0, 3.7, 34.7, 13.5, "link"),                          # the link's way up the card, underneath
                      (33.5, 14.1, 41.1, 15.4, "link"),                         # the P4's reset line
                      (40.5, 5.45, 41.9, 6.7, "converter-vias"),
@@ -894,6 +1001,8 @@ if __name__ == "__main__":
     audio = k.audio_bus()
     k.p4_corner()
     linked = k.link()
+    k.rp_crystal()
+    quiet = k.quiet_lines()
     k.planes()
     k.save(os.path.join(OUT, "core.kicad_pcb"))
     print("supply pins drawn to their capacitors: %d on the P4, %d on the RP2350" % drawn)
@@ -901,6 +1010,7 @@ if __name__ == "__main__":
     print("lane under the top edge: %d lines drawn (USB pair, serial pair, the card's six)" % lanes)
     print("audio bus: %d lines drawn, P4 to the audio corner" % audio)
     print("link between the chips: %d lines drawn; the P4's corner supply pins drawn" % linked)
+    print("quiet lines to contacts 6-22: %d drawn; amp enable and headphone detect finished; RP2350 crystal drawn" % quiet)
     k.picture(os.path.join(OUT, "img", "placement.png"))
     k.picture(os.path.join(OUT, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
     k.picture(os.path.join(OUT, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)

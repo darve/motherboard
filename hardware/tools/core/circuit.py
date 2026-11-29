@@ -93,7 +93,7 @@ def build():
         22: "RP_GPIO22",                       # spare, on a test pad
         23: "P4_BOOT_RP", 24: "P4_READY",      # in this order the link's tracks reach the P4's pins without crossing
         25: "RP_GPIO25",                       # spare, on a test pad
-        26: "ADC_IN", 27: "SPARE",             # both can read an analogue level
+        26: "SPARE", 27: "ADC_IN",             # both can read an analogue level; this way round their tracks do not cross
         28: "UART_TX", 29: "UART_RX",          # UART0: spare pair for the face board (MIDI one day)
     }
     rp_pad = {0: 2, 1: 3, 2: 4, 3: 5, 4: 7, 5: 8, 6: 9, 7: 10, 8: 12, 9: 13, 10: 14, 11: 15, 12: 16, 13: 17, 14: 18,

@@ -172,7 +172,7 @@ def main():
     for pad, name in rpa.items():
         if name.startswith("GPIO"):
             g = int(re.match(r"GPIO(\d+)", name).group(1))
-            want = {0: "RP_D0", 8: "LCD_TE", 12: "I2C_SDA", 20: "LINK_TX_RP", 26: "ADC_IN", 29: "UART_RX"}.get(g)
+            want = {0: "RP_D0", 8: "LCD_TE", 12: "I2C_SDA", 20: "LINK_TX_RP", 27: "ADC_IN", 29: "UART_RX"}.get(g)
             if want and u1[pad] != want:
                 faults.append("RP2350A pad %s is %s; the circuit has %s there, not %s" % (pad, name, u1[pad], want))
     if set(u1) != set(rpa):

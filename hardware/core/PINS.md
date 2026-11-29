@@ -14,9 +14,9 @@ underneath. Contact n sits 20.5 - n/4 mm from the long edge by contact 75.
 | 3 | top | GND | | | | | |
 | 4 | under | GND | | | | | |
 | 5 | top | LINE_IN_L | in | 1 V rms | P4 | codec LIN1 | Ground on both sides |
-| 6 | under | SPARE | both | 0 to 3.3 V | RP2350 | GPIO27 | The one free pin. Can read an analogue level |
+| 6 | under | SPARE | both | 0 to 3.3 V | RP2350 | GPIO26 | The one free pin. Can read an analogue level |
 | 7 | top | GND | | | | | |
-| 8 | under | ADC_IN | in | 0 to 3.3 V | RP2350 | GPIO26 | Battery level, later |
+| 8 | under | ADC_IN | in | 0 to 3.3 V | RP2350 | GPIO27 | Battery level, later |
 | 9 | top | LINE_IN_R | in | 1 V rms | P4 | codec RIN1 | Ground on both sides |
 | 10 | under | KEY_INT | in | 3.3 V | RP2350 | GPIO18 | The key expander pulls it low. 10k pull-up on the card |
 | 11 | top | GND | | | | | |
