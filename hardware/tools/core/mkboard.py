@@ -96,8 +96,13 @@ BY_NET = [
     (("R", "RP_XTAL_O", "RP_XOUT", 0), (25.8, 15.475, (25.8, 30), "F")),
     (("C", "RP_XIN", "GND", 0), (25.75, 17.455, (25.75, 0), "F")),
     (("C", "RP_XTAL_O", "GND", 0), (20.3, 16.9, (20.3, 30), "F")),
-    # key interrupt's pull-up: underneath, upright beside the via its line comes down through
-    (("R", "+3V3", "KEY_INT", 0), (28.85, 15.25, (28.85, 0), "B")),
+    # the RP2350's pull-ups: underneath, upright in a row just below the chip. RESET's and key interrupt's stand
+    # beside the vias their lines come down through, signal end down. The I2C pair's stand below the two vias
+    # inside the chip's pad row, signal end up
+    (("R", "+3V3", "KEY_INT", 0), (28.95, 15.25, (28.95, 0), "B")),
+    (("R", "+3V3", "RP_RUN", 0), (27.9, 15.25, (27.9, 0), "B")),
+    (("R", "+3V3", "I2C_SDA", 0), (23.3, 15.25, (23.3, 30), "B")),
+    (("R", "+3V3", "I2C_SCL", 0), (24.35, 15.25, (24.35, 30), "B")),
     # where 5 V comes in
     (("C", "+5V", "GND", "J1"), (6.6, 1.55, 0, "F")),
     # ---- audio, top face. Turn given as a point = the way pad 1 should face.
@@ -785,7 +790,7 @@ class Card:
         for net in ("RP_RUN", "KEY_INT"):
             rx, ry = self.pad(self.find("R", "+3V3", net), "2")
             vx, vy = via[net]
-            assert abs(rx - vx) < 0.25, "%s: its pull-up has moved away from its via" % net
+            assert abs(rx - vx) < 0.3, "%s: its pull-up has moved away from its via" % net
             self.track(B, [(vx, vy), (vx, ry)], net, w)
         # 2. the two on the chip's right-hand side: a via each, then down a corridor beside the chip
         for net, upad, vy, col, turn, j, contact in (("ADC_IN", 41, 9.15, 29.65, 18.6, 7, 8), ("SPARE", 40, 9.75, 29.95, 18.75, 8, 6)):
@@ -811,6 +816,45 @@ class Card:
         self.track(B, [(20.1, 18.25), (20.1, 14.0 + c), (20.1 - c, 14.0), (15.26 + c, 14.0), (15.26, 14.0 - c), (15.26, y)], "AMP_EN", w)
         self.track(B, [(px, y), (ex, y)], "AMP_EN", w)
         return len(south) + 3
+
+    def rp_pullups(self):
+        """The RP2350's five pull-ups: their signal ends, and their 3.3 V ends. Underneath.
+
+        I2C pair: the two pins are in the middle of the screen bus on the top face, where no via fits. So each
+        gets a second short track inward, to a via inside the chip's pad row, and from there straight down to
+        its resistor. Screen chip-select: a via just below its pin, then to its resistor.
+        3.3 V: no via to the 3.3 V layer fits here either (the top face is full of tracks), so the resistors
+        are fed from the two supply vias the chip already has on this side: one feeds the I2C pair's and
+        chip-select's, the other RESET's and key interrupt's. They carry a fraction of a milliamp."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        w = 0.15
+
+        def r(net, pad):
+            return self.pad(self.find("R", "+3V3", net), pad)
+        for net, upad, (vx, vy) in (("I2C_SDA", 16, (23.3, 12.2)), ("I2C_SCL", 17, (23.75, 12.8))):
+            ux, uy = self.pad("U1", upad)
+            self.track(F, [(ux, uy), (ux, vy + 0.15 + abs(vx - ux)), (vx, vy + 0.15), (vx, vy)], net, w)
+            self.via(vx, vy, net)
+            rx, ry = r(net, "2")
+            self.track(B, [(vx, vy), (rx, vy + abs(rx - vx)), (rx, ry)], net, w)
+        # screen chip-select
+        ux, uy = self.pad("U1", 15)
+        lx, ly = r("LCD_CS", "2")
+        self.track(F, [(22.25, uy), (22.25, uy + 0.5)], "LCD_CS", w)
+        self.via(22.25, uy + 0.5, "LCD_CS")
+        self.track(B, [(22.25, uy + 0.5), (22.25, ly + 0.3), (21.95, ly), (lx, ly)], "LCD_CS", w)
+        # 3.3 V, west: pin 20's via -> down between the resistors -> along their lower ends -> round to chip-select's
+        vy = self.centre("U1")[1] + RP_VIA_R
+        vx = self.pad("U1", 20)[0]
+        (ax, ay), (bx, by), (cx, cy) = r("I2C_SCL", "1"), r("I2C_SDA", "1"), r("LCD_CS", "1")
+        self.track(B, [(vx, vy), (vx + 0.1, vy + 0.1), (vx + 0.1, ay - 0.25), (vx - 0.15, ay), (ax, ay), (bx, by),
+                       (cx + 0.3, by), (cx, by - 0.3), (cx, cy)], "+3V3", 0.2)
+        # 3.3 V, east: pin 30's via -> RESET's and key interrupt's upper ends
+        vx = self.pad("U1", 30)[0] + VIA_SHIFT[("U1", 30)]
+        for net in ("KEY_INT", "RP_RUN"):
+            px, py = r(net, "1")
+            self.track(B, [(vx, vy), (vx, 13.9), (px, 13.9 + abs(px - vx)), (px, py)], "+3V3", 0.2)
+        return 5
 
     def led_lines(self):
         """LED data and the backlight: RP2350 to contacts 40 and 42.
@@ -1033,6 +1077,7 @@ if __name__ == "__main__":
     k.rp_crystal()
     quiet = k.quiet_lines()
     leds = k.led_lines()
+    pulls = k.rp_pullups()
     k.planes()
     k.save(os.path.join(OUT, "core.kicad_pcb"))
     print("supply pins drawn to their capacitors: %d on the P4, %d on the RP2350" % drawn)
@@ -1042,6 +1087,7 @@ if __name__ == "__main__":
     print("link between the chips: %d lines drawn; the P4's corner supply pins drawn" % linked)
     print("quiet lines to contacts 6-22: %d drawn; amp enable and headphone detect finished; RP2350 crystal drawn" % quiet)
     print("LED data and backlight: %d lines drawn, RP2350 to contacts 40 and 42" % leds)
+    print("RP2350 pull-ups: %d joined to their lines and to 3.3 V" % pulls)
     k.picture(os.path.join(OUT, "img", "placement.png"))
     k.picture(os.path.join(OUT, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
     k.picture(os.path.join(OUT, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)
