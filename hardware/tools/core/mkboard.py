@@ -67,7 +67,8 @@ PLACE = {
     "U5": (39.6, 2.3, 180, "F"),        # as far up the card as it goes (the link runs past just below it); switch pin towards its coil
     "L2": (43.75, 2.3, 0, "F"),
     # 3.3 V converter: the far end, 50 mm from the codec
-    "U6": (67.0, 8.0, 0, "F"),
+    # turned a quarter turn: switch pin and ground towards the coil, input and feedback towards the 5 V capacitor
+    "U6": (67.0, 7.88, 90, "F"),
     "L3": (67.0, 12.0, 0, "F"),
     # ---- the audio corner
     # codec by the analogue contacts, turned half round: analogue supply and reference pins face the connector,
@@ -152,6 +153,13 @@ BY_NET = [
     (("R", "HP_OUT_L", "GND", 0), (6.3, 15.8, (0, 15.8), "B")),
     (("R", "HP_DETECT", "HP_DET", 0), (6.3, 16.9, (0, 16.9), "B")),
     (("C", "HP_DET", "GND", 0), (6.8, 18.2, (0, 18.2), "B")),
+    # the 3.3 V converter. Top face: the 5 V capacitor above the chip, 5 V end over the input pin. Underneath: the
+    # feedback divider beside the via the feedback pin drops through; the enable pull-up beside the enable via
+    (("C", "+5V", "GND", "U6"), (67.0, 4.75, (80, 4.75), "F")),
+    (("R", "BUCK_FB", "GND", 0), (65.35, 5.6, (65.35, 30), "B")),
+    (("R", "BUCK_FB", "+3V3", 0), (64.24, 7.1, (80, 7.1), "B")),
+    (("C", "BUCK_FB", "+3V3", 0), (64.24, 8.15, (80, 8.15), "B")),
+    (("R", "+5V", "BUCK_EN", 0), (67.11, 8.7, (80, 8.7), "B")),
     # the amp's input parts, under the card: each resistor against the end of its pin, each 100 nF where the
     # codec's line reaches it. The inverting line's capacitor and resistor stand below the amp's last pin; the
     # other line passes between that resistor's two pads to its own capacitor beyond
@@ -198,7 +206,7 @@ VIA_SHIFT = {("U1", 1): 0.2, ("U1", 30): -0.2}         # corner pins: the via st
 # parts that must point a given pad at a given place: ref -> (pad, (ref, pad) it should face)
 FACE = {"L1": ("2", ("U1", "48")), "L2": ("1", ("U5", "3")), "L3": ("1", ("U6", "3")),
         "U9": ("8", ("J1", "67")), "U10": ("5", ("U8", "17")), "U2": ("5", ("U1", "57")), "U4": ("1", ("U3", "27")),
-        "U6": ("4", ("J1", "73"))}
+        }
 # how deep under a chip's pad row its capacitors stand (centre of capacitor, inward from the pad), and how far out
 RING = {"U1": (0.95, 1.25), "U3": (1.15, 1.35), "U8": (None, 1.25)}
 
@@ -1185,6 +1193,59 @@ class Card:
         T(F, [J(35), (2.1, 11.75), (2.35, 12.0), (3.0, 12.0)], "SPK_P", 0.2)     # 0.2 mm: the contacts are half a millimetre apart
         T(F, [J(33), (2.1, 12.25), (2.35, 12.5), (3.6, 12.5)], "SPK_N", 0.2)
 
+    def converter_3v3(self):
+        """The 3.3 V converter (TLV62569, SOT-23-5: 1 enable, 2 ground, 3 switch, 4 input, 5 feedback).
+
+        Top face, in a line down the card: 5 V capacitor, chip, coil, output capacitors. The chip is turned so
+        that its switch pin is 0.6 mm from the coil. Input: capacitor straight down into the input pin. Ground:
+        from the ground pin under the chip's body, out between the input and feedback pins, to the capacitor's
+        ground end, with one via under the body. Output: coil to both 22 uF capacitors in wide copper.
+        Underneath: the feedback divider beside the feedback pin's via; the output voltage is sensed at the
+        output capacitor, by its own track; the enable pull-up beside the enable pin's via."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        cin = self.find("C", "+5V", "GND", "U6")
+        r58, r57, c82, r56 = self.find("R", "BUCK_FB", "GND"), self.find("R", "BUCK_FB", "+3V3"), self.find("C", "BUCK_FB", "+3V3"), self.find("R", "+5V", "BUCK_EN")
+        for ref, pad, x, y in (("U6", "1", 66.05, 9.02), ("U6", "2", 67.0, 9.02), ("U6", "3", 67.95, 9.02), ("U6", "4", 67.95, 6.74),
+                               ("U6", "5", 66.05, 6.74), (cin, "1", 67.95, 4.75), (cin, "2", 66.05, 4.75), ("L3", "1", 67.0, 10.93),
+                               ("L3", "2", 67.0, 13.08), (r58, "1", 65.35, 6.11), (r57, "1", 64.75, 7.1), (c82, "1", 64.72, 8.15),
+                               (r56, "1", 67.62, 8.7), (r56, "2", 66.6, 8.7)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        c81 = [r for r, p in self.c.parts.items() if r[0] == "C" and set(p["pins"].values()) == {"+3V3", "GND"} and p["near"] == ("L3", 2)]
+        # input, switch, output
+        T(F, [(67.95, 4.75), (67.95, 6.74)], "+5V", 0.5)
+        T(F, [(67.95, 9.02), (67.95, 10.93)], "BUCK_SW", 0.5)
+        for ref in c81:
+            x, y = self.pad(ref, "1")
+            if x < 65.5:                                                   # the one beside the coil
+                T(F, [(67.0, 13.15), (x, 13.15)], "+3V3", 0.8)
+            else:                                                          # the one below it
+                T(F, [(66.05, 13.2), (66.05, y)], "+3V3", 0.8)
+        # ground: under the body, out between pins 4 and 5, to the input capacitor; one via under the body
+        T(F, [(67.0, 9.02), (67.0, 6.1), (66.4, 5.5), (66.05, 5.15), (66.05, 4.75)], "GND", 0.4)
+        V(67.0, 7.9, "GND")
+        # 5 V to the plane right at the input pin, and to the enable pull-up underneath
+        T(F, [(67.95, 6.74), (68.34, 6.74), (68.6, 7.0)], "+5V", 0.3)
+        V(68.6, 7.0, "+5V")
+        T(B, [(67.62, 8.7), (68.6, 7.72), (68.6, 7.0)], "+5V", 0.2)
+        T(F, [(66.05, 9.02), (66.05, 8.0)], "BUCK_EN", 0.15)
+        V(66.05, 8.0, "BUCK_EN")
+        T(B, [(66.05, 8.0), (66.6, 8.55), (66.6, 8.7)], "BUCK_EN", 0.15)
+        # feedback: pin, via, divider. Kept short and on the far side of the chip from the coil
+        T(F, [(66.05, 6.74), (65.69, 7.1), (65.35, 7.1)], "BUCK_FB", 0.15)
+        V(65.35, 7.1, "BUCK_FB")
+        T(B, [(65.35, 7.1), (65.35, 6.11)], "BUCK_FB", 0.15)
+        T(B, [(65.35, 7.1), (64.75, 7.1)], "BUCK_FB", 0.15)
+        T(B, [(65.35, 7.1), (64.72, 7.73), (64.72, 8.15)], "BUCK_FB", 0.15)
+        # the divider's top end senses the output at the output capacitor, not on the way
+        sx, sy = self.pad(r57, "2")
+        cx, cy = self.pad(c82, "2")
+        T(B, [(sx, sy), (63.5, sy + (sx - 63.5)), (63.5, 13.2)], "+3V3", 0.15)
+        T(B, [(cx, cy), (63.5, cy + (cx - 63.5))], "+3V3", 0.15)
+        V(63.5, 13.2, "+3V3")
+        T(F, [(63.5, 13.2), (64.6, 13.2)], "+3V3", 0.3)
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -1452,6 +1513,7 @@ if __name__ == "__main__":
     k.centre_vias()
     k.audio_corner()
     k.speaker_amp()
+    k.converter_3v3()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in

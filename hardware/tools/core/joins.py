@@ -406,6 +406,20 @@ class Joiner:
                     merged = True
             if not merged:
                 break
+        # A big capacitor's pad wants two vias of its own close by, however else it is joined: a pad that a
+        # hand-drawn track already joins to its plane somewhere else would otherwise get none, and the whole
+        # supply would pass through that one track.
+        for j, P in enumerate(self.pads):
+            if P["net"] in self.nets and P["ref"][0] == "C" and self.width(P) >= 0.4 and not self.left_out(j) and len(P["sides"]) == 1:
+                one = np.array([0.0])
+                near = sum(1 for v in self.vias if v[3] == P["net"] and float(d_rect(one + v[0], one + v[1], P["r"])[0]) <= 1.0)
+                while near < 2:
+                    more = self.best(P, P["net"], reaches[0])
+                    if not more:
+                        break
+                    self.draw(P, P["net"], more[1], more[2], more[3], more[4])
+                    drawn.append((P["net"], P["ref"], P["num"], more[1], more[2]))
+                    near += 1
         left = []
         for group in self.clusters():
             net = self.pads[group[0]]["net"]
