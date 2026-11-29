@@ -88,9 +88,11 @@ def build():
         12: "I2C_SDA", 13: "I2C_SCL",          # I2C0: the face board's bus (key expander). Not the codec's
         14: "LED_DATA", 15: "LCD_BL",
         16: "ENC_A", 17: "ENC_B", 18: "KEY_INT",
-        19: "P4_READY", 20: "LINK_TX_RP", 21: "LINK_RX_RP",   # UART1: the link to the P4
-        22: "P4_EN_RP", 23: "P4_BOOT_RP",
-        24: "RP_GPIO24", 25: "RP_GPIO25",      # spare, on test pads
+        19: "P4_EN_RP",                        # the P4's reset: the lowest link pin, since its track leaves southwards
+        20: "LINK_TX_RP", 21: "LINK_RX_RP",    # UART1: the link to the P4
+        22: "RP_GPIO22",                       # spare, on a test pad
+        23: "P4_BOOT_RP", 24: "P4_READY",      # in this order the link's tracks reach the P4's pins without crossing
+        25: "RP_GPIO25",                       # spare, on a test pad
         26: "ADC_IN", 27: "SPARE",             # both can read an analogue level
         28: "UART_TX", 29: "UART_RX",          # UART0: spare pair for the face board (MIDI one day)
     }
@@ -147,11 +149,11 @@ def build():
     res("10k", "+3V3", "KEY_INT", "RP", near=("U1", rp_pad[18]))
 
     # ============================================================ NEW: the link between the chips
-    res("33R", "LINK_TX_RP", "P4_U0RXD", "LINK", near=("U1", rp_pad[20]), side="F")    # RP2350 -> P4
-    res("33R", "P4_U0TXD", "LINK_RX_RP", "LINK", near=("U3", 69), side="F")           # P4 -> RP2350
-    res("1k", "P4_EN_RP", "CHIP_PU", "LINK", near=("U1", rp_pad[22]), note="RP2350 pulls low to hold the P4 in reset")
+    res("33R", "LINK_TX_RP", "P4_U0RXD", "LINK", near=("U1", rp_pad[20]))              # RP2350 -> P4
+    res("33R", "P4_U0TXD", "LINK_RX_RP", "LINK", near=("U1", rp_pad[21]))              # P4 -> RP2350
+    res("1k", "P4_EN_RP", "CHIP_PU", "LINK", near=("U1", rp_pad[19]), note="RP2350 pulls low to hold the P4 in reset")
     res("1k", "P4_BOOT_RP", "P4_BOOT", "LINK", near=("U1", rp_pad[23]), note="RP2350 pulls low for the P4's loader")
-    res("100k", "P4_READY", GND, "LINK", near=("U1", rp_pad[19]), note="reads low until the P4 firmware drives it")
+    res("100k", "P4_READY", GND, "LINK", near=("U1", rp_pad[24]), note="reads low until the P4 firmware drives it")
 
     # ============================================================ ESP32-P4: the sound engine
     # Pad numbers and names are megacondenser's ESP32-P4 symbol's, as in v5's netlist.
@@ -307,7 +309,7 @@ def build():
                        (GND, "GND"), (GND, "GND"), ("RP_RUN", "RESET"), ("BOOT", "BOOT"), ("SWCLK", "SWCLK"),
                        ("SWDIO", "SWDIO"), ("CHIP_PU", "P4 EN"), ("P4_BOOT", "P4 BOOT"), ("P4_U0TXD", "P4 TX"),
                        ("P4_U0RXD", "P4 RX"), ("P4_USB_DM_T", "P4 D-"), ("P4_USB_DP_T", "P4 D+"), ("P4_READY", "READY"),
-                       ("RP_GPIO24", "GP24"), ("RP_GPIO25", "GP25"), ("P4_GPIO54", "P4 IO54"), ("P4_GPIO0", "P4 IO0")):
+                       ("RP_GPIO22", "GP22"), ("RP_GPIO25", "GP25"), ("P4_GPIO54", "P4 IO54"), ("P4_GPIO0", "P4 IO0")):
         tp(net, label, "TP")
     return c
 

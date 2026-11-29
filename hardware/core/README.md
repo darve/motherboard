@@ -6,7 +6,8 @@ The decisions behind it are in `docs/core-module-study.md`. This file is about t
 **State, 2026-11-29: circuit written and checked against its sources. Every part placed, the audio corner by
 hand. Ground and power planes in. The two processors' supply pins are drawn to their capacitors, and the screen bus is
 drawn, with everything that runs in the lane under the top edge (USB, the spare serial pair, the card's six
-lines) and the audio bus from the P4 to the codec. The other signal tracks are not.**
+lines), the audio bus from the P4 to the codec, and the link between the two chips. The other signal tracks
+are not.**
 Not ordered. No person has reviewed it.
 
 ![top](img/render_top.png)
@@ -18,8 +19,8 @@ Not ordered. No person has reviewed it.
 
 | File | What it is |
 |---|---|
-| `../tools/core/circuit.py` | **The circuit**: 187 parts, 144 nets, as plain data. The one place a net or a pin is decided |
-| `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 28 meant, 0 unexplained |
+| `../tools/core/circuit.py` | **The circuit**: 182 parts, 144 nets, as plain data. The one place a net or a pin is decided |
+| `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 30 meant, 0 unexplained |
 | `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, and copies of three footprints megacondenser uses |
 | `../tools/core/mkboard.py` | Builds `core.kicad_pcb` (outline, parts, nets) and the pictures in `img/` |
 | `../tools/core/pinlist.py` | Writes `PINS.md`, the contact list, from the circuit |
@@ -34,9 +35,10 @@ Not ordered. No person has reviewed it.
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
-KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 331
-unconnected items (the screen bus, the ten lane tracks and the audio bus are routed), two vias "connected on one
-layer only" (amp enable and headphone detect, which finish on the underside later), four "isolated copper" notes (plane islands that nothing is joined to
+KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 307
+unconnected items (the screen bus, the ten lane tracks, the audio bus and the link are routed), four vias
+"connected on one layer only" (amp enable, headphone detect, and the P4 converter's enable and feedback: all four
+finish on the underside later), four "isolated copper" notes (plane islands that nothing is joined to
 yet) and silkscreen warnings (part names overlap; they are not laid out yet).
 
 ## Audio first: what the placement does about noise
@@ -87,11 +89,11 @@ fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be draw
 | A ground area on the underside under each processor | Joins the chip's ground vias to the ground ends of the capacitors standing under it |
 | Ground vias in the centre pads | Both processors, the codec, both flash chips |
 | **The screen bus and the face board's I2C pair: 14 lines, contact to chip** | Top face only, no vias. Out of each contact, through its series resistor (two columns, on the contacts' own spacing), east in lanes above the amp's capacitors, then all fourteen step down together at 45 degrees, 0.4 mm apart, into the RP2350's pins, which are in the same order. Nothing crosses |
-
 | **USB pair and the spare serial pair: RP2350 to contacts 44 to 50** | USB: chip, 27 ohm, a via each, then side by side on the underside in the lane under the top edge. Serial: a via beside the chip, up the card underneath, into the same lane. At the connector each lane turns down to its contact in its own column, lowest lane first, so nothing crosses. |
 | **The card's six lines: P4 to contacts 52 to 66** | Top face: out of the P4's pins (0.35 mm apart), fanned to 0.45 mm, each to its own via in a slanting row; a via needs that much room to let its neighbour's track past. Underside: west in the same rows, up the card in six columns, along the lane above the USB and serial tracks, and down to the contacts in the same nested steps. The clock goes through its 33 ohm resistor on the way up, with wider spacing either side of it |
-
 | **The audio bus: nine lines, P4 to the audio corner** | Top face. Out of the P4's pins; the four clocked I2S lines through their 33 ohm resistors (two staggered columns beside the P4, on rows opened to half a millimetre); west in rows; south in nine columns between the two crystals; west along the card's lower edge, under the RP2350's crystal. I2S and the codec's I2C end at the codec's digital pins, in the same order, so nothing crosses and nothing passes the codec's analogue side. Amp enable and headphone detect end at two vias; their last stretch is on the underside with the quiet lines |
+| **The P4's top-left corner: supply pins 71 to 77** | Seven pins side by side, 0.35 mm apart. 71 and 73 go inward to a via each; 75 and 77 (both 3.3 V) share one via inward; 72, 74 and 76 go outward to a via each. Underneath, each via runs straight to its capacitor: one row under the chip, two rows just outside it. The converter's feedback and enable pins (78, 79) each go out to a via, so that the corridor above them stays free for the link |
+| **The link: five lines, RP2350 to P4** | A via beside each RP2350 pin. Underneath: through its resistor, then four columns north, nested so nothing crosses. Up through four vias, then four lanes east along the top face, between the P4's converter and the card lines' fan, to the P4's top-side pins. The fifth, the P4's reset, runs underneath along the card to the P4's lower-left pin; its pull-up, capacitor and supervisor are joined there. About 20 mm each. The RP2350's link pins were put in a new order for this (table below), so the lines leave in the order they arrive |
 
 The P4's crystal moved 1 mm to clear the bus's way south; it is 4.5 mm from its pins, as Espressif ask.
 
@@ -100,11 +102,12 @@ pins, as Raspberry Pi lay them out. That also keeps the lane underneath clear. T
 
 Left out on purpose, because each needs a person's judgement:
 
-- **The P4's seven supply pins at its top-left corner (71 to 77)** and its four 1.1 V pins. They sit side by
-  side, 0.35 mm apart; their capacitors stand in two rows just outside the chip, underneath. Intended pattern:
-  71, 73 and 76 go outward to a via, 72 and 74 inward, 75 and 77 share one via inward between them. The 1.1 V
-  pins (26, 54, 76, 91) go to the 1.1 V band on layer 3; pin 91 has no room for a via outside the chip (signals
-  leave there), so feed it underneath from pin 76's via.
+- **The P4's 1.1 V pins (26, 54, 91)** and the joins from pin 76's via and the converter's output to the 1.1 V
+  band on layer 3. Pin 91 has no room for a via outside the chip (signals leave there), so feed it underneath
+  from pin 76's via.
+- **The P4 converter's feedback and enable**, from their two vias to the converter. Feedback is the sensitive
+  one: short, underneath, away from the coil, taken from the output capacitor. Enable has to cross the link's
+  four lanes, so it stays underneath until it is past them.
 - **The RP2350's own regulator** (pins 46 to 50, the 3.3 uH coil and three 4.7 uF). Copy Raspberry Pi's Pico 2
   layout exactly: input capacitor, coil and output capacitor tight together on the chip's side, no copper under
   the coil, the feedback taken from the output capacitor.
@@ -125,10 +128,6 @@ Left out on purpose, because each needs a person's judgement:
 
 Lock everything from stages 1 and 2 first. Then the buses and slow lines:
 
-- the link between the chips. Planned: a via beside each RP2350 link pin, underneath to the north-east, up again
-  west of the card lines' columns, then along the top face between the P4's converter and the card lines' fan to
-  the P4's top-side pins. The P4's reset line goes underneath, south of the audio bus, to its pin at the P4's
-  lower left. The P4's converter enable and feedback pins must go underneath to leave that corridor free;
 - quiet lines to contacts 2 to 22 (underside, in the lane round the codec);
 - pull-ups and test pads.
 
@@ -191,8 +190,10 @@ Why each thing is where it is:
 | 15 | Backlight (v4: 13) | 30 | READY, to the RP2350 |
 | 16, 17 | Encoder A, B (as v4) | 35, 36 | Boot straps |
 | 18 | Key interrupt (new) | 37, 38 | UART0: the link, and the P4's loader |
-| 19 to 23 | Link: READY, TX, RX, P4 reset, P4 boot | 24, 25 | Its own USB, to test pads |
-| 24, 25 | Spare, on test pads | 0, 54 | Spare, on test pads |
+| 19 | Link: P4 reset | 24, 25 | Its own USB, to test pads |
+| 20, 21 | Link: serial out, serial in (UART1) | 0, 54 | Spare, on test pads |
+| 22, 25 | Spare, on test pads | | |
+| 23, 24 | Link: P4 boot, READY | | |
 | 26, 27 | Battery sense, spare (both analogue) | | |
 | 28, 29 | Spare serial pair (UART0) | | |
 

@@ -56,8 +56,8 @@ PLACE = {
     "U4": (56.8, 14.4, 0, "F"),         # its flash, by the flash pins
     "Y2": (36.5, 17.0, 0, "F"),
     # the P4's 1.1 V converter, at the chip's converter pins (77-79): the corner of the P4 furthest from the codec
-    "U5": (39.6, 3.3, 0, "F"),
-    "L2": (43.6, 2.3, 0, "F"),
+    "U5": (39.6, 2.3, 180, "F"),        # as far up the card as it goes (the link runs past just below it); switch pin towards its coil
+    "L2": (43.75, 2.3, 0, "F"),
     # 3.3 V converter: the far end, 50 mm from the codec
     "U6": (67.0, 8.0, 0, "F"),
     "L3": (67.0, 12.0, 0, "F"),
@@ -83,6 +83,12 @@ BY_NET = [
     (("R", "P4_DSDIN", "I2S_DSDIN", 0), (38.0, 11.175, (60, 11.175), "F")),
     (("R", "P4_SCLK", "I2S_SCLK", 0), (39.9, 11.675, (60, 11.675), "F")),
     (("R", "P4_MCLK", "I2S_MCLK", 0), (38.0, 12.175, (60, 12.175), "F")),
+    # the link's series resistors: underneath, east of the RP2350, each in its own row a millimetre apart
+    (("R", "P4_BOOT_RP", "P4_BOOT", 0), (32.5, 11.5, (0, 11.5), "B")),
+    (("R", "P4_U0TXD", "LINK_RX_RP", 0), (32.5, 12.5, (60, 12.5), "B")),
+    (("R", "LINK_TX_RP", "P4_U0RXD", 0), (32.5, 13.5, (0, 13.5), "B")),
+    (("R", "P4_EN_RP", "CHIP_PU", 0), (32.5, 14.5, (0, 14.5), "B")),
+    (("R", "P4_READY", "GND", 0), (31.9, 9.5, (60, 9.5), "B")),
     # where 5 V comes in
     (("C", "+5V", "GND", "J1"), (6.6, 1.55, 0, "F")),
     # ---- audio, top face. Turn given as a point = the way pad 1 should face.
@@ -126,18 +132,18 @@ BY_NET = [
 # "p" = a second row further out. Distances are from the chip's middle, in mm, along the card's x (N, S sides)
 # or y (W, E sides). Laid out so that no two share room at the corners.
 P4_CAPS = {
-    (85, "100nF"): ("W", "i", -2.275), (91, "100nF"): ("W", "i", -0.175), (96, "100nF"): ("W", "i", 1.575),
+    (85, "100nF"): ("W", "i", -1.6), (91, "100nF"): ("W", "i", -0.175), (96, "100nF"): ("W", "i", 1.575),
     (101, "100nF"): ("W", "i", 2.85), (102, "100nF"): ("W", "i", 3.85), (102, "10uF"): ("S", "o", -3.6),
     (62, "100nF"): ("N", "i", 1.25), (67, "100nF"): ("N", "i", -0.5),
     (59, "100nF"): ("N", "o", 2.3), (59, "1uF"): ("N", "o", 1.3), (54, "100nF"): ("N", "o", 4.0),
-    (71, "1uF"): ("N", "o", -1.4), (72, "1uF"): ("N", "o", -2.4), (76, "100nF"): ("N", "o", -3.4),
-    (75, "100nF"): ("N", "o", -4.4), (77, "100nF"): ("N", "o", -5.4),
-    (73, "1uF"): ("N", "p", -1.6), (74, "1uF"): ("N", "p", -2.6), (75, "10uF"): ("N", "p", -4.0), (77, "10uF"): ("N", "p", -5.6),
+    (71, "1uF"): ("N", "i", -1.9), (73, "1uF"): ("N", "i", -2.9),
+    (72, "1uF"): ("N", "o", -2.4), (76, "100nF"): ("N", "o", -3.4), (75, "100nF"): ("N", "o", -4.4), (77, "100nF"): ("N", "o", -5.4),
+    (74, "1uF"): ("N", "p", -2.9), (75, "10uF"): ("N", "p", -4.4), (77, "10uF"): ("N", "p", -6.0),
     (30, "100nF"): ("E", "i", 3.325), (30, "1uF"): ("E", "i", 2.3),
     (51, "100nF"): ("E", "i", -3.9), (51, "10nF"): ("E", "i", -2.9), (51, "4.7uF"): ("E", "o", -4.0),
     (9, "100nF"): ("S", "i", -1.575), (9, "10uF"): ("S", "o", -1.6), (21, "100nF"): ("S", "o", 2.625), (26, "100nF"): ("S", "o", 4.2),
 }
-P4_ROW = {"i": -3.15, "o": 6.55, "p": 8.5}          # distance of the capacitor's middle from the chip's middle
+P4_ROW = {"i": -3.15, "o": 6.65, "p": 8.6}          # distance of the capacitor's middle from the chip's middle
 
 # The RP2350A's capacitors, the same way: all under the chip, inside its pad rows. pad -> (side, distance along it).
 # Slots chosen so that none share room at the corners. 44 + 45 share one, and 53 + 54 share one, as Raspberry Pi do.
@@ -147,13 +153,13 @@ RP_ROW = 1.7                                           # capacitor's middle, fro
 
 # ---- supply pins drawn by the script: pin -> a via just inside the pad row -> the capacitor underneath.
 # Pins listed together share one via between them (same net, neighbours).
-P4_VIA_IN = [(85,), (96,), (101, 102), (62,), (67,), (30,), (51,), (9,)]
+P4_VIA_IN = [(85,), (96,), (101, 102), (62,), (67,), (71,), (73,), (75, 77), (30,), (51,), (9,)]
 RP_VIA_IN = [(1,), (6,), (11,), (20,), (23,), (30,), (38,), (44, 45), (53, 54)]
 P4_VIA_R, RP_VIA_R = 4.15, 2.72                        # where those vias stand, from the chip's middle
 VIA_SHIFT = {("U1", 1): 0.2, ("U1", 30): -0.2}         # corner pins: the via steps this far along the row, off the corner
 
 # parts that must point a given pad at a given place: ref -> (pad, (ref, pad) it should face)
-FACE = {"L1": ("2", ("U1", "48")), "L2": ("1", ("U5", "3")), "L3": ("1", ("U6", "3")), "U5": ("5", ("U3", "78")),
+FACE = {"L1": ("2", ("U1", "48")), "L2": ("1", ("U5", "3")), "L3": ("1", ("U6", "3")),
         "U9": ("8", ("J1", "67")), "U10": ("5", ("U8", "17")), "U2": ("5", ("U1", "57")), "U4": ("1", ("U3", "27")),
         "U6": ("4", ("J1", "73"))}
 # how deep under a chip's pad row its capacitors stand (centre of capacitor, inward from the pad), and how far out
@@ -621,6 +627,89 @@ class Card:
             self.track(F, pts, net, w)
         return len(rows)
 
+    def p4_corner(self):
+        """The P4's top-left corner: supply pins 72, 74, 76 (their neighbours 71, 73 and 75 + 77 go inward with the
+        other supply pins), and the 1.1 V converter's feedback and enable pins.
+
+        72, 74 and 76 each go outward to a via just clear of the pad row; their capacitors stand underneath, just
+        outside the chip. 75 + 77 share a via inside the chip; underneath, a track takes it round the corner to their
+        two capacitors. Feedback and enable each get a via at the corner: both run on underneath to the converter,
+        so that the link has the top face to itself here."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+
+        def cap(pad, value):
+            return next(r for r, p in self.c.parts.items() if r[0] == "C" and p["near"] == ("U3", pad) and p["value"] == value)
+        for pad, value in ((72, "1uF"), (74, "1uF"), (76, "100nF")):
+            px, py = self.pad("U3", pad)
+            net = self.c.parts["U3"]["pins"][str(pad)]
+            self.track(F, [(px, py), (px, 5.5)], net, 0.2)
+            self.via(px, 5.5, net)
+            cx, cy = self.pad(cap(pad, value), "1")
+            if pad == 74:                                       # its capacitor is in the second row: up between two of the first
+                self.track(B, [(px, 5.5), (cx, 5.2), (cx, cy)], net, 0.15)
+            else:
+                self.track(B, [(px, 5.5), (cx, cy)], net, 0.25)
+        a, b = self.pad(cap(75, "100nF"), "1"), self.pad(cap(77, "100nF"), "1")
+        vx, vy = (self.pad("U3", 75)[0] + self.pad("U3", 77)[0]) / 2, self.centre("U3")[1] - P4_VIA_R
+        self.track(B, [(vx, vy), (42.0, vy), (42.0, 5.25), a, b], "+3V3", 0.2)
+        fx, fy = self.pad("U3", 78)
+        self.track(F, [(fx, fy), (fx, 5.75), (fx - 0.2, 5.55), (41.55, 5.55)], "P4_FB_DCDC", 0.15)
+        self.via(41.55, 5.55, "P4_FB_DCDC")
+        ex, ey = self.pad("U3", 79)
+        self.track(F, [(ex, ey), (41.15, ey), (40.875, 6.35)], "P4_EN_DCDC", 0.15)
+        self.via(40.875, 6.35, "P4_EN_DCDC")
+
+    def link(self):
+        """The link between the two processors: serial each way, READY, and the RP2350's hold on the P4's boot and
+        reset pins.
+
+        Out of each RP2350 pin to a via beside the chip. Underneath: east through its series resistor, then (four of
+        them) up the card in four columns to a slanting row of vias west of the card lines' columns. Top face again:
+        east in a lane between the P4's converter and the card lines' fan, over the P4's corner, and down into its
+        top-side pins, which are in the same order. The fifth, reset, runs underneath along the card to the P4's lower
+        left."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        c, w = 0.3, 0.15
+        via_a = {"P4_EN_RP": (31, 30.5), "LINK_TX_RP": (32, 31.1), "LINK_RX_RP": (33, 30.5), "P4_BOOT_RP": (35, 31.1), "P4_READY": (36, 30.5)}
+        y = {}
+        for net, (upad, vx) in via_a.items():
+            ux, uy = self.pad("U1", upad)
+            y[net] = uy
+            self.track(F, [(ux, uy), (vx, uy)], net, w)
+            self.via(vx, uy, net)
+        rb, rr = self.find("R", "P4_BOOT_RP", "P4_BOOT"), self.find("R", "P4_U0TXD", "LINK_RX_RP")
+        rt, re = self.find("R", "LINK_TX_RP", "P4_U0RXD"), self.find("R", "P4_EN_RP", "CHIP_PU")
+        # underneath, RP2350 side. Each line: (points, net)
+        self.track(B, [(30.5, y["P4_READY"]), (31.6, y["P4_READY"]), (32.2, 10.5), (33.2 - c, 10.5), (33.2, 10.5 - c), (33.2, 3.95)], "P4_READY", w)
+        px, py = self.pad(self.find("R", "P4_READY", "GND"), "1")          # its pull-down, tapped off the row
+        self.track(B, [(px, 10.5), (px, py)], "P4_READY", w)
+        self.track(B, [(31.1, y["P4_BOOT_RP"]), self.pad(rb, "1")], "P4_BOOT_RP", w)
+        self.track(B, [self.pad(rb, "2"), (33.6 - c, 11.5), (33.6, 11.5 - c), (33.6, 4.4)], "P4_BOOT", w)
+        self.track(B, [(30.5, y["LINK_RX_RP"]), (31.6, y["LINK_RX_RP"]), (31.8, 12.5), self.pad(rr, "2")], "LINK_RX_RP", w)
+        self.track(B, [self.pad(rr, "1"), (34.0 - c, 12.5), (34.0, 12.5 - c), (34.0, 4.85)], "P4_U0TXD", w)
+        self.track(B, [(31.1, y["LINK_TX_RP"]), (31.22, y["LINK_TX_RP"]), self.pad(rt, "1")], "LINK_TX_RP", w)
+        self.track(B, [self.pad(rt, "2"), (34.4 - c, 13.5), (34.4, 13.5 - c), (34.4, 5.3)], "P4_U0RXD", w)
+        self.track(B, [(30.5, y["P4_EN_RP"]), (30.5, 14.2), (30.8, 14.5), self.pad(re, "1")], "P4_EN_RP", w)
+        ex, ey = self.pad("U3", 103)
+        self.track(B, [self.pad(re, "2"), (40.4, 14.5), (40.7, 14.8), (40.7, ey)], "CHIP_PU", w)
+        self.via(40.7, ey, "CHIP_PU")
+        self.track(F, [(40.7, ey), (ex, ey)], "CHIP_PU", w)
+        # the reset line's own parts stand round that via: pull-up and capacitor underneath, supervisor on top
+        def end(ref):
+            return self.pad(ref, next(n for n, net in self.c.parts[ref]["pins"].items() if net == "CHIP_PU"))
+        for ref in (self.find("R", "+3V3", "CHIP_PU"), self.find("C", "CHIP_PU", "GND")):
+            px, py = end(ref)
+            self.track(B, [(px, ey), (px, py)], "CHIP_PU", w)
+        px, py = end("U7")                                   # round the west end of the supervisor's ground pad
+        self.track(F, [(40.7, ey), (40.7, 16.2), (39.65, 17.25), (39.65, py - 0.3), (39.95, py), (px, py)], "CHIP_PU", w)
+        # top face, to the P4: net, via, lane, P4 pad
+        for net, (vx, vy), lane, upad in (("P4_READY", (33.2, 3.95), 4.3, 60), ("P4_BOOT", (33.6, 4.4), 4.55, 66),
+                                           ("P4_U0TXD", (34.0, 4.85), 4.8, 69), ("P4_U0RXD", (34.4, 5.3), 5.05, 70)):
+            self.via(vx, vy, net)
+            ux, uy = self.pad("U3", upad)
+            self.track(F, [(vx, vy), (35.0, vy), (35.0 + abs(lane - vy), lane), (ux - 0.2, lane), (ux, lane + 0.2), (ux, uy)], net, w)
+        return 5
+
     def planes(self):
         whole = [(2.6, -0.5), (L + 0.5, -0.5), (L + 0.5, W + 0.5), (2.6, W + 0.5)]
         self.zone("GND", pcbnew.In1_Cu, whole)
@@ -721,8 +810,13 @@ def build():
                      (31.3, 9.4, 41.25, 13.3, "audio-bus"),                    # the audio bus: out of the P4 and west,
                      (31.3, 13.3, 34.3, 21.8, "audio-bus"),                    # south between the two crystals,
                      (15.0, 18.6, 31.3, 21.8, "audio-bus"),                    # and west along the lower edge to the codec
-                     (29.95, 11.2, 31.3, 13.4, "link-vias")]                   # room for the link's vias beside the RP2350
+                     (29.95, 10.8, 31.4, 13.4, "link-vias"),                   # the link's vias beside the RP2350,
+                     (32.8, 3.6, 48.8, 5.45, "link"),                          # its way along the top face to the P4,
+                     (40.4, 5.2, 42.0, 6.7, "converter-vias")]                 # and the P4 converter's two control vias
     k.taken["B"] += [(29.5, 18.4, 31.1, 19.8, "audio-vias"),
+                     (33.0, 3.7, 34.7, 13.5, "link"),                          # the link's way up the card, underneath
+                     (33.5, 14.1, 41.1, 15.4, "link"),                         # the P4's reset line
+                     (40.5, 5.45, 41.9, 6.7, "converter-vias"),
                      (34.7, 0.4, 37.3, 9.7, "card-rise"),                      # ... and their way up to the lane, underneath
                      (37.3, 6.6, 41.1, 9.7, "card-rise")]
     # the lanes under the card's top strip, kept free for the tracks to the low-numbered contacts
@@ -735,7 +829,7 @@ def build():
         key = (int(p["near"][1]), p["value"]) if p["near"] and p["near"][0] == "U3" and ref[0] == "C" else None
         if key in P4_CAPS and ref not in k.where:
             side, row, t = P4_CAPS[key]
-            r = abs(P4_ROW[row]) + ({"o": 0.25, "p": 0.55}.get(row, 0) if "0603" in p["fp"] else 0)
+            r = abs(P4_ROW[row]) + ({"o": 0.25, "p": 0.5}.get(row, 0) if "0603" in p["fp"] else 0)
             nx, ny = {"W": (-1, 0), "E": (1, 0), "N": (0, -1), "S": (0, 1)}[side]
             x, y = (cx + nx * r, cy + t) if nx else (cx + t, cy + ny * r)
             rot = k.turn_to(ref, x, y, "B", "1", k.pad("U3", p["near"][1]))
@@ -782,9 +876,9 @@ def build():
         k.beside(ref, target, side, want=want)
     # test pads: the RP2350's beside it, the P4's and the supplies in two rows at the far end
     tps = {c.parts[r]["value"]: r for r in c.parts if c.parts[r]["group"] == "TP"}
-    near_rp = ["RESET", "BOOT", "SWCLK", "SWDIO", "GP24", "GP25"]
+    near_rp = ["RESET", "BOOT", "SWCLK", "SWDIO", "GP22", "GP25"]
     for i, label in enumerate(near_rp):
-        k.beside(tps[label], (32.2 + 2.1 * (i % 3), 1.6 + 2.1 * (i // 3)), "F")
+        k.beside(tps[label], (29.6 + 2.1 * (i % 3), 0.0 + 1.5 + 0.0 * i), "F")
     rest = [r for r in c.parts if c.parts[r]["group"] == "TP" and c.parts[r]["value"] not in near_rp]
     for i, ref in enumerate(rest):
         k.put(ref, 60.7 + 2.08 * (i % 8), 17.4 + 2.1 * (i // 8), 0, "F")
@@ -798,12 +892,15 @@ if __name__ == "__main__":
     bus = k.screen_bus()
     lanes = k.north_lanes() + k.card_lines()
     audio = k.audio_bus()
+    k.p4_corner()
+    linked = k.link()
     k.planes()
     k.save(os.path.join(OUT, "core.kicad_pcb"))
     print("supply pins drawn to their capacitors: %d on the P4, %d on the RP2350" % drawn)
     print("screen bus: %d lines drawn, contact to chip" % bus)
     print("lane under the top edge: %d lines drawn (USB pair, serial pair, the card's six)" % lanes)
     print("audio bus: %d lines drawn, P4 to the audio corner" % audio)
+    print("link between the chips: %d lines drawn; the P4's corner supply pins drawn" % linked)
     k.picture(os.path.join(OUT, "img", "placement.png"))
     k.picture(os.path.join(OUT, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
     k.picture(os.path.join(OUT, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)
