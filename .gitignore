@@ -8,3 +8,6 @@ fp-info-cache
 *.lck
 ~*.lck
 hardware/core/.cache/
+
+# firmware builds dropped here for flashing: not part of this repository
+*.uf2
