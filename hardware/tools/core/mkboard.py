@@ -54,7 +54,7 @@ PLACE = {
     # ESP32-P4, turned so the card and audio pins (39-54) face the connector and the link pins face up
     "U3": (46.5, 11.0, 90, "F"),
     "U4": (56.8, 14.4, 0, "F"),         # its flash, by the flash pins
-    "Y2": (35.6, 15.8, 0, "F"),
+    "Y2": (36.5, 17.0, 0, "F"),
     # the P4's 1.1 V converter, at the chip's converter pins (77-79): the corner of the P4 furthest from the codec
     "U5": (39.6, 3.3, 0, "F"),
     "L2": (43.6, 2.3, 0, "F"),
@@ -79,6 +79,10 @@ BY_NET = [
     (("R", "RP_USB_DM", "USB_DM", 0), (26.6, 5.2, (26.6, 20), "F")),
     # the card clock's series resistor: underneath, in the clock's own column on its way up to the lane
     (("R", "P4_SD_CLK", "SD_CLK", 0), (35.55, 5.5, (35.55, 20), "B")),
+    (("R", "P4_LRCK", "I2S_LRCK", 0), (39.9, 10.675, (60, 10.675), "F")),
+    (("R", "P4_DSDIN", "I2S_DSDIN", 0), (38.0, 11.175, (60, 11.175), "F")),
+    (("R", "P4_SCLK", "I2S_SCLK", 0), (39.9, 11.675, (60, 11.675), "F")),
+    (("R", "P4_MCLK", "I2S_MCLK", 0), (38.0, 12.175, (60, 12.175), "F")),
     # where 5 V comes in
     (("C", "+5V", "GND", "J1"), (6.6, 1.55, 0, "F")),
     # ---- audio, top face. Turn given as a point = the way pad 1 should face.
@@ -560,7 +564,7 @@ class Card:
         r = self.find("R", "P4_SD_CLK", "SD_CLK")
         for k, (net, upad, row, vx, col, lane_y, turn_x, contact) in enumerate(rows):
             ux, uy = self.pad("U3", upad)
-            xs = 40.95 + 0.05 * k                              # lower tracks begin their step sooner: keeps them 0.4 apart
+            xs = 39.6 if net == "SD_CMD" else 40.95 + 0.05 * k  # lower tracks begin their step sooner: keeps them 0.4 apart
             self.track(F, [(ux, uy), (xs, uy), (xs - (row - uy), row), (vx, row)], net, 0.15)
             self.via(vx, row, net)
             rise = [(vx, row), (col + c, row), (col, row - c)]
@@ -569,6 +573,52 @@ class Card:
                 self.lane("SD_CLK", [self.pad(r, "2"), (col, lane_y + c), (col - c, lane_y)], lane_y, turn_x, contact)
             else:
                 self.lane(net, rise + [(col, lane_y + c), (col - c, lane_y)], lane_y, turn_x, contact)
+        return len(rows)
+
+    def audio_bus(self):
+        """The nine lines from the P4 to the audio corner, top face.
+
+        Out of the P4's pins; the four clocked ones through their 33 ohm resistors (two staggered columns, like
+        the screen's); west in rows; south in nine columns between the two crystals; west along the card's lower
+        edge. I2S and the codec's I2C end at the codec's pins, in the same order, so nothing crosses. Amp enable
+        and headphone detect end at vias: their last stretch is on the underside with the other quiet lines."""
+        F = pcbnew.F_Cu
+        c, w = 0.3, 0.15
+        # net at the P4, its pad, row after the fan, where its step starts, net after its resistor, column, lane
+        rows = [("AMP_EN", 87, 9.675, 39.65, None, 31.6, 18.85), ("HP_DET", 88, 9.925, 39.7, None, 31.9, 19.3),
+                ("I2S_ASDOUT", 89, 10.175, 39.75, None, 32.2, 19.75), ("P4_LRCK", 90, 10.675, 41.0, "I2S_LRCK", 32.5, 20.05),
+                ("P4_DSDIN", 92, 11.175, None, "I2S_DSDIN", 32.8, 20.35), ("P4_SCLK", 93, 11.675, 41.1, "I2S_SCLK", 33.1, 20.65),
+                ("P4_MCLK", 94, 12.175, 41.15, "I2S_MCLK", 33.4, 20.95), ("AUD_SCL", 95, 12.675, 41.2, None, 33.7, 21.25),
+                ("AUD_SDA", 97, 12.925, None, None, 34.0, 21.55)]
+        asd = self.find("R", "I2S_ASDOUT_C", "I2S_ASDOUT")
+        ends = {  # where each lane goes once it is running west along the lower edge
+            "AMP_EN": ("via", 30.6), "HP_DET": ("via", 30.0),
+            "I2S_ASDOUT": ("up", 19.6, None), "I2S_LRCK": ("up", 19.3, 7), "I2S_DSDIN": ("up", 19.0, 6),
+            "I2S_SCLK": ("up", 18.7, 5), "I2S_MCLK": ("up", 18.4, 1), "AUD_SCL": ("in", 28), "AUD_SDA": ("in", 27)}
+        for net, upad, row, xs, net2, col, lane in rows:
+            ux, uy = self.pad("U3", upad)
+            pts = [(ux, uy)]
+            if xs is not None:
+                pts += [(xs, uy), (xs - (row - uy), row)]
+            if net2:
+                r = self.find("R", net, net2)
+                self.track(F, pts + [self.pad(r, "1")], net, w)
+                pts, net = [self.pad(r, "2")], net2
+            pts += [(col + c, row), (col, row + c), (col, lane - c), (col - c, lane)]
+            end = ends[net]
+            if end[0] == "via":
+                pts += [(end[1], lane)]
+                self.via(end[1], lane, net)
+            elif end[0] == "up" and end[2] is None:              # data from the codec: up past its corner to its resistor
+                ax, ay = self.pad(asd, "2")
+                pts += [(end[1] + c, lane), (end[1], lane - c), (end[1], ay + c), (end[1] - c, ay), (ax, ay)]
+            elif end[0] == "up":                                 # into the codec's right-hand pins
+                px, py = self.pad("U8", end[2])
+                pts += [(end[1] + c, lane), (end[1], lane - c), (end[1], py + c), (end[1] - c, py), (px, py)]
+            else:                                                # into the codec's lower pins, from below
+                px, py = self.pad("U8", end[1])
+                pts += [(px + c, lane), (px, lane - c), (px, py)]
+            self.track(F, pts, net, w)
         return len(rows)
 
     def planes(self):
@@ -667,8 +717,13 @@ def build():
         x0, y0, x1, y1 = k.box(chip)
         k.taken["F"].append((x0 - grow, y0 - grow, x1 + grow, y1 + grow, chip + "-escape"))
     k.taken["F"] += [(25.15, 3.4, 27.1, 4.25, "usb-vias"), (29.95, 7.9, 31.55, 9.1, "serial-vias"),
-                     (37.9, 6.6, 41.25, 9.6, "card-fan")]                      # the card lines' fan and vias, west of the P4
-    k.taken["B"] += [(34.7, 0.4, 37.3, 9.7, "card-rise"),                      # ... and their way up to the lane, underneath
+                     (37.9, 6.6, 41.25, 9.6, "card-fan"),                      # the card lines' fan and vias, west of the P4
+                     (31.3, 9.4, 41.25, 13.3, "audio-bus"),                    # the audio bus: out of the P4 and west,
+                     (31.3, 13.3, 34.3, 21.8, "audio-bus"),                    # south between the two crystals,
+                     (15.0, 18.6, 31.3, 21.8, "audio-bus"),                    # and west along the lower edge to the codec
+                     (29.95, 11.2, 31.3, 13.4, "link-vias")]                   # room for the link's vias beside the RP2350
+    k.taken["B"] += [(29.5, 18.4, 31.1, 19.8, "audio-vias"),
+                     (34.7, 0.4, 37.3, 9.7, "card-rise"),                      # ... and their way up to the lane, underneath
                      (37.3, 6.6, 41.1, 9.7, "card-rise")]
     # the lanes under the card's top strip, kept free for the tracks to the low-numbered contacts
     k.taken["B"] += [(KEEP_B, 0.0, 36.0, 4.6, "lanes"),            # from the P4 and RP2350 to contacts 44-66
@@ -742,11 +797,13 @@ if __name__ == "__main__":
     drawn = k.power()
     bus = k.screen_bus()
     lanes = k.north_lanes() + k.card_lines()
+    audio = k.audio_bus()
     k.planes()
     k.save(os.path.join(OUT, "core.kicad_pcb"))
     print("supply pins drawn to their capacitors: %d on the P4, %d on the RP2350" % drawn)
     print("screen bus: %d lines drawn, contact to chip" % bus)
     print("lane under the top edge: %d lines drawn (USB pair, serial pair, the card's six)" % lanes)
+    print("audio bus: %d lines drawn, P4 to the audio corner" % audio)
     k.picture(os.path.join(OUT, "img", "placement.png"))
     k.picture(os.path.join(OUT, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
     k.picture(os.path.join(OUT, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)

@@ -6,7 +6,7 @@ The decisions behind it are in `docs/core-module-study.md`. This file is about t
 **State, 2026-11-29: circuit written and checked against its sources. Every part placed, the audio corner by
 hand. Ground and power planes in. The two processors' supply pins are drawn to their capacitors, and the screen bus is
 drawn, with everything that runs in the lane under the top edge (USB, the spare serial pair, the card's six
-lines). The other signal tracks are not.**
+lines) and the audio bus from the P4 to the codec. The other signal tracks are not.**
 Not ordered. No person has reviewed it.
 
 ![top](img/render_top.png)
@@ -34,8 +34,9 @@ Not ordered. No person has reviewed it.
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
-KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 342
-unconnected items (the screen bus and the ten lane tracks are routed), four "isolated copper" notes (plane islands that nothing is joined to
+KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 331
+unconnected items (the screen bus, the ten lane tracks and the audio bus are routed), two vias "connected on one
+layer only" (amp enable and headphone detect, which finish on the underside later), four "isolated copper" notes (plane islands that nothing is joined to
 yet) and silkscreen warnings (part names overlap; they are not laid out yet).
 
 ## Audio first: what the placement does about noise
@@ -90,6 +91,10 @@ fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be draw
 | **USB pair and the spare serial pair: RP2350 to contacts 44 to 50** | USB: chip, 27 ohm, a via each, then side by side on the underside in the lane under the top edge. Serial: a via beside the chip, up the card underneath, into the same lane. At the connector each lane turns down to its contact in its own column, lowest lane first, so nothing crosses. |
 | **The card's six lines: P4 to contacts 52 to 66** | Top face: out of the P4's pins (0.35 mm apart), fanned to 0.45 mm, each to its own via in a slanting row; a via needs that much room to let its neighbour's track past. Underside: west in the same rows, up the card in six columns, along the lane above the USB and serial tracks, and down to the contacts in the same nested steps. The clock goes through its 33 ohm resistor on the way up, with wider spacing either side of it |
 
+| **The audio bus: nine lines, P4 to the audio corner** | Top face. Out of the P4's pins; the four clocked I2S lines through their 33 ohm resistors (two staggered columns beside the P4, on rows opened to half a millimetre); west in rows; south in nine columns between the two crystals; west along the card's lower edge, under the RP2350's crystal. I2S and the codec's I2C end at the codec's digital pins, in the same order, so nothing crosses and nothing passes the codec's analogue side. Amp enable and headphone detect end at two vias; their last stretch is on the underside with the quiet lines |
+
+The P4's crystal moved 1 mm to clear the bus's way south; it is 4.5 mm from its pins, as Espressif ask.
+
 The RP2350's regulator parts (coil, three 4.7 uF, 10 uF, 33 ohm) now stand on the top face beside its regulator
 pins, as Raspberry Pi lay them out. That also keeps the lane underneath clear. Their tracks are not drawn.
 
@@ -120,7 +125,10 @@ Left out on purpose, because each needs a person's judgement:
 
 Lock everything from stages 1 and 2 first. Then the buses and slow lines:
 
-- I2S (top face, from the P4 along the lower half to the codec's right side) and the link (top face);
+- the link between the chips. Planned: a via beside each RP2350 link pin, underneath to the north-east, up again
+  west of the card lines' columns, then along the top face between the P4's converter and the card lines' fan to
+  the P4's top-side pins. The P4's reset line goes underneath, south of the audio bus, to its pin at the P4's
+  lower left. The P4's converter enable and feedback pins must go underneath to leave that corridor free;
 - quiet lines to contacts 2 to 22 (underside, in the lane round the codec);
 - pull-ups and test pads.
 
