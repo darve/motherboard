@@ -118,7 +118,7 @@ EXPECTED = {
     ("U1", "QSPI_SD0"): "no PSRAM", ("U1", "QSPI_SD1"): "no PSRAM", ("U1", "QSPI_SD2"): "no PSRAM",
     ("U1", "QSPI_SD3"): "no PSRAM", ("U1", "QSPI_SCLK"): "no PSRAM",
     ("U1", "RUN"): "v6 tied RUN to the P4-era CHIP_PU net with a button; here it is the RESET contact",
-    ("U1", "SWCLK"): "to the edge and a test pad, not a header", ("U1", "SWDIO"): "as SWCLK",
+    ("U1", "SWCLK"): "to the edge (contacts 18, 20), not a header", ("U1", "SWDIO"): "as SWCLK",
     ("U2", "DO"): "no PSRAM sharing the flash's lines", ("U2", "WP"): "no PSRAM", ("U2", "DI"): "no PSRAM",
     ("U2", "CLK"): "no PSRAM", ("U2", "HOLD"): "no PSRAM",
     ("U7", "RESET"): "NEW: 1k from the RP2350 on the P4's reset line",

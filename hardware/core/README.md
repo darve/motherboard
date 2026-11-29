@@ -21,7 +21,7 @@ Not ordered. No person has reviewed it.
 
 | File | What it is |
 |---|---|
-| `../tools/core/circuit.py` | **The circuit**: 182 parts, 144 nets, as plain data. The one place a net or a pin is decided |
+| `../tools/core/circuit.py` | **The circuit**: 178 parts, 144 nets, as plain data. The one place a net or a pin is decided |
 | `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 30 meant, 0 unexplained |
 | `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, and copies of three footprints megacondenser uses |
 | `../tools/core/mkboard.py` | Builds `core.kicad_pcb` (outline, parts, nets) and the pictures in `img/` |
@@ -37,7 +37,7 @@ Not ordered. No person has reviewed it.
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
-KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 275
+KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 271
 unconnected items (the screen bus, the ten lane tracks, the audio bus, the link, the quiet lines, LED data and
 the backlight are routed),
 two vias "connected on one layer only" (the P4 converter's enable and feedback, which finish on the underside
@@ -143,10 +143,13 @@ Lock everything from stages 1 and 2 first. Then the buses and slow lines:
 - **the pull-ups that are left**: headphone detect's (at the P4), the codec's I2C pair (under the codec) and
   the P4's two boot-strap resistors. Each stands beside tracks that run 0.25 mm apart, so none can be reached
   with a via where it stands. Each has to move, or be reached from the other end of its line;
-- **the test pads**. The four for RESET, BOOT and the debug pair stand above the RP2350, and their lines leave
-  below it. The same four lines are on contacts 16 to 22, so these four pads may not be needed at all (open
-  question for David). The P4's pads are at the far end of the card, past its flash and the 3.3 V converter,
-  which are not routed yet: route those first.
+- **the test pads**. The P4's and the supplies' are at the far end of the card, past the P4's flash and the
+  3.3 V converter, which are not routed yet: route those first. The two for the RP2350's spare pins (GPIO22,
+  25) stand above the chip; their pins are between the link's vias and have no easy way out.
+
+There are no test pads for RESET, BOOT or the debug pair. Those four lines are on contacts 16 to 22, and pads
+for them would have stood on the far side of the RP2350 from where the lines leave it. **Decided by David,
+2026-11-29.** So the RP2350 can only be reset, loaded or debugged through the connector.
 
 Then KiCad's check until clean.
 

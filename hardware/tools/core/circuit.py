@@ -305,9 +305,10 @@ def build():
     c.add("J1", "M.2 key E", "core:M.2_2280-xx-E", EDGE, group="EDGE")
 
     # ============================================================ NEW: test pads
+    # None for RESET, BOOT or the debug pair: those four lines are on contacts 16 to 22, and pads for them would
+    # have stood on the far side of the RP2350 from where the lines leave it. (Decided by David, 2026-11-29.)
     for net, label in (("+5V", "5V"), ("+3V3", "3V3"), ("+3V3A", "3V3A"), ("P4_VDD_HP", "1V1 P4"), ("RP_1V1", "1V1 RP"),
-                       (GND, "GND"), (GND, "GND"), ("RP_RUN", "RESET"), ("BOOT", "BOOT"), ("SWCLK", "SWCLK"),
-                       ("SWDIO", "SWDIO"), ("CHIP_PU", "P4 EN"), ("P4_BOOT", "P4 BOOT"), ("P4_U0TXD", "P4 TX"),
+                       (GND, "GND"), (GND, "GND"), ("CHIP_PU", "P4 EN"), ("P4_BOOT", "P4 BOOT"), ("P4_U0TXD", "P4 TX"),
                        ("P4_U0RXD", "P4 RX"), ("P4_USB_DM_T", "P4 D-"), ("P4_USB_DP_T", "P4 D+"), ("P4_READY", "READY"),
                        ("RP_GPIO22", "GP22"), ("RP_GPIO25", "GP25"), ("P4_GPIO54", "P4 IO54"), ("P4_GPIO0", "P4 IO0")):
         tp(net, label, "TP")

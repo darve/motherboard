@@ -1056,7 +1056,7 @@ def build():
         k.beside(ref, target, side, want=want)
     # test pads: the RP2350's beside it, the P4's and the supplies in two rows at the far end
     tps = {c.parts[r]["value"]: r for r in c.parts if c.parts[r]["group"] == "TP"}
-    near_rp = ["RESET", "BOOT", "SWCLK", "SWDIO", "GP22", "GP25"]
+    near_rp = ["GP22", "GP25"]
     for i, label in enumerate(near_rp):
         k.beside(tps[label], (29.6 + 2.1 * (i % 3), 0.0 + 1.5 + 0.0 * i), "F")
     rest = [r for r in c.parts if c.parts[r]["group"] == "TP" and c.parts[r]["value"] not in near_rp]
