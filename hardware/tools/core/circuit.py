@@ -227,9 +227,9 @@ def build():
                                  "Diodes mark it not for new designs: find a successor before a second order")
     res("10k", "+3V3", "P4_BOOT", "P4", near=("U3", 66)); res("10k", "+3V3", "P4_STRAP36", "P4", near=("U3", 68))
     # SD card (slot 0), for the face board's socket
-    res("33R", "P4_SD_CLK", "SD_CLK", "P4", near=("U3", 84), side="F")
-    for n in ("SD_CMD", "SD_D0", "SD_D1", "SD_D2", "SD_D3"):
-        res("47k", "+3V3", n, "P4", near=("U3", 86))
+    res("33R", "P4_SD_CLK", "SD_CLK", "P4", near=("U3", 84), side="B")
+    # The five 47k pull-ups (command and four data lines) are NOT on the card: they belong on the face board,
+    # beside the card socket, where megacondenser v5 had them. The P4's pins are too close for them here.
     # the P4's own USB (serial / JTAG), to pads: how it takes firmware before the link works
     res("33R", "P4_USB_DP", "P4_USB_DP_T", "P4", near=("U3", 53)); res("33R", "P4_USB_DM", "P4_USB_DM_T", "P4", near=("U3", 52))
 

@@ -77,6 +77,8 @@ BY_NET = [
     # USB: the two 27 ohm resistors side by side above the chip's USB pins, chip end down
     (("R", "RP_USB_DP", "USB_DP", 0), (25.6, 5.2, (25.6, 20), "F")),
     (("R", "RP_USB_DM", "USB_DM", 0), (26.6, 5.2, (26.6, 20), "F")),
+    # the card clock's series resistor: underneath, in the clock's own column on its way up to the lane
+    (("R", "P4_SD_CLK", "SD_CLK", 0), (35.55, 5.5, (35.55, 20), "B")),
     # where 5 V comes in
     (("C", "+5V", "GND", "J1"), (6.6, 1.55, 0, "F")),
     # ---- audio, top face. Turn given as a point = the way pad 1 should face.
@@ -542,6 +544,33 @@ class Card:
             self.lane(net, [(vx, uy), (vx, lane_y + 0.3), (vx - 0.3, lane_y)], lane_y, turn_x, contact)
         return 4
 
+    def card_lines(self):
+        """The card's six lines, P4 to contacts 52-66.
+
+        Top face: out of the P4's pins (0.35 mm apart), fanned to 0.45 mm, each to its own via in a slanting row
+        (a via needs that much room to let its neighbour's track by). Underside: west in the same rows, up the
+        card in six columns, into the lane under the top edge, and down to the contacts as the other lane tracks do.
+        The clock passes through its 33 ohm resistor on the way up."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        # net at the chip, P4 pad, row after the fan, via x, column x, lane y, column at the connector, contact
+        rows = [("SD_D0", 80, 6.975, 40.55, 36.95, 0.9, 5.0, 66), ("SD_D1", 81, 7.425, 40.10, 36.65, 1.2, 5.3, 64),
+                ("SD_D2", 82, 7.875, 39.65, 36.35, 1.5, 5.6, 62), ("SD_D3", 83, 8.300, 39.20, 36.05, 1.8, 5.9, 60),
+                ("P4_SD_CLK", 84, 8.775, 38.75, 35.55, 2.2, 6.35, 56), ("SD_CMD", 86, 9.225, 38.30, 35.05, 2.6, 6.8, 52)]
+        c = 0.3
+        r = self.find("R", "P4_SD_CLK", "SD_CLK")
+        for k, (net, upad, row, vx, col, lane_y, turn_x, contact) in enumerate(rows):
+            ux, uy = self.pad("U3", upad)
+            xs = 40.95 + 0.05 * k                              # lower tracks begin their step sooner: keeps them 0.4 apart
+            self.track(F, [(ux, uy), (xs, uy), (xs - (row - uy), row), (vx, row)], net, 0.15)
+            self.via(vx, row, net)
+            rise = [(vx, row), (col + c, row), (col, row - c)]
+            if net == "P4_SD_CLK":
+                self.track(B, rise + [self.pad(r, "1")], net, 0.15)
+                self.lane("SD_CLK", [self.pad(r, "2"), (col, lane_y + c), (col - c, lane_y)], lane_y, turn_x, contact)
+            else:
+                self.lane(net, rise + [(col, lane_y + c), (col - c, lane_y)], lane_y, turn_x, contact)
+        return len(rows)
+
     def planes(self):
         whole = [(2.6, -0.5), (L + 0.5, -0.5), (L + 0.5, W + 0.5), (2.6, W + 0.5)]
         self.zone("GND", pcbnew.In1_Cu, whole)
@@ -637,7 +666,10 @@ def build():
     for chip, grow in (("U1", 0.7), ("U3", 0.8), ("U8", 0.5)):
         x0, y0, x1, y1 = k.box(chip)
         k.taken["F"].append((x0 - grow, y0 - grow, x1 + grow, y1 + grow, chip + "-escape"))
-    k.taken["F"] += [(25.15, 3.4, 27.1, 4.25, "usb-vias"), (29.95, 7.9, 31.55, 9.1, "serial-vias")]
+    k.taken["F"] += [(25.15, 3.4, 27.1, 4.25, "usb-vias"), (29.95, 7.9, 31.55, 9.1, "serial-vias"),
+                     (37.9, 6.6, 41.25, 9.6, "card-fan")]                      # the card lines' fan and vias, west of the P4
+    k.taken["B"] += [(34.7, 0.4, 37.3, 9.7, "card-rise"),                      # ... and their way up to the lane, underneath
+                     (37.3, 6.6, 41.1, 9.7, "card-rise")]
     # the lanes under the card's top strip, kept free for the tracks to the low-numbered contacts
     k.taken["B"] += [(KEEP_B, 0.0, 36.0, 4.6, "lanes"),            # from the P4 and RP2350 to contacts 44-66
                      (KEEP_B, 4.6, 9.0, 10.5, "lanes"),            # ... turning in to the contacts
@@ -709,12 +741,12 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(OUT, "img"), exist_ok=True)
     drawn = k.power()
     bus = k.screen_bus()
-    lanes = k.north_lanes()
+    lanes = k.north_lanes() + k.card_lines()
     k.planes()
     k.save(os.path.join(OUT, "core.kicad_pcb"))
     print("supply pins drawn to their capacitors: %d on the P4, %d on the RP2350" % drawn)
     print("screen bus: %d lines drawn, contact to chip" % bus)
-    print("lane under the top edge: %d lines drawn (USB pair, serial pair)" % lanes)
+    print("lane under the top edge: %d lines drawn (USB pair, serial pair, the card's six)" % lanes)
     k.picture(os.path.join(OUT, "img", "placement.png"))
     k.picture(os.path.join(OUT, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
     k.picture(os.path.join(OUT, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)

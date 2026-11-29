@@ -62,7 +62,7 @@ underneath. Contact n sits 20.5 - n/4 mm from the long edge by contact 75.
 | 49 | top | LCD_WR | out | 3.3 V | RP2350 | GPIO9 | 22 ohm in series on the card |
 | 50 | under | UART_TX | out | 3.3 V | RP2350 | GPIO28 |  |
 | 51 | top | LCD_TE | in | 3.3 V | RP2350 | GPIO8 |  |
-| 52 | under | SD_CMD | both | 3.3 V | P4 | GPIO44 | 47k pull-up on the card |
+| 52 | under | SD_CMD | both | 3.3 V | P4 | GPIO44 | 47k pull-up on the FACE board, at the socket |
 | 53 | top | LCD_D7 | out | 3.3 V | RP2350 | GPIO7 | 22 ohm in series on the card |
 | 54 | under | GND | | | | | |
 | 55 | top | LCD_D6 | out | 3.3 V | RP2350 | GPIO6 | 22 ohm in series on the card |
@@ -70,13 +70,13 @@ underneath. Contact n sits 20.5 - n/4 mm from the long edge by contact 75.
 | 57 | top | LCD_D5 | out | 3.3 V | RP2350 | GPIO5 | 22 ohm in series on the card |
 | 58 | under | GND | | | | | |
 | 59 | top | LCD_D4 | out | 3.3 V | RP2350 | GPIO4 | 22 ohm in series on the card |
-| 60 | under | SD_D3 | both | 3.3 V | P4 | GPIO42 | 47k pull-up on the card |
+| 60 | under | SD_D3 | both | 3.3 V | P4 | GPIO42 | 47k pull-up on the FACE board, at the socket |
 | 61 | top | LCD_D3 | out | 3.3 V | RP2350 | GPIO3 | 22 ohm in series on the card |
-| 62 | under | SD_D2 | both | 3.3 V | P4 | GPIO41 | 47k pull-up on the card |
+| 62 | under | SD_D2 | both | 3.3 V | P4 | GPIO41 | 47k pull-up on the FACE board, at the socket |
 | 63 | top | LCD_D2 | out | 3.3 V | RP2350 | GPIO2 | 22 ohm in series on the card |
-| 64 | under | SD_D1 | both | 3.3 V | P4 | GPIO40 | 47k pull-up on the card |
+| 64 | under | SD_D1 | both | 3.3 V | P4 | GPIO40 | 47k pull-up on the FACE board, at the socket |
 | 65 | top | LCD_D1 | out | 3.3 V | RP2350 | GPIO1 | 22 ohm in series on the card |
-| 66 | under | SD_D0 | both | 3.3 V | P4 | GPIO39 | 47k pull-up on the card |
+| 66 | under | SD_D0 | both | 3.3 V | P4 | GPIO39 | 47k pull-up on the FACE board, at the socket |
 | 67 | top | LCD_D0 | out | 3.3 V | RP2350 | GPIO0 | 22 ohm in series on the card |
 
 ## Long part, far end (68 to 75): power for the logic

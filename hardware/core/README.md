@@ -5,7 +5,8 @@ The decisions behind it are in `docs/core-module-study.md`. This file is about t
 
 **State, 2026-11-29: circuit written and checked against its sources. Every part placed, the audio corner by
 hand. Ground and power planes in. The two processors' supply pins are drawn to their capacitors, and the screen bus is
-drawn, with the USB pair and the spare serial pair. The other signal tracks are not.**
+drawn, with everything that runs in the lane under the top edge (USB, the spare serial pair, the card's six
+lines). The other signal tracks are not.**
 Not ordered. No person has reviewed it.
 
 ![top](img/render_top.png)
@@ -33,8 +34,8 @@ Not ordered. No person has reviewed it.
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
-KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 359
-unconnected items (only the screen bus, USB and the spare serial pair are routed), four "isolated copper" notes (plane islands that nothing is joined to
+KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 342
+unconnected items (the screen bus and the ten lane tracks are routed), four "isolated copper" notes (plane islands that nothing is joined to
 yet) and silkscreen warnings (part names overlap; they are not laid out yet).
 
 ## Audio first: what the placement does about noise
@@ -86,7 +87,8 @@ fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be draw
 | Ground vias in the centre pads | Both processors, the codec, both flash chips |
 | **The screen bus and the face board's I2C pair: 14 lines, contact to chip** | Top face only, no vias. Out of each contact, through its series resistor (two columns, on the contacts' own spacing), east in lanes above the amp's capacitors, then all fourteen step down together at 45 degrees, 0.4 mm apart, into the RP2350's pins, which are in the same order. Nothing crosses |
 
-| **USB pair and the spare serial pair: RP2350 to contacts 44 to 50** | USB: chip, 27 ohm, a via each, then side by side on the underside in the lane under the top edge. Serial: a via beside the chip, up the card underneath, into the same lane. At the connector each lane turns down to its contact in its own column, lowest lane first, so nothing crosses. The lane has room left above them for the card's six lines |
+| **USB pair and the spare serial pair: RP2350 to contacts 44 to 50** | USB: chip, 27 ohm, a via each, then side by side on the underside in the lane under the top edge. Serial: a via beside the chip, up the card underneath, into the same lane. At the connector each lane turns down to its contact in its own column, lowest lane first, so nothing crosses. |
+| **The card's six lines: P4 to contacts 52 to 66** | Top face: out of the P4's pins (0.35 mm apart), fanned to 0.45 mm, each to its own via in a slanting row; a via needs that much room to let its neighbour's track past. Underside: west in the same rows, up the card in six columns, along the lane above the USB and serial tracks, and down to the contacts in the same nested steps. The clock goes through its 33 ohm resistor on the way up, with wider spacing either side of it |
 
 The RP2350's regulator parts (coil, three 4.7 uF, 10 uF, 33 ohm) now stand on the top face beside its regulator
 pins, as Raspberry Pi lay them out. That also keeps the lane underneath clear. Their tracks are not drawn.
@@ -118,11 +120,6 @@ Left out on purpose, because each needs a person's judgement:
 
 Lock everything from stages 1 and 2 first. Then the buses and slow lines:
 
-- the card's six lines (underside, in the lane kept clear under the top edge: lanes at y 0.9 to 2.6 are
-  free for them, and columns x 5.0 to 6.8 for their turn down to contacts 52 to 66). **This needs the P4's west
-  side designed first**: its pins are 0.35 mm apart, too close for a via each, so the tracks must fan out on the
-  top face before they can drop through. The five series resistors there (card clock, four I2S) and the P4's
-  crystal parts were placed by a script and stand in the way; they want places chosen with that fan in mind;
 - I2S (top face, from the P4 along the lower half to the codec's right side) and the link (top face);
 - quiet lines to contacts 2 to 22 (underside, in the lane round the codec);
 - pull-ups and test pads.
@@ -190,6 +187,21 @@ Why each thing is where it is:
 | 24, 25 | Spare, on test pads | 0, 54 | Spare, on test pads |
 | 26, 27 | Battery sense, spare (both analogue) | | |
 | 28, 29 | Spare serial pair (UART0) | | |
+
+## What the face board must provide
+
+The card leaves these to the board it plugs into:
+
+| What | Why |
+|---|---|
+| 47k pull-ups on the card socket's command line and four data lines, beside the socket | There is no room for them at the P4's pins. This is where megacondenser v5 had them |
+| 5V_AUDIO joined to 5 V at the USB socket, not at the card | So amp current returns to the source without passing the logic's supply. A bead or small resistor in that feed is welcome |
+| Bulk capacitance on both 5 V feeds | The card has 10 uF on logic 5 V and 2 x 100 uF + 10 uF on audio 5 V |
+| The key expander (I2C address 0x20, interrupt to KEY_INT) | Keys, encoder push and card detect are read through it. Pull-ups for I2C and KEY_INT are on the card |
+| Level shifter and 10k pull-down on LED_DATA; a series resistor in LCD_TE at the screen | As megacondenser's boards have them |
+| USB socket with its protection, fuse and power switch; RESET and BOOT buttons to ground; the screen's reset tied to RESET | |
+| RC filters on the encoder's two lines | As megacondenser's boards have them |
+| Nothing on its top surface in the area under the card | The card's own underside parts use most of the 2.5 mm gap |
 
 ## Still to do, in order
 
