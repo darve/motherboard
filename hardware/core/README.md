@@ -7,8 +7,8 @@ The decisions behind it are in `docs/core-module-study.md`. This file is about t
 hand. Ground and power planes in. The two processors' supply pins are drawn to their capacitors, and the screen bus is
 drawn, with everything that runs in the lane under the top edge (USB, the spare serial pair, the card's six
 lines), the audio bus from the P4 to the codec, the link between the two chips, the quiet lines to contacts 6
-to 22, LED data and the backlight, the RP2350's crystal and its five pull-ups. Every digital line to the connector is
-now drawn.
+to 22, LED data and the backlight, the RP2350's crystal, and the pull-ups at both chips. Every digital line to the
+connector is now drawn.
 The analogue, speaker and supply tracks are not.**
 Not ordered. No person has reviewed it.
 
@@ -26,6 +26,7 @@ Not ordered. No person has reviewed it.
 | `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, and copies of three footprints megacondenser uses |
 | `../tools/core/mkboard.py` | Builds `core.kicad_pcb` (outline, parts, nets) and the pictures in `img/` |
 | `../tools/core/pinlist.py` | Writes `PINS.md`, the contact list, from the circuit |
+| `../tools/core/kept_places.json` | Where the placement search put each small part that has no place written in `mkboard.py`. The tracks are drawn round those places, so the script reads this file and puts each part back where it was. Without it, taking one part away lets its neighbours shuffle along. To have a part searched for again, delete its line |
 | `PINS.md` | The 67 contacts. **This replaces the first list in the study**: the order changed to suit the layout |
 | `core.kicad_pro` | Design rules: JLCPCB's 4-layer limits (0.09 mm track and gap, 0.45 / 0.2 mm vias) |
 | `trial/` | The earlier fit test. Superseded |
@@ -37,7 +38,7 @@ Not ordered. No person has reviewed it.
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
-KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 271
+KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 260
 unconnected items (the screen bus, the ten lane tracks, the audio bus, the link, the quiet lines, LED data and
 the backlight are routed),
 two vias "connected on one layer only" (the P4 converter's enable and feedback, which finish on the underside
@@ -102,6 +103,7 @@ fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be draw
 | **Amp enable and headphone detect, last stretch** | Underneath. Headphone detect takes the lane nearest the codec to its filter capacitor and resistor. Amp enable goes up the card, west through the gap between the amp's input capacitors, and up between the amp and its small parts into the amp's pin, with a stub to its pull-down. It passes close to the amp's inputs, which is acceptable because it never changes while sound is playing. Both come down west of BOOT, so BOOT does not have to cross them |
 | **LED data and backlight: RP2350 to contacts 40 and 42** | They start on the top face, because BOOT runs down the card underneath: down from their pins, west beside the I2C pair, and up the screen bus's 45-degree step on its outer side. East of the amp each drops through a via, slants away from the amp's small parts, goes up the card underneath and runs west 0.8 mm north of the amp's supply capacitor. There they turn down to the contacts as the two innermost columns of the nest that USB, serial and the card's lines already use |
 | **The RP2350's five pull-ups** (I2C pair, screen chip-select, RESET, key interrupt) | Underneath, four of them upright in a row just below the chip. The I2C pins are in the middle of the screen bus, where no via fits, so each has a second short track inward to a via inside the chip's pad row, and from there straight down to its resistor. Chip-select has a via just below its pin. RESET's and key interrupt's stand beside the vias their lines already come down through. No via to the 3.3 V layer fits here (the top face is full), so the five are fed from the two supply vias the chip already has on this side; they draw a fraction of a milliamp |
+| **The P4's five pull-ups** (two boot resistors, headphone detect, the codec's I2C pair) | Underneath. BOOT, the second boot strap and headphone detect each get a second short track inward, to a via inside the P4's pad row, and from there straight to their resistor. The boot resistors now stand upright just above the chip. The codec's I2C pull-ups moved from under the codec to the P4 end of the pair: the outer of the two lines steps 0.3 mm further out for a few millimetres, a via sits on each, and the resistors stand beside those vias. 3.3 V comes from supply vias the P4 already has (pins 62 and 96) and, for the I2C pair, from one new via to the 3.3 V layer |
 
 Battery sense and the spare pin swapped places on the RP2350 (GPIO27 is battery sense now, GPIO26 the spare), so
 that their two tracks do not cross. The contacts did not change.
@@ -140,9 +142,6 @@ Left out on purpose, because each needs a person's judgement:
 
 Lock everything from stages 1 and 2 first. Then the buses and slow lines:
 
-- **the pull-ups that are left**: headphone detect's (at the P4), the codec's I2C pair (under the codec) and
-  the P4's two boot-strap resistors. Each stands beside tracks that run 0.25 mm apart, so none can be reached
-  with a via where it stands. Each has to move, or be reached from the other end of its line;
 - **the test pads**. The P4's and the supplies' are at the far end of the card, past the P4's flash and the
   3.3 V converter, which are not routed yet: route those first. The two for the RP2350's spare pins (GPIO22,
   25) stand above the chip; their pins are between the link's vias and have no easy way out.

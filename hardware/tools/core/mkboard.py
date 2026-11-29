@@ -37,6 +37,7 @@ L, W = 80.0, 22.0
 MM, TOMM = pcbnew.FromMM, pcbnew.ToMM
 LR = getattr(pcbnew, "FLIP_DIRECTION_LEFT_RIGHT", True)
 
+KEPT = os.path.join(HERE, "kept_places.json")   # where the search put each small part; see signatures() and build()
 KEEP_F = 4.6          # no parts nearer the connector edge than this on top (the standard says 4.0)
 KEEP_B = 5.3          # ... and underneath (the standard says 5.2)
 EDGE = 0.4            # parts keep this far from the long edges
@@ -103,6 +104,13 @@ BY_NET = [
     (("R", "+3V3", "RP_RUN", 0), (27.9, 15.25, (27.9, 0), "B")),
     (("R", "+3V3", "I2C_SDA", 0), (23.3, 15.25, (23.3, 30), "B")),
     (("R", "+3V3", "I2C_SCL", 0), (24.35, 15.25, (24.35, 30), "B")),
+    # the P4's two boot resistors: underneath, upright just above the chip, each over the via its pin drops through
+    (("R", "+3V3", "P4_BOOT", 0), (46.6, 5.2, (46.6, 0), "B")),
+    (("R", "+3V3", "P4_STRAP36", 0), (45.3, 5.2, (45.3, 0), "B")),
+    # the codec's I2C pull-ups: underneath at the P4 end of the pair, where a via reaches each line. (Under the
+    # codec, where megacondenser had them, the top face is the codec and the underside is the quiet lines' lanes.)
+    (("R", "+3V3", "AUD_SCL", 0), (35.6, 12.4, (0, 12.4), "B")),
+    (("R", "+3V3", "AUD_SDA", 0), (35.6, 13.45, (0, 13.45), "B")),
     # where 5 V comes in
     (("C", "+5V", "GND", "J1"), (6.6, 1.55, 0, "F")),
     # ---- audio, top face. Turn given as a point = the way pad 1 should face.
@@ -296,14 +304,14 @@ class Card:
         fp.SetPosition(pos)
         fp.SetOrientationDegrees(rot)
 
-    def free(self, ref, side, ignore=()):
+    def free(self, ref, side, ignore=(), gap=GAP):
         x0, y0, x1, y1 = self.box(ref)
         if ref == "J1":
             return True
         for a0, b0, a1, b1, who in self.taken[side]:
             if who in ignore:
                 continue
-            if x0 < a1 - GAP and x1 > a0 + GAP and y0 < b1 - GAP and y1 > b0 + GAP:
+            if x0 < a1 - gap and x1 > a0 + gap and y0 < b1 - gap and y1 > b0 + gap:
                 return False
         return x1 <= L and y0 >= 0 and y1 <= W
 
@@ -621,6 +629,9 @@ class Card:
             pts = [(ux, uy)]
             if xs is not None:
                 pts += [(xs, uy), (xs - (row - uy), row)]
+            if net == "AUD_SDA":                                 # steps a little further out west of the resistors:
+                pts += [(37.9, row), (37.9 - (13.25 - row), 13.25)]   # room for a via on each of the two I2C lines
+                row = 13.25
             if net2:
                 r = self.find("R", net, net2)
                 self.track(F, pts + [self.pad(r, "1")], net, w)
@@ -856,6 +867,55 @@ class Card:
             self.track(B, [(vx, vy), (vx, 13.9), (px, 13.9 + abs(px - vx)), (px, py)], "+3V3", 0.2)
         return 5
 
+    def p4_pullups(self):
+        """The pull-ups at the P4: its two boot resistors, headphone detect's, and the codec's I2C pair. Underneath.
+
+        All five lines leave the P4 in bundles 0.25 mm apart, where no via fits. So:
+        - BOOT, the second boot strap and headphone detect each get a second short track inward, to a via inside
+          the chip's pad row (as the supply pins have), and from there straight to their resistor.
+        - The codec's I2C pair run side by side; the outer one steps 0.3 mm further out for a few millimetres,
+          and a via sits on each. Their pull-ups stand right there, not under the codec.
+        3.3 V comes from supply vias the chip already has (pins 62 and 96), and for the I2C pair from one new
+        via to the 3.3 V layer, in the one free spot just south of the audio bus."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        w = 0.15
+        cx, cy = self.centre("U3")
+
+        def r(net, pad):
+            return self.pad(self.find("R", "+3V3", net), pad)
+        # 1. the two boot resistors
+        ny = cy - P4_VIA_R                                    # the via row just inside the chip's top pads
+        for net, upad, vx in (("P4_BOOT", 66, 46.6), ("P4_STRAP36", 68, 45.3)):
+            ux, uy = self.pad("U3", upad)
+            self.track(F, [(ux, uy), (ux, ny - abs(vx - ux)), (vx, ny)], net, w)
+            self.via(vx, ny, net)
+            self.track(B, [(vx, ny), r(net, "2")], net, w)
+        sx = self.pad("U3", 62)[0]                            # 3.3 V: from pin 62's via, up beside them, along their top ends
+        (ax, ay), (bx, by) = r("P4_BOOT", "1"), r("P4_STRAP36", "1")
+        self.track(B, [(sx, ny), (47.21, ny - (sx - 47.21)), (47.21, ay + 0.3), (46.91, ay), (ax, ay), (bx, by)], "+3V3", 0.2)
+        # 2. headphone detect
+        ux, uy = self.pad("U3", 88)
+        hx, hy = r("HP_DET", "2")
+        vy = uy + 0.325
+        assert abs(hy - vy) < 0.25, "headphone detect's pull-up has moved away from its via"
+        self.track(F, [(ux, uy), (42.075, uy), (42.4, vy)], "HP_DET", w)
+        self.via(42.4, vy, "HP_DET")
+        self.track(B, [(42.4, vy), (hx, vy)], "HP_DET", w)
+        # 3.3 V for it, and for the reset line's pull-up below it: from pin 96's via
+        vx, vy = cx - P4_VIA_R, self.pad("U3", 96)[1]
+        (px, py), (qx, qy) = r("HP_DET", "1"), r("CHIP_PU", "1")
+        self.track(B, [(vx, vy), (px + 0.3, vy), (px, vy - 0.3), (px, py)], "+3V3", 0.2)
+        self.track(B, [(px + 0.3, vy), (qx + 0.3, vy), (qx, vy + 0.3), (qx, qy)], "+3V3", 0.2)
+        # 3. the codec's I2C pair: a via on each line, a few tenths of a millimetre from its resistor
+        for net, row, vx in (("AUD_SCL", 12.675, 36.8), ("AUD_SDA", 13.25, 37.0)):
+            self.via(vx, row, net)
+            rx, ry = r(net, "2")
+            self.track(B, [(vx, row), (vx - abs(ry - row), ry), (rx, ry)], net, w)
+        (ax, ay), (bx, by) = r("AUD_SCL", "1"), r("AUD_SDA", "1")
+        self.track(B, [(ax, ay), (bx, by), (bx, by + 0.2), (bx + 0.4, by + 0.6), (35.6, by + 0.6)], "+3V3", 0.2)
+        self.via(35.6, by + 0.6, "+3V3")
+        return 5
+
     def led_lines(self):
         """LED data and the backlight: RP2350 to contacts 40 and 42.
 
@@ -957,9 +1017,26 @@ class Card:
         im.save(path)
 
 
+def signatures(c):
+    """ref -> a name for the part that survives renumbering: what it is, its value, the nets it joins, and which
+    of several alike it is (in the circuit's order)."""
+    seen, out = {}, {}
+    for ref, p in c.parts.items():
+        key = "%s %s: %s" % (ref.rstrip("0123456789"), p["value"], " ".join(sorted(set(str(n) for n in p["pins"].values()))))
+        seen[key] = seen.get(key, 0) + 1
+        out[ref] = "%s #%d" % (key, seen[key])
+    return out
+
+
 def build():
     k = Card()
     c = k.c
+    # Small parts with no place given above are put by a search: the nearest free place to the pin they serve.
+    # Tracks are drawn round where they landed, so once a part has a place it keeps it (kept_places.json);
+    # otherwise taking one part away lets its neighbours shuffle along. To let a part be searched for again,
+    # delete its line from that file.
+    sigs = signatures(c)
+    kept = json.load(open(KEPT)) if os.path.exists(KEPT) else {}
     for ref, (x, y, rot, side) in PLACE.items():
         if ref in FACE:
             pad, (r2, p2) = FACE[ref]
@@ -987,13 +1064,15 @@ def build():
                      (29.95, 9.1, 31.4, 10.8, "quiet-vias"),                   # and two leaving it eastwards
                      (25.9, 15.9, 26.6, 18.75, "crystal"), (21.6, 18.4, 26.6, 18.75, "crystal"),   # the crystal's own tracks
                      (19.8, 17.9, 20.45, 19.3, "audio-vias"),                  # amp enable and headphone detect go under here
-                     (17.5, 12.2, 20.7, 15.35, "led-lines"), (20.3, 14.8, 24.6, 15.4, "led-lines")]   # LED data and backlight
+                     (17.5, 12.2, 20.7, 15.35, "led-lines"), (20.3, 14.8, 24.6, 15.4, "led-lines"),   # LED data and backlight
+                     (34.2, 13.3, 37.7, 13.55, "audio-bus"), (35.3, 13.75, 35.9, 14.3, "audio-bus")]  # the codec I2C line's step, and a 3.3 V via
     k.taken["B"] += [(19.8, 17.9, 20.45, 19.3, "audio-vias"),
                      (19.4, 15.3, 30.3, W, "quiet-lines"),                     # the quiet lines: down from the RP2350 to their lanes,
                      (29.4, 9.0, 30.25, 15.3, "quiet-lines"),                  # the two from its right-hand side,
                      (19.8, 7.9, 21.0, 15.3, "quiet-lines"),                   # BOOT and amp enable, side by side down the card
                      (8.3, 7.4, 19.5, 8.35, "led-lines"),                      # LED data and backlight: west, north of the amp,
                      (17.5, 8.35, 19.5, 13.65, "led-lines"),                   # after coming up the card from their vias
+                     (39.4, 11.7, 42.2, 13.05, "p4-pullups"),                  # 3.3 V to two pull-ups west of the P4
                      (33.0, 3.7, 34.7, 13.5, "link"),                          # the link's way up the card, underneath
                      (33.5, 14.1, 41.1, 15.4, "link"),                         # the P4's reset line
                      (40.5, 5.45, 41.9, 6.7, "converter-vias"),
@@ -1053,7 +1132,17 @@ def build():
         if ref in FACE:
             pad, (r2, p2) = FACE[ref]
             want = (pad, k.pad(r2, p2))
+        if sigs[ref] in kept:
+            x, y, rot, kside = kept[sigs[ref]]
+            k._set(ref, x, y, rot, kside)
+            if k.free(ref, kside, gap=GAP + 0.01):     # a hair of slack: the search measures outlines its own way
+                k.put(ref, x, y, rot, kside, check=False)
+                continue
+            print("NOTE: %s (%s) cannot keep its place at (%.2f, %.2f): in the way: %s. Searching again"
+                  % (ref, sigs[ref], x, y, ", ".join(k.blockers(ref, kside))))
         k.beside(ref, target, side, want=want)
+        kept[sigs[ref]] = list(k.where[ref])
+    json.dump(kept, open(KEPT, "w"), indent=0, sort_keys=True)
     # test pads: the RP2350's beside it, the P4's and the supplies in two rows at the far end
     tps = {c.parts[r]["value"]: r for r in c.parts if c.parts[r]["group"] == "TP"}
     near_rp = ["GP22", "GP25"]
@@ -1078,6 +1167,7 @@ if __name__ == "__main__":
     quiet = k.quiet_lines()
     leds = k.led_lines()
     pulls = k.rp_pullups()
+    pulls4 = k.p4_pullups()
     k.planes()
     k.save(os.path.join(OUT, "core.kicad_pcb"))
     print("supply pins drawn to their capacitors: %d on the P4, %d on the RP2350" % drawn)
@@ -1088,6 +1178,7 @@ if __name__ == "__main__":
     print("quiet lines to contacts 6-22: %d drawn; amp enable and headphone detect finished; RP2350 crystal drawn" % quiet)
     print("LED data and backlight: %d lines drawn, RP2350 to contacts 40 and 42" % leds)
     print("RP2350 pull-ups: %d joined to their lines and to 3.3 V" % pulls)
+    print("P4 pull-ups: %d joined to their lines and to 3.3 V" % pulls4)
     k.picture(os.path.join(OUT, "img", "placement.png"))
     k.picture(os.path.join(OUT, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
     k.picture(os.path.join(OUT, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)

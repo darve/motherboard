@@ -1,0 +1,962 @@
+{
+"C 100nF: +3V3 GND #1": [
+24.3,
+7.5,
+0,
+"B"
+],
+"C 100nF: +3V3 GND #10": [
+49.125,
+17.65,
+270,
+"B"
+],
+"C 100nF: +3V3 GND #11": [
+47.75,
+7.85,
+270,
+"B"
+],
+"C 100nF: +3V3 GND #12": [
+43.35,
+9.4,
+0,
+"B"
+],
+"C 100nF: +3V3 GND #13": [
+43.35,
+12.575,
+0,
+"B"
+],
+"C 100nF: +3V3 GND #14": [
+43.35,
+13.85,
+0,
+"B"
+],
+"C 100nF: +3V3 GND #15": [
+43.35,
+14.85,
+0,
+"B"
+],
+"C 100nF: +3V3 GND #16": [
+42.1,
+4.35,
+90,
+"B"
+],
+"C 100nF: +3V3 GND #17": [
+41.1,
+4.35,
+90,
+"B"
+],
+"C 100nF: +3V3 GND #18": [
+49.65,
+7.1,
+180,
+"B"
+],
+"C 100nF: +3V3 GND #19": [
+17.5,
+18.3,
+0,
+"B"
+],
+"C 100nF: +3V3 GND #2": [
+24.3,
+10.5,
+0,
+"B"
+],
+"C 100nF: +3V3 GND #3": [
+24.8,
+12.0,
+90,
+"B"
+],
+"C 100nF: +3V3 GND #4": [
+28.8,
+12.0,
+90,
+"B"
+],
+"C 100nF: +3V3 GND #5": [
+27.7,
+10.3,
+180,
+"B"
+],
+"C 100nF: +3V3 GND #6": [
+27.7,
+7.7,
+180,
+"B"
+],
+"C 100nF: +3V3 GND #7": [
+25.8,
+8.6,
+270,
+"B"
+],
+"C 100nF: +3V3 GND #8": [
+25.1,
+5.095,
+0,
+"B"
+],
+"C 100nF: +3V3 GND #9": [
+44.925,
+14.15,
+90,
+"B"
+],
+"C 100nF: +3V3A GND #1": [
+10.75,
+16.1,
+180,
+"F"
+],
+"C 100nF: +3V3A GND #2": [
+10.75,
+17.07,
+180,
+"F"
+],
+"C 100nF: +5VA GND #1": [
+13.8,
+9.9,
+0,
+"B"
+],
+"C 100nF: ADCVREF GND #1": [
+10.75,
+18.04,
+180,
+"F"
+],
+"C 100nF: AMP_CN SPK_IN_N #1": [
+18.05,
+14.95,
+90,
+"B"
+],
+"C 100nF: AMP_CP SPK_IN_P #1": [
+16.75,
+13.05,
+90,
+"B"
+],
+"C 100nF: GND P4_VDDO_FLASH #1": [
+49.65,
+14.325,
+180,
+"B"
+],
+"C 100nF: GND P4_VDDO_FLASH #2": [
+54.895,
+11.7,
+0,
+"B"
+],
+"C 100nF: GND P4_VDDO_PSRAM #1": [
+48.8,
+4.35,
+90,
+"B"
+],
+"C 100nF: GND P4_VDDO_PSRAM #2": [
+46.0,
+7.85,
+270,
+"B"
+],
+"C 100nF: GND P4_VDD_HP #1": [
+50.7,
+17.65,
+270,
+"B"
+],
+"C 100nF: GND P4_VDD_HP #2": [
+43.1,
+4.35,
+90,
+"B"
+],
+"C 100nF: GND P4_VDD_HP #3": [
+43.35,
+10.825,
+0,
+"B"
+],
+"C 100nF: GND P4_VDD_HP1 #1": [
+50.5,
+4.35,
+90,
+"B"
+],
+"C 100nF: GND RP_1V1 #1": [
+24.3,
+9.5,
+0,
+"B"
+],
+"C 100nF: GND RP_1V1 #2": [
+26.0,
+12.0,
+90,
+"B"
+],
+"C 100nF: GND RP_1V1 #3": [
+27.7,
+9.25,
+180,
+"B"
+],
+"C 100nF: GND VREF #1": [
+14.75,
+13.85,
+90,
+"F"
+],
+"C 100uF: +5VA GND #1": [
+7.1,
+10.7,
+0,
+"F"
+],
+"C 100uF: +5VA GND #2": [
+12.3,
+10.7,
+0,
+"F"
+],
+"C 100uF: HP_L_C HP_OUT_L #1": [
+7.2,
+15.3,
+180,
+"F"
+],
+"C 100uF: HP_OUT_R HP_R_C #1": [
+7.2,
+13.0,
+180,
+"F"
+],
+"C 10nF: +3V3 GND #1": [
+49.65,
+8.1,
+180,
+"B"
+],
+"C 10uF: +3V3 GND #1": [
+31.6,
+6.35,
+90,
+"F"
+],
+"C 10uF: +3V3 GND #2": [
+44.9,
+17.9,
+270,
+"B"
+],
+"C 10uF: +3V3 GND #3": [
+42.9,
+17.9,
+270,
+"B"
+],
+"C 10uF: +3V3 GND #4": [
+42.1,
+1.9,
+90,
+"B"
+],
+"C 10uF: +3V3 GND #5": [
+40.5,
+1.9,
+90,
+"B"
+],
+"C 10uF: +3V3 GND #6": [
+17.5,
+16.85,
+0,
+"B"
+],
+"C 10uF: +3V3A GND #1": [
+8.25,
+17.2,
+180,
+"F"
+],
+"C 10uF: +5V GND #1": [
+65.863,
+5.25,
+0,
+"F"
+],
+"C 10uF: +5V GND #2": [
+6.6,
+1.55,
+0,
+"F"
+],
+"C 10uF: +5VA GND #1": [
+11.0,
+9.55,
+0,
+"B"
+],
+"C 10uF: ADCVREF GND #1": [
+7.1,
+18.7,
+180,
+"F"
+],
+"C 10uF: GND P4_VDD_HP #1": [
+44.825,
+1.9,
+90,
+"B"
+],
+"C 10uF: GND VMID #1": [
+10.15,
+19.25,
+180,
+"F"
+],
+"C 10uF: GND VREF #1": [
+16.1,
+13.25,
+90,
+"F"
+],
+"C 15pF: GND RP_XIN #1": [
+25.75,
+17.455,
+270,
+"F"
+],
+"C 15pF: GND RP_XTAL_O #1": [
+20.3,
+16.9,
+90,
+"F"
+],
+"C 1uF: +3V3A GND #1": [
+17.038,
+14.95,
+90,
+"B"
+],
+"C 1uF: +5VA_F GND #1": [
+15.662,
+14.65,
+0,
+"B"
+],
+"C 1uF: AMP_BYP GND #1": [
+16.813,
+11.175,
+90,
+"B"
+],
+"C 1uF: CHIP_PU GND #1": [
+40.275,
+16.825,
+180,
+"B"
+],
+"C 1uF: GND P4_VDDO_3 #1": [
+43.6,
+7.85,
+270,
+"B"
+],
+"C 1uF: GND P4_VDDO_4 #1": [
+43.6,
+2.4,
+90,
+"B"
+],
+"C 1uF: GND P4_VDDO_FLASH #1": [
+44.6,
+7.85,
+270,
+"B"
+],
+"C 1uF: GND P4_VDDO_FLASH #2": [
+49.65,
+13.3,
+180,
+"B"
+],
+"C 1uF: GND P4_VDDO_PSRAM #1": [
+44.1,
+4.35,
+90,
+"B"
+],
+"C 1uF: GND P4_VDDO_PSRAM #2": [
+47.8,
+4.35,
+90,
+"B"
+],
+"C 1uF: LINE_IN_L LINE_L_C #1": [
+7.6,
+21.1,
+0,
+"F"
+],
+"C 1uF: LINE_IN_R LINE_R_C #1": [
+7.6,
+20.05,
+0,
+"F"
+],
+"C 22pF: GND P4_XTAL_XI #1": [
+35.4,
+19.25,
+0,
+"F"
+],
+"C 22pF: GND P4_XTAL_XO #1": [
+37.2,
+14.75,
+0,
+"F"
+],
+"C 22pF: P4_FB_DCDC P4_VDD_HP #1": [
+39.863,
+4.35,
+90,
+"B"
+],
+"C 22uF: +3V3 GND #1": [
+67.0,
+14.975,
+0,
+"F"
+],
+"C 22uF: +3V3 GND #2": [
+64.6,
+12.275,
+90,
+"F"
+],
+"C 22uF: GND P4_VDD_HP #1": [
+47.425,
+2.3,
+0,
+"F"
+],
+"C 4.7uF: +3V3 GND #1": [
+28.0,
+3.15,
+0,
+"F"
+],
+"C 4.7uF: +3V3 GND #2": [
+53.4,
+7.0,
+0,
+"B"
+],
+"C 4.7uF: +3V3 GND #3": [
+38.463,
+1.95,
+90,
+"B"
+],
+"C 4.7uF: GND HP_DET #1": [
+6.8,
+18.2,
+0,
+"B"
+],
+"C 4.7uF: GND RP_1V1 #1": [
+26.1,
+2.95,
+0,
+"F"
+],
+"C 4.7uF: GND RP_VREG_AVDD #1": [
+31.6,
+4.35,
+0,
+"F"
+],
+"C 6.8pF: +3V3 BUCK_FB #1": [
+65.863,
+9.95,
+0,
+"B"
+],
+"FB 600R 1.5A: SPK_LN SPK_N #1": [
+7.1,
+13.3,
+180,
+"B"
+],
+"FB 600R 1.5A: SPK_LP SPK_P #1": [
+7.1,
+11.5,
+180,
+"B"
+],
+"FB 600R: +5VA +5VA_F #1": [
+8.462,
+15.95,
+90,
+"B"
+],
+"J M.2 key E: +3V3 +5V +5VA ADC_IN BOOT ENC_A ENC_B GND HP_DETECT HP_OUT_L HP_OUT_R I2C_SCL I2C_SDA KEY_INT LCD_BL LCD_CS LCD_D0 LCD_D1 LCD_D2 LCD_D3 LCD_D4 LCD_D5 LCD_D6 LCD_D7 LCD_DC LCD_TE LCD_WR LED_DATA LINE_IN_L LINE_IN_R RP_RUN SD_CLK SD_CMD SD_D0 SD_D1 SD_D2 SD_D3 SPARE SPK_N SPK_P SWCLK SWDIO UART_RX UART_TX USB_DM USB_DP #1": [
+4.0,
+11.0,
+270,
+"F"
+],
+"L 2.2uH: +3V3 BUCK_SW #1": [
+67.0,
+12.0,
+270,
+"F"
+],
+"L 2.2uH: P4_DCDC_SW P4_VDD_HP #1": [
+43.75,
+2.3,
+0,
+"F"
+],
+"L 3.3uH: RP_1V1 RP_VREG_LX #1": [
+28.6,
+5.0,
+270,
+"F"
+],
+"R 0R: P4_VDD_HP P4_VDD_HP1 #1": [
+51.525,
+4.725,
+90,
+"B"
+],
+"R 0R: P4_XTAL_N P4_XTAL_XO #1": [
+38.625,
+14.225,
+90,
+"F"
+],
+"R 0R: P4_XTAL_P P4_XTAL_XI #1": [
+39.625,
+14.275,
+90,
+"F"
+],
+"R 100k: +3V3 HP_DET #1": [
+40.625,
+10.675,
+90,
+"B"
+],
+"R 100k: +5V BUCK_EN #1": [
+68.137,
+8.95,
+0,
+"B"
+],
+"R 100k: AMP_CN AMP_INN #1": [
+14.213,
+15.175,
+90,
+"B"
+],
+"R 100k: AMP_CP AMP_INP #1": [
+15.813,
+12.725,
+90,
+"B"
+],
+"R 100k: AMP_EN GND #1": [
+15.813,
+10.825,
+90,
+"B"
+],
+"R 100k: BUCK_FB GND #1": [
+65.863,
+7.95,
+0,
+"B"
+],
+"R 100k: GND LINE_IN_L #1": [
+5.6,
+21.1,
+0,
+"F"
+],
+"R 100k: GND LINE_IN_R #1": [
+5.6,
+17.45,
+0,
+"F"
+],
+"R 100k: GND P4_READY #1": [
+31.9,
+9.5,
+180,
+"B"
+],
+"R 10k: +3V3 CHIP_PU #1": [
+40.225,
+13.625,
+0,
+"B"
+],
+"R 10k: +3V3 KEY_INT #1": [
+28.95,
+15.25,
+270,
+"B"
+],
+"R 10k: +3V3 LCD_CS #1": [
+21.55,
+13.1,
+90,
+"B"
+],
+"R 10k: +3V3 P4_BOOT #1": [
+46.325,
+5.125,
+0,
+"B"
+],
+"R 10k: +3V3 P4_STRAP36 #1": [
+45.625,
+4.125,
+0,
+"B"
+],
+"R 10k: +3V3 RP_QSPI_SS #1": [
+23.2,
+5.85,
+0,
+"B"
+],
+"R 10k: +3V3 RP_RUN #1": [
+27.9,
+15.25,
+270,
+"B"
+],
+"R 10k: P4_FLASH_CS P4_VDDO_FLASH #1": [
+54.895,
+17.1,
+0,
+"B"
+],
+"R 1k: BOOT RP_QSPI_SS #1": [
+21.6,
+6.85,
+90,
+"B"
+],
+"R 1k: CHIP_PU P4_EN_RP #1": [
+32.5,
+14.5,
+0,
+"B"
+],
+"R 1k: P4_BOOT P4_BOOT_RP #1": [
+32.5,
+11.5,
+0,
+"B"
+],
+"R 1k: RP_XOUT RP_XTAL_O #1": [
+25.8,
+15.475,
+90,
+"F"
+],
+"R 2.2k: GND HP_OUT_L #1": [
+6.3,
+15.8,
+0,
+"B"
+],
+"R 2.2k: GND HP_OUT_R #1": [
+6.3,
+14.8,
+0,
+"B"
+],
+"R 2.2k: HP_DET HP_DETECT #1": [
+6.3,
+16.9,
+0,
+"B"
+],
+"R 22R: HP_L HP_L_C #1": [
+10.9,
+14.3,
+180,
+"F"
+],
+"R 22R: HP_R HP_R_C #1": [
+10.9,
+13.3,
+180,
+"F"
+],
+"R 22R: LCD_D0 RP_D0 #1": [
+7.75,
+3.75,
+180,
+"F"
+],
+"R 22R: LCD_D1 RP_D1 #1": [
+5.75,
+4.25,
+180,
+"F"
+],
+"R 22R: LCD_D2 RP_D2 #1": [
+7.75,
+4.75,
+180,
+"F"
+],
+"R 22R: LCD_D3 RP_D3 #1": [
+5.75,
+5.25,
+180,
+"F"
+],
+"R 22R: LCD_D4 RP_D4 #1": [
+7.75,
+5.75,
+180,
+"F"
+],
+"R 22R: LCD_D5 RP_D5 #1": [
+5.75,
+6.25,
+180,
+"F"
+],
+"R 22R: LCD_D6 RP_D6 #1": [
+7.75,
+6.75,
+180,
+"F"
+],
+"R 22R: LCD_D7 RP_D7 #1": [
+5.75,
+7.25,
+180,
+"F"
+],
+"R 22R: LCD_WR RP_WR #1": [
+5.75,
+8.25,
+180,
+"F"
+],
+"R 27R: RP_USB_DM USB_DM #1": [
+26.6,
+5.2,
+90,
+"F"
+],
+"R 27R: RP_USB_DP USB_DP #1": [
+25.6,
+5.2,
+90,
+"F"
+],
+"R 33R: +3V3 RP_VREG_AVDD #1": [
+30.2,
+4.55,
+90,
+"F"
+],
+"R 33R: I2S_ASDOUT I2S_ASDOUT_C #1": [
+18.0,
+14.6,
+0,
+"F"
+],
+"R 33R: I2S_DSDIN P4_DSDIN #1": [
+38.0,
+11.175,
+180,
+"F"
+],
+"R 33R: I2S_LRCK P4_LRCK #1": [
+39.9,
+10.675,
+180,
+"F"
+],
+"R 33R: I2S_MCLK P4_MCLK #1": [
+38.0,
+12.175,
+180,
+"F"
+],
+"R 33R: I2S_SCLK P4_SCLK #1": [
+39.9,
+11.675,
+180,
+"F"
+],
+"R 33R: LINK_RX_RP P4_U0TXD #1": [
+32.5,
+12.5,
+180,
+"B"
+],
+"R 33R: LINK_TX_RP P4_U0RXD #1": [
+32.5,
+13.5,
+0,
+"B"
+],
+"R 33R: P4_SD_CLK SD_CLK #1": [
+35.55,
+5.5,
+90,
+"B"
+],
+"R 33R: P4_USB_DM P4_USB_DM_T #1": [
+52.775,
+8.225,
+0,
+"B"
+],
+"R 33R: P4_USB_DP P4_USB_DP_T #1": [
+52.475,
+5.325,
+90,
+"B"
+],
+"R 4.7k: +3V3 AUD_SCL #1": [
+15.65,
+18.55,
+0,
+"B"
+],
+"R 4.7k: +3V3 AUD_SDA #1": [
+15.2,
+16.05,
+90,
+"B"
+],
+"R 4.7k: +3V3 I2C_SCL #1": [
+24.35,
+15.25,
+90,
+"B"
+],
+"R 4.7k: +3V3 I2C_SDA #1": [
+23.3,
+15.25,
+90,
+"B"
+],
+"R 453k: +3V3 BUCK_FB #1": [
+65.863,
+8.95,
+0,
+"B"
+],
+"R 499k: GND P4_FB_DCDC #1": [
+38.463,
+4.95,
+0,
+"B"
+],
+"R 499k: P4_FB_DCDC P4_VDD_HP #1": [
+38.463,
+3.95,
+0,
+"B"
+],
+"U APX803-29SAG: +3V3 CHIP_PU GND #1": [
+41.625,
+19.125,
+0,
+"F"
+],
+"U ES8388: +3V3 +3V3A ADCVREF AUD_SCL AUD_SDA GND HP_L HP_R I2S_ASDOUT_C I2S_DSDIN I2S_LRCK I2S_MCLK I2S_SCLK LINE_L_C LINE_R_C None SPK_IN_N SPK_IN_P VMID VREF #1": [
+14.3,
+17.4,
+180,
+"F"
+],
+"U ESP32-P4NRW32X: +3V3 AMP_EN AUD_SCL AUD_SDA CHIP_PU GND HP_DET I2S_ASDOUT None P4_BOOT P4_DSDIN P4_EN_DCDC P4_FB_DCDC P4_FLASH_CK P4_FLASH_CS P4_FLASH_D P4_FLASH_HOLD P4_FLASH_Q P4_FLASH_WP P4_GPIO0 P4_GPIO54 P4_LRCK P4_MCLK P4_READY P4_SCLK P4_SD_CLK P4_STRAP36 P4_U0RXD P4_U0TXD P4_USB_DM P4_USB_DP P4_VDDO_3 P4_VDDO_4 P4_VDDO_FLASH P4_VDDO_PSRAM P4_VDD_HP P4_VDD_HP1 P4_XTAL_N P4_XTAL_P SD_CMD SD_D0 SD_D1 SD_D2 SD_D3 #1": [
+46.5,
+11.0,
+90,
+"F"
+],
+"U LP5907MFX-3.3: +3V3A +5VA_F GND None #1": [
+11.3,
+16.5,
+0,
+"B"
+],
+"U NS4150B: +5VA AMP_BYP AMP_EN AMP_INN AMP_INP GND SPK_LN SPK_LP #1": [
+12.1,
+12.4,
+180,
+"B"
+],
+"U RP2350A: +3V3 ADC_IN ENC_A ENC_B GND I2C_SCL I2C_SDA KEY_INT LCD_BL LCD_CS LCD_DC LCD_TE LED_DATA LINK_RX_RP LINK_TX_RP P4_BOOT_RP P4_EN_RP P4_READY RP_1V1 RP_D0 RP_D1 RP_D2 RP_D3 RP_D4 RP_D5 RP_D6 RP_D7 RP_GPIO22 RP_GPIO25 RP_QSPI_SCLK RP_QSPI_SD0 RP_QSPI_SD1 RP_QSPI_SD2 RP_QSPI_SD3 RP_QSPI_SS RP_RUN RP_USB_DM RP_USB_DP RP_VREG_AVDD RP_VREG_LX RP_WR RP_XIN RP_XOUT SPARE SWCLK SWDIO UART_RX UART_TX #1": [
+26.0,
+10.3,
+0,
+"F"
+],
+"U TLV62569DBVR: +3V3 GND P4_DCDC_SW P4_EN_DCDC P4_FB_DCDC #1": [
+39.6,
+2.3,
+180,
+"F"
+],
+"U TLV62569DBVR: +5V BUCK_EN BUCK_FB BUCK_SW GND #1": [
+67.0,
+8.0,
+180,
+"F"
+],
+"U W25Q128JVPIQ: +3V3 GND RP_QSPI_SCLK RP_QSPI_SD0 RP_QSPI_SD1 RP_QSPI_SD2 RP_QSPI_SD3 RP_QSPI_SS #1": [
+21.1,
+3.2,
+0,
+"F"
+],
+"U W25Q128JVPIQ: GND P4_FLASH_CK P4_FLASH_CS P4_FLASH_D P4_FLASH_HOLD P4_FLASH_Q P4_FLASH_WP P4_VDDO_FLASH #1": [
+56.8,
+14.4,
+90,
+"F"
+],
+"Y 12MHz: GND RP_XIN RP_XTAL_O #1": [
+23.0,
+16.9,
+180,
+"F"
+],
+"Y 40MHz: GND P4_XTAL_XI P4_XTAL_XO #1": [
+36.5,
+17.0,
+0,
+"F"
+]
+}
