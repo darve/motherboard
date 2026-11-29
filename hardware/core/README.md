@@ -10,12 +10,18 @@ lines), the audio bus from the P4 to the codec, the link between the two chips, 
 to 22, LED data and the backlight, the RP2350's crystal, and the pull-ups at both chips. Every digital line to the
 connector is now drawn.
 The analogue, speaker and supply tracks are not.**
+
+**The script's share of the routing is finished. The board is locked for routing by hand: see
+[HAND_ROUTING.md](HAND_ROUTING.md). `core.kicad_pcb` now belongs to whoever is routing it; the script cannot
+write it.**
+
 Not ordered. No person has reviewed it.
 
 ![top](img/render_top.png)
 ![underside](img/render_under.png)
 
-`img/placement.png` shows both faces with part outlines and the lines still to be routed.
+`img/placement.png` shows both faces with part outlines and the lines still to be routed, as the script left
+the board. It is not updated by hand routing.
 
 ## What exists
 
@@ -24,7 +30,8 @@ Not ordered. No person has reviewed it.
 | `../tools/core/circuit.py` | **The circuit**: 178 parts, 144 nets, as plain data. The one place a net or a pin is decided |
 | `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 30 meant, 0 unexplained |
 | `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, and copies of three footprints megacondenser uses |
-| `../tools/core/mkboard.py` | Builds `core.kicad_pcb` (outline, parts, nets) and the pictures in `img/` |
+| `../tools/core/mkboard.py` | Builds the board (outline, parts, nets, planes, and the tracks listed under Stage 1) and the pictures in `img/`. While `HAND_ROUTING.md` exists it leaves `core.kicad_pcb` alone and writes its board into `script_board/` instead |
+| `HAND_ROUTING.md` | **The lock.** While this file exists, `core.kicad_pcb` is being routed by hand and the script will not write it. Only David removes it |
 | `../tools/core/pinlist.py` | Writes `PINS.md`, the contact list, from the circuit |
 | `../tools/core/kept_places.json` | Where the placement search put each small part that has no place written in `mkboard.py`. The tracks are drawn round those places, so the script reads this file and puts each part back where it was. Without it, taking one part away lets its neighbours shuffle along. To have a part searched for again, delete its line |
 | `PINS.md` | The 67 contacts. **This replaces the first list in the study**: the order changed to suit the layout |
@@ -38,7 +45,7 @@ Not ordered. No person has reviewed it.
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
-KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 260
+KiCad's check on the board as the script left it (2026-11-29): no part overlaps another, no clearance errors, no shorts. It lists 260
 unconnected items (the screen bus, the ten lane tracks, the audio bus, the link, the quiet lines, LED data and
 the backlight are routed),
 two vias "connected on one layer only" (the P4 converter's enable and feedback, which finish on the underside
@@ -130,18 +137,33 @@ Left out on purpose, because each needs a person's judgement:
 
 ### Stage 2, by hand in KiCad (interactive router, "shove" on)
 
+Before the first track:
+
+1. In KiCad, open the project `hardware/core/core.kicad_pro`, then open the board from inside the project. Opened
+   that way the board gets its design rules (JLCPCB's limits). Opened on its own it does not.
+2. Every track and via the script drew is **locked**. The router goes round a locked track and does not push
+   it. That is on purpose: several of the bundles have no room to spare. To change one deliberately, select it,
+   right-click, Locking, Unlock.
+3. After each piece: run the check (Inspect, Design Rules Checker), save, and commit. Git is the undo.
+
+(Menu names are from KiCad 9. They were **not checked** in KiCad 10.)
+
+What to route, in this order:
+
 1. **Analogue, top face**: line in, headphones, the references. Short, no vias, nothing digital beside them.
 2. **Speaker**: amp outputs through the beads to contacts 32 to 35 (underside), as a close pair. The amp's
-   supply and ground straight up through vias to the two capacitors above it.
-3. The supply pins listed above as left out.
+   supply and ground straight up through vias to the two capacitors above it. The gap between the amp and its
+   10 uF capacitor (C76) was left empty for this.
+3. The supply pins and contacts listed above as left out.
 4. **The P4's crystal** (no vias, nothing beneath; the RP2350's is drawn), the three converters' loops (short
    and wide). Ground vias beside the RP2350 crystal's two ground pads.
-5. The **USB pair**, as a pair.
 
 ### Stage 3, autorouter then tidy
 
 Lock everything from stages 1 and 2 first. Then the buses and slow lines:
 
+- **the two flash chips' buses**: RP2350 to its flash (U2), P4 to its flash (U4). Six lines each, a few
+  millimetres long. Short and direct; by hand is as quick;
 - **the test pads**. The P4's and the supplies' are at the far end of the card, past the P4's flash and the
   3.3 V converter, which are not routed yet: route those first. The two for the RP2350's spare pins (GPIO22,
   25) stand above the chip; their pins are between the link's vias and have no easy way out.

@@ -11,3 +11,6 @@ hardware/core/.cache/
 
 # firmware builds dropped here for flashing: not part of this repository
 *.uf2
+
+# the script's own board while core.kicad_pcb is being routed by hand (see hardware/core/HAND_ROUTING.md)
+hardware/core/script_board/

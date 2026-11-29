@@ -19,6 +19,7 @@ How parts get their place:
 import json
 import math
 import os
+import shutil
 import sys
 
 import pcbnew
@@ -37,6 +38,9 @@ L, W = 80.0, 22.0
 MM, TOMM = pcbnew.FromMM, pcbnew.ToMM
 LR = getattr(pcbnew, "FLIP_DIRECTION_LEFT_RIGHT", True)
 
+# While this file exists, core.kicad_pcb is being routed by a person and this script must not write it.
+# The script then writes its own board, pictures and placement list into script_board/ instead.
+LOCK = os.path.join(OUT, "HAND_ROUTING.md")
 KEPT = os.path.join(HERE, "kept_places.json")   # where the search put each small part; see signatures() and build()
 KEEP_F = 4.6          # no parts nearer the connector edge than this on top (the standard says 4.0)
 KEEP_B = 5.3          # ... and underneath (the standard says 5.2)
@@ -957,6 +961,12 @@ class Card:
         for ref in self.c.parts:
             if ref not in self.where:
                 raise SystemExit(ref + " was never placed")
+        if os.path.exists(LOCK) and os.path.abspath(path) == os.path.abspath(os.path.join(OUT, "core.kicad_pcb")):
+            raise SystemExit("LOCKED: core.kicad_pcb is being routed by hand (see HAND_ROUTING.md). Not written.")
+        # every track and via the script draws is locked in KiCad: the interactive router goes round a locked
+        # track and does not push it aside, and it cannot be dragged or deleted by accident
+        for t in self.board.GetTracks():
+            t.SetLocked(True)
         pcbnew.SaveBoard(path, self.board)
 
     def rats(self):
@@ -1156,7 +1166,9 @@ def build():
 
 if __name__ == "__main__":
     k = build()
-    os.makedirs(os.path.join(OUT, "img"), exist_ok=True)
+    locked = os.path.exists(LOCK)
+    out, name = (os.path.join(OUT, "script_board"), "core_script") if locked else (OUT, "core")
+    os.makedirs(os.path.join(out, "img"), exist_ok=True)
     drawn = k.power()
     bus = k.screen_bus()
     lanes = k.north_lanes() + k.card_lines()
@@ -1169,7 +1181,11 @@ if __name__ == "__main__":
     pulls = k.rp_pullups()
     pulls4 = k.p4_pullups()
     k.planes()
-    k.save(os.path.join(OUT, "core.kicad_pcb"))
+    k.save(os.path.join(out, name + ".kicad_pcb"))
+    if locked:
+        shutil.copyfile(os.path.join(OUT, "core.kicad_pro"), os.path.join(out, name + ".kicad_pro"))   # the same design rules
+        print("LOCKED: core.kicad_pcb is being routed by hand and was not touched.")
+        print("        The script's board is in script_board/%s.kicad_pcb" % name)
     print("supply pins drawn to their capacitors: %d on the P4, %d on the RP2350" % drawn)
     print("screen bus: %d lines drawn, contact to chip" % bus)
     print("lane under the top edge: %d lines drawn (USB pair, serial pair, the card's six)" % lanes)
@@ -1179,11 +1195,11 @@ if __name__ == "__main__":
     print("LED data and backlight: %d lines drawn, RP2350 to contacts 40 and 42" % leds)
     print("RP2350 pull-ups: %d joined to their lines and to 3.3 V" % pulls)
     print("P4 pull-ups: %d joined to their lines and to 3.3 V" % pulls4)
-    k.picture(os.path.join(OUT, "img", "placement.png"))
-    k.picture(os.path.join(OUT, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
-    k.picture(os.path.join(OUT, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)
+    k.picture(os.path.join(out, "img", "placement.png"))
+    k.picture(os.path.join(out, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
+    k.picture(os.path.join(out, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)
     rats = k.rats()
-    json.dump({"where": k.where, "to_route_mm": round(sum(r[3] for r in rats), 1)}, open(os.path.join(OUT, "placement.json"), "w"), indent=0)
+    json.dump({"where": k.where, "to_route_mm": round(sum(r[3] for r in rats), 1)}, open(os.path.join(out, "placement.json"), "w"), indent=0)
     print("parts placed:", len(k.where), " top:", sum(v[3] == "F" for v in k.where.values()), " under:", sum(v[3] == "B" for v in k.where.values()))
     print("lines still to route: %d, %.0f mm in all; longest:" % (len(rats), sum(r[3] for r in rats)))
     for r in sorted(rats, key=lambda r: -r[3])[:12]:
