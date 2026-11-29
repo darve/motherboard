@@ -74,7 +74,7 @@ PLACE = {
     # headphone pins face up the card towards their capacitors, line-in pins face the card's edge, digital pins face the P4
     "U8": (14.3, 17.4, 180, "F"),
     "U9": (12.1, 12.4, 0, "B"),          # speaker amp: under the card, between the codec and the speaker contacts
-    "U10": (11.3, 16.5, 0, "B"),         # the codec's own regulator: under the card, under the pins it feeds
+    "U10": (11.3, 16.2, 0, "B"),         # the codec's own regulator: under the card, under the pins it feeds (and 0.3 mm up: room below it for its two capacitors)
 }
 # small parts placed by hand, named by the two nets they join: (prefix, net, net, nth) -> (x, y, turn, face).
 # turn None = whichever way brings pad 1 nearest the first net's other pads.
@@ -138,7 +138,7 @@ BY_NET = [
     (("C", "VREF", "GND", "10uF#0"), (16.1, 13.25, (16.1, 20), "F")),
     # line in: contact -> bleed resistor -> 1 uF -> codec, along the card's edge
     (("R", "LINE_IN_R", "GND", 0), (5.6, 17.45, (0, 17.45), "F")),
-    (("R", "LINE_IN_L", "GND", 0), (5.6, 21.1, (0, 21.1), "F")),
+    (("R", "LINE_IN_L", "GND", 0), (5.6, 21.1, (20, 21.1), "F")),   # ground end towards the connector: the ground contacts' track ends in it
     (("C", "LINE_IN_R", "LINE_R_C", 0), (7.6, 20.05, (0, 20.05), "F")),
     (("C", "LINE_IN_L", "LINE_L_C", 0), (7.6, 21.1, (0, 21.1), "F")),
     (("R", "I2S_ASDOUT_C", "I2S_ASDOUT", 0), (18.0, 14.6, (0, 14.6), "F")),
@@ -152,6 +152,9 @@ BY_NET = [
     (("R", "HP_OUT_L", "GND", 0), (6.3, 15.8, (0, 15.8), "B")),
     (("R", "HP_DETECT", "HP_DET", 0), (6.3, 16.9, (0, 16.9), "B")),
     (("C", "HP_DET", "GND", 0), (6.8, 18.2, (0, 18.2), "B")),
+    # the codec regulator's input and output capacitors: under the card, straight below the pins they serve
+    (("C", "+5VA_F", "GND", 0), (10.25, 18.45, (20, 18.45), "B")),
+    (("C", "+3V3A", "GND", "1uF#0"), (12.55, 18.45, (0, 18.45), "B")),
 ]
 
 # The ESP32-P4's capacitors, under the card: (pad, value) -> (side of the chip, row, distance along that side).
@@ -203,7 +206,7 @@ ISLANDS = [
     # under the codec's analogue half the third layer is ground too, not 3.3 V ...
     ("GND", [(2.6, 14.7), (15.3, 14.7), (15.3, 22.5), (2.6, 22.5)], 2),
     # ... except the codec's own quiet 3.3 V, under the pins and capacitors it feeds
-    ("+3V3A", [(6.3, 15.4), (13.3, 15.4), (13.3, 18.1), (6.3, 18.1)], 3),
+    ("+3V3A", [(6.3, 14.95), (13.3, 14.95), (13.3, 18.1), (6.3, 18.1)], 3),
     # the P4's 1.1 V: a band round three sides of the chip, open to the south so 3.3 V still reaches the middle
     ("P4_VDD_HP", [(39.4, 3.4), (42.0, 3.4), (42.0, 1.9), (47.0, 1.9), (47.0, 3.4), (54.0, 3.4), (54.0, 17.6), (50.0, 17.6),
                    (50.0, 16.4), (51.9, 16.4), (51.9, 5.6), (41.1, 5.6), (41.1, 11.8), (39.4, 11.8)], 2),
@@ -238,16 +241,10 @@ BUS_STEPS = {59: (3.0, -0.17), 57: (3.0, 0.17), 55: (4.2, -0.17), 53: (4.2, 0.17
 JOIN_NETS = ("GND", "+3V3", "+5V", "+5VA", "+3V3A", "P4_VDD_HP")
 # not joined by the script: the contacts (their own piece), and the pins of the three converters and the amp, whose
 # current loops want wide copper on the surface to their capacitors first
-JOIN_LEAVE = {"J1", "U5", "U6", "U9", "L1", "L2", "L3", ("U1", "47"), ("U1", "49"),
-              # the ground ends of the codec's three supply and reference capacitors, in a column beside it: the only
-              # via within reach lands among the headphone tracks' parts. They are joined with the audio tracks
-              ("C57", "2"), ("C58", "2"), ("C62", "2")}
+JOIN_LEAVE = {"J1", "U5", "U6", "U9", "L1", "L2", "L3", ("U1", "47"), ("U1", "49")}
 JOIN_NOT_UNDER = ("Y1", "Y2", "L1", "L2", "L3")       # no via under a crystal or a coil
-# ... and none here: the one place where a via for the codec's own 3.3 V fits (underneath it comes out between the
-# regulator's two rows of pins). Kept for that via, which is drawn with the audio tracks
-JOIN_NOT_HERE = [(10.85, 15.1, 11.75, 15.8)]
-# (face, (x0, y0, x1, y1)): room kept for tracks still to come
-JOIN_KEEP_CLEAR = [("F", (9.3, 12.9, 10.25, 15.7))]   # the headphone tracks' way from their 22 ohm resistors to the 100 uF capacitors
+JOIN_NOT_HERE = []                                    # more boxes no via may stand in
+JOIN_KEEP_CLEAR = []                                  # (face, (x0, y0, x1, y1)): room kept for tracks still to come
 
 LIBS = {"core": CORE_FP, "megacondenser": CORE_FP, "rpi": CORE_FP}
 PLANES = ("GND", "+3V3", "+5V", "+5VA", "+3V3A", "P4_VDD_HP", "RP_1V1")
@@ -999,6 +996,125 @@ class Card:
             for dx, dy in offs:
                 self.via(cx + dx, cy + dy, "GND")
 
+    def audio_corner(self):
+        """The codec's side of the audio corner: headphones, line in, the references, the codec's own 3.3 V and
+        its regulator, and the grounds of all of them. Coordinates are written out: this corner was laid out by
+        hand, track by track, and every one is checked by KiCad afterwards.
+
+        What decides it: under the card the quiet lines run half a millimetre apart from the connector to x = 5,
+        and the regulator and its parts stand under the codec's left side, so very few places take a via. Each
+        is used once: see the names below."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        J = lambda n: self.pad("J1", n)
+
+        def at(ref, pad, x, y):                                 # the layout below assumes these places
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.03 and abs(py - y) < 0.03, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        r45, r46 = self.find("R", "LINE_IN_L", "GND"), self.find("R", "LINE_IN_R", "GND")
+        r47, r48 = self.find("R", "HP_L", "HP_L_C"), self.find("R", "HP_R", "HP_R_C")
+        r49, r50, r51 = self.find("R", "HP_OUT_L", "GND"), self.find("R", "HP_OUT_R", "GND"), self.find("R", "HP_DETECT", "HP_DET")
+        c57, c58 = self.find("C", "+3V3A", "GND", "100nF#0"), self.find("C", "+3V3A", "GND", "100nF#1")
+        c59, c62, c63 = self.find("C", "+3V3A", "GND", "10uF#0"), self.find("C", "ADCVREF", "GND", "100nF#0"), self.find("C", "ADCVREF", "GND", "10uF#0")
+        c60, c61, c64 = self.find("C", "VREF", "GND", "100nF#0"), self.find("C", "VREF", "GND", "10uF#0"), self.find("C", "VMID", "GND", "10uF#0")
+        c65, c66 = self.find("C", "LINE_IN_L", "LINE_L_C"), self.find("C", "LINE_IN_R", "LINE_R_C")
+        c67, c68, c69 = self.find("C", "HP_L_C", "HP_OUT_L"), self.find("C", "HP_R_C", "HP_OUT_R"), self.find("C", "HP_DET", "GND")
+        c70, c71 = self.find("C", "+5VA_F", "GND"), self.find("C", "+3V3A", "GND", "1uF#0")
+        r42, fb3 = self.find("R", "I2S_ASDOUT_C", "I2S_ASDOUT"), self.find("FB", "+5VA", "+5VA_F")
+        for ref, pad, x, y in ((r45, "1", 6.11, 21.1), (r45, "2", 5.09, 21.1), (r46, "1", 5.09, 17.45), (r46, "2", 6.11, 17.45),
+                               (r47, "1", 11.41, 14.3), (r48, "1", 11.41, 13.3), (r49, "1", 5.79, 15.8), (r50, "1", 5.79, 14.8),
+                               (r51, "1", 5.79, 16.9), (c57, "1", 11.23, 16.1), (c58, "1", 11.23, 17.07), (c59, "1", 9.03, 17.2),
+                               (c62, "1", 11.23, 18.04), (c63, "1", 7.88, 18.7), (c64, "1", 10.92, 19.25), (c60, "1", 14.75, 14.33),
+                               (c61, "1", 16.1, 14.03), (c65, "1", 7.12, 21.1), (c66, "1", 7.12, 20.05), (c67, "1", 8.67, 15.3),
+                               (c68, "1", 8.67, 13.0), (c69, "2", 7.58, 18.2), (c70, "1", 10.73, 18.45), (c71, "1", 12.07, 18.45),
+                               (r42, "1", 17.49, 14.6), (fb3, "1", 8.46, 16.74), ("U10", "5", 12.44, 17.15), ("U10", "3", 10.16, 15.25), ("U8", "12", 13.85, 15.45)):
+            at(ref, pad, x, y)
+
+        # ---- headphones. Contact -> 100 uF -> 22 ohm -> codec, all on top. Each output also drops through one
+        # via to its bleed resistor underneath. The left one's via stands in the corner of the 100 uF's pad:
+        # the quiet lines leave no other place for it.
+        T(F, [J(21), (4.3, 15.25), (4.8, 14.75), (4.8, 13.75), (5.15, 13.4), (5.72, 13.4)], "HP_OUT_R", 0.3)
+        V(4.8, 14.0, "HP_OUT_R")
+        T(B, [(4.8, 14.0), (5.6, 14.8), (5.79, 14.8)], "HP_OUT_R", 0.2)
+        T(F, [J(17), (4.75, 16.25), (5.3, 15.7), (5.72, 15.7)], "HP_OUT_L", 0.3)
+        V(5.45, 15.8, "HP_OUT_L")
+        T(B, [(5.45, 15.8), (5.79, 15.8)], "HP_OUT_L", 0.2)
+        T(F, [(8.67, 13.3), (10.39, 13.3)], "HP_R_C", 0.3)
+        T(F, [(8.67, 14.5), (10.39, 14.5)], "HP_L_C", 0.2)
+        T(F, [(11.41, 13.3), (12.55, 13.3), (14.3, 15.05), (14.3, 15.45)], "HP_R", 0.2)
+        T(F, [(11.41, 14.3), (13.1, 14.3), (13.85, 15.05), (13.85, 15.45)], "HP_L", 0.2)
+        # headphone detect: on top to a via just east of the quiet lines' columns, then its resistor underneath
+        T(F, [J(13), (3.3, 17.25), (3.88, 16.67), (5.45, 16.67)], "HP_DETECT", 0.15)
+        V(5.45, 16.67, "HP_DETECT")
+        T(B, [(5.45, 16.67), (5.68, 16.9), (5.79, 16.9)], "HP_DETECT", 0.15)
+
+        # ---- line in. Contact -> bleed resistor and 1 uF -> codec, along the card's lower edge. The right
+        # channel goes round the west and south sides of the 10 uF reference capacitor to reach its 1 uF.
+        T(F, [J(9), (5.3, 18.25), (5.55, 18.5), (5.55, 19.2), (5.8, 19.45), (6.85, 19.45), (7.12, 19.72), (7.12, 20.05)], "LINE_IN_R", 0.15)
+        T(F, [(4.64, 18.25), (5.09, 17.8), (5.09, 17.45)], "LINE_IN_R", 0.15)
+        T(F, [J(5), (4.2, 19.25), (5.95, 21.0), (6.11, 21.0)], "LINE_IN_L", 0.15)
+        T(F, [(6.11, 21.1), (7.12, 21.1)], "LINE_IN_L", 0.15)
+        T(F, [(8.08, 20.05), (8.48, 20.45), (12.75, 20.45), (13.4, 19.8), (13.4, 19.35)], "LINE_R_C", 0.15)
+        T(F, [(8.08, 21.1), (8.28, 20.9), (13.3, 20.9), (13.85, 20.35), (13.85, 19.35)], "LINE_L_C", 0.15)
+
+        # ---- the references. VREF and VMID: straight from the pin to the capacitor. ADCVREF: its 100 nF is at
+        # the pin; its 10 uF is reached under the VMID capacitor's body and round it, 5 mm, because the two
+        # ground vias this corner has stand on the short way.
+        T(F, [(14.75, 14.33), (14.75, 15.45)], "VREF", 0.2)
+        T(F, [(16.1, 14.25), (14.75, 14.25)], "VREF", 0.25)
+        T(F, [(12.35, 18.3), (11.95, 18.3), (11.38, 18.87), (10.92, 18.87)], "VMID", 0.15)
+        T(F, [(12.35, 17.85), (11.23, 17.85)], "ADCVREF", 0.2)
+        T(F, [(11.23, 18.04), (11.23, 18.2), (10.865, 18.565), (10.15, 18.565), (10.15, 19.85), (10.05, 19.95), (8.725, 19.95),
+              (8.625, 19.85), (8.625, 19.0), (8.525, 18.9), (7.88, 18.9)], "ADCVREF", 0.15)
+        T(F, [(15.65, 15.45), (15.65, 14.95), (15.85, 14.75), (17.49, 14.75)], "I2S_ASDOUT_C", 0.15)
+
+        # ---- the codec's own 3.3 V. One via, V3, in the only place that takes it (underneath it comes out
+        # between the regulator's two rows of pins). On top: the two 100 nF, the two pins, and the 10 uF, whose
+        # track goes round the north of the 100 nF. Underneath: down between the regulator's pins to its output.
+        V(11.3, 15.4, "+3V3A")
+        T(F, [(11.23, 17.07), (11.23, 15.47), (11.3, 15.4)], "+3V3A", 0.25)
+        T(F, [(12.35, 16.5), (12.35, 16.95), (11.35, 16.95), (11.23, 17.07)], "+3V3A", 0.2)
+        T(F, [(9.03, 17.2), (9.47, 16.76), (9.72, 16.51), (9.72, 15.75), (9.92, 15.55), (11.15, 15.55), (11.3, 15.4)], "+3V3A", 0.2)
+        T(B, [(11.3, 15.4), (11.5, 15.6), (11.5, 16.87), (11.78, 17.15), (12.44, 17.15)], "+3V3A", 0.2)
+        T(B, [(12.07, 17.15), (12.07, 18.45)], "+3V3A", 0.25)
+        # the regulator's input: audio 5 V comes down through one via to the bead; from the bead to the enable
+        # pin, and between the two rows of pins to the input pin and its capacitor
+        V(7.75, 14.25, "+5VA")
+        T(B, [(7.75, 14.25), (7.75, 16.3), (8.0, 16.55), (8.46, 16.55)], "+5VA", 0.15)
+        T(B, [(8.46, 15.16), (9.3, 15.16), (9.39, 15.25), (10.16, 15.25)], "+5VA_F", 0.2)
+        T(B, [(10.16, 15.25), (10.5, 15.25), (11.03, 15.78), (11.03, 16.95), (10.83, 17.15), (10.16, 17.15)], "+5VA_F", 0.15)
+        T(B, [(10.65, 17.15), (10.65, 18.45), (10.73, 18.45)], "+5VA_F", 0.25)
+
+        # ---- ground. Two vias serve the codec's left side: H1 and H2, the two places between the capacitors
+        # where one fits. H1: the 3.3 V 10 uF, the right line's bleed resistor, the ADC reference's 10 uF (top),
+        # the detect filter's capacitor (underneath). H2: the column of three 100 nF and the VMID capacitor
+        # (top), the regulator and its input capacitor (underneath).
+        V(8.7, 18.05, "GND")
+        V(9.2, 18.45, "GND")
+        T(F, [(7.47, 17.2), (7.47, 17.67), (7.745, 17.945), (8.595, 17.945), (8.7, 18.05)], "GND", 0.2)
+        T(F, [(6.11, 17.45), (7.47, 17.45)], "GND", 0.25)
+        T(F, [(6.33, 18.7), (6.33, 17.67), (6.11, 17.45)], "GND", 0.25)
+        T(F, [(10.27, 16.1), (10.27, 18.04), (9.9, 18.04), (9.49, 18.45), (9.2, 18.45)], "GND", 0.25)
+        T(F, [(9.38, 19.25), (9.38, 18.63), (9.2, 18.45)], "GND", 0.25)
+        T(B, [(7.58, 18.2), (8.55, 18.2), (8.7, 18.05)], "GND", 0.25)
+        T(B, [(10.16, 16.2), (9.4, 16.2), (9.2, 16.4), (9.2, 18.45)], "GND", 0.2)
+        T(B, [(9.77, 18.45), (9.2, 18.45)], "GND", 0.25)
+        ex, ey = self.centre("U8")
+        T(B, [(13.03, 18.45), (13.9, 18.45), (ex, ey + 0.65)], "GND", 0.25)     # the output capacitor, to a via in the codec's centre pad
+        for r in (r49, r50):                                                    # the two headphone bleed resistors
+            x, y = self.pad(r, "2")
+            T(B, [(x, y), (7.3, y)], "GND", 0.25)
+            V(7.3, y, "GND")
+        # ---- the ground contacts that can be joined. 23: a via of its own, north of the quiet lines. 1, 2 and
+        # 3: one via between them, then on along the top face into the left line's bleed resistor.
+        T(F, [J(23), (4.0, 14.75), (4.25, 14.5)], "GND", 0.2)
+        V(4.25, 14.5, "GND")
+        V(2.95, 20.35, "GND")
+        T(F, [J(1), (2.6, 20.25), (2.7, 20.35), (3.85, 20.35), (4.5, 21.0), (5.09, 21.0)], "GND", 0.25)
+        T(F, [J(3), (2.1, 19.75), (2.6, 20.25)], "GND", 0.25)
+        T(B, [J(2), (2.6, 20.0), (2.95, 20.35)], "GND", 0.25)
+        return 4          # ground contacts joined here: 1, 2, 3, 23 (and none of 4, 7, 11, 15, 19: see the README)
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -1264,10 +1380,11 @@ if __name__ == "__main__":
     pulls = k.rp_pullups()
     pulls4 = k.p4_pullups()
     k.centre_vias()
+    k.audio_corner()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
-                                                [c for r in CONTACT_ROWS for c in r[1]] + list(CONTACT_GND))]
+                                                [c for r in CONTACT_ROWS for c in r[1]] + list(CONTACT_GND) + [1, 2, 3, 23])]
     k.planes()
     k.save(os.path.join(out, name + ".kicad_pcb"))
     if locked:
@@ -1292,7 +1409,7 @@ if __name__ == "__main__":
         if names[0].split(".")[0] != "J1":
             print("   %-10s %-40s %s" % (net, " ".join(names)[:40], why))
     print("   and %d contacts of the connector, left on purpose" % sum(1 for n in not_joined if n[1][0].split(".")[0] == "J1"))
-    print("connector: %d supply and ground contacts joined to their planes" % contacts)
+    print("connector: %d supply and ground contacts joined to their planes, and 4 more in the audio corner (1, 2, 3, 23)" % contacts)
     json.dump({"vias": [[n, r, p, round(x, 3), round(y, 3)] for n, r, p, x, y in joined], "not_joined": not_joined},
               open(os.path.join(out, "joins.json"), "w"), indent=0)
     k.picture(os.path.join(out, "img", "placement.png"))

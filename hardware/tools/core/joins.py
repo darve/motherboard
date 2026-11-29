@@ -146,6 +146,10 @@ class Joiner:
             for k, z in enumerate(self.bzones):
                 if net == "GND" and z[0] <= x <= z[2] and z[1] <= y <= z[3]:
                     union(("via", i), ("bzone", k))
+            for side in "FB":                                 # a via standing on a track, anywhere along it
+                for n, t in enumerate(self.segs[side]):
+                    if t[5] == net and float(d_seg(one + x, one + y, t)[0]) <= t[4] + 1e-3:
+                        union(("via", i), ("seg", side, n))
         for j, q in enumerate(self.pads):
             if q["net"] == "GND" and "B" in q["sides"]:
                 for k, z in enumerate(self.bzones):

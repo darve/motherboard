@@ -65,38 +65,10 @@
 ],
 [
 "GND",
-"R49",
-"2",
-7.45,
-15.8
-],
-[
-"GND",
-"R50",
-"2",
-7.45,
-14.8
-],
-[
-"GND",
-"C69",
-"2",
-8.65,
-18.1
-],
-[
-"GND",
 "C77",
 "2",
 9.5,
 10.7
-],
-[
-"GND",
-"C64",
-"2",
-9.2,
-18.45
 ],
 [
 "+5VA",
@@ -162,11 +134,18 @@
 12.2
 ],
 [
-"GND",
-"C70",
-"2",
-16.3,
-15.3
+"+3V3",
+"C56",
+"1",
+16.55,
+15.55
+],
+[
+"+3V3",
+"C56",
+"1",
+17.15,
+15.6
 ],
 [
 "GND",
@@ -812,94 +791,6 @@
 "no room for a via over its plane within 1.0 mm"
 ],
 [
-"+3V3A",
-[
-"U8.16",
-"U8.17",
-"C57.1",
-"C58.1"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"GND",
-[
-"C57.2"
-],
-"left on purpose"
-],
-[
-"GND",
-[
-"C58.2"
-],
-"left on purpose"
-],
-[
-"+3V3A",
-[
-"C59.1"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"GND",
-[
-"C59.2"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"GND",
-[
-"C62.2"
-],
-"left on purpose"
-],
-[
-"GND",
-[
-"C63.2",
-"R46.2"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"GND",
-[
-"R45.2"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"GND",
-[
-"U10.2"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"+3V3A",
-[
-"U10.5"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"+5VA",
-[
-"FB3.1"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"+3V3A",
-[
-"C71.1"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
 "+5VA",
 [
 "U9.6"
@@ -959,27 +850,6 @@
 [
 "GND",
 [
-"J1.1"
-],
-"left on purpose"
-],
-[
-"GND",
-[
-"J1.2"
-],
-"left on purpose"
-],
-[
-"GND",
-[
-"J1.3"
-],
-"left on purpose"
-],
-[
-"GND",
-[
 "J1.4"
 ],
 "left on purpose"
@@ -1009,13 +879,6 @@
 "GND",
 [
 "J1.19"
-],
-"left on purpose"
-],
-[
-"GND",
-[
-"J1.23"
 ],
 "left on purpose"
 ],
