@@ -7,7 +7,8 @@ The decisions behind it are in `docs/core-module-study.md`. This file is about t
 hand. Ground and power planes in. The two processors' supply pins are drawn to their capacitors, and the screen bus is
 drawn, with everything that runs in the lane under the top edge (USB, the spare serial pair, the card's six
 lines), the audio bus from the P4 to the codec, the link between the two chips, the quiet lines to contacts 6
-to 22, and the RP2350's crystal. The other signal tracks are not.**
+to 22, LED data and the backlight, and the RP2350's crystal. Every digital line to the connector is now drawn.
+The analogue, speaker and supply tracks are not.**
 Not ordered. No person has reviewed it.
 
 ![top](img/render_top.png)
@@ -35,8 +36,9 @@ Not ordered. No person has reviewed it.
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
-KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 285
-unconnected items (the screen bus, the ten lane tracks, the audio bus, the link and the quiet lines are routed),
+KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 283
+unconnected items (the screen bus, the ten lane tracks, the audio bus, the link, the quiet lines, LED data and
+the backlight are routed),
 two vias "connected on one layer only" (the P4 converter's enable and feedback, which finish on the underside
 later), four "isolated copper" notes (plane islands that nothing is joined to
 yet) and silkscreen warnings (part names overlap; they are not laid out yet).
@@ -96,7 +98,8 @@ fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be draw
 | **The link: five lines, RP2350 to P4** | A via beside each RP2350 pin. Underneath: through its resistor, then four columns north, nested so nothing crosses. Up through four vias, then four lanes east along the top face, between the P4's converter and the card lines' fan, to the P4's top-side pins. The fifth, the P4's reset, runs underneath along the card to the P4's lower-left pin; its pull-up, capacitor and supervisor are joined there. About 20 mm each. The RP2350's link pins were put in a new order for this (table below), so the lines leave in the order they arrive |
 | **The RP2350's crystal** | Top face, no vias. The crystal and its three small parts were moved for this: XIN now drops 1.5 mm straight into the crystal's near pad. XOUT goes into its 1k resistor right under the pin, then down the crystal's right-hand side and along under it to the far pad. Each load capacitor stands against its crystal pad. This left the room below the six pins to the crystal's right free |
 | **The quiet lines: nine, RP2350 to contacts 6 to 22** | SWCLK, SWDIO, RESET, encoder A and B and key interrupt leave the RP2350's lower side: on the top face they open from 0.4 to 0.45 mm apart and each drops through its own via in a slanting row. Battery sense and the spare pin leave its right-hand side and come down a corridor between the chip and the link's vias. BOOT comes down the card from its 1k resistor by the flash pins. Underneath, all nine slant south-west into lanes along the card's lower edge, pass under the codec (two ground layers lie between) and turn up to the contacts in nine columns. The card's edge steps in by 1.1 mm at the connector, so each lane leaves the edge on a slant before it gets there |
-| **Amp enable and headphone detect, last stretch** | Underneath. Headphone detect takes the lane nearest the codec to its filter capacitor and resistor. Amp enable goes straight up the card and round the top of the amp's small parts into the amp's pin and its pull-down. Both come down west of BOOT, so BOOT does not have to cross them |
+| **Amp enable and headphone detect, last stretch** | Underneath. Headphone detect takes the lane nearest the codec to its filter capacitor and resistor. Amp enable goes up the card, west through the gap between the amp's input capacitors, and up between the amp and its small parts into the amp's pin, with a stub to its pull-down. It passes close to the amp's inputs, which is acceptable because it never changes while sound is playing. Both come down west of BOOT, so BOOT does not have to cross them |
+| **LED data and backlight: RP2350 to contacts 40 and 42** | They start on the top face, because BOOT runs down the card underneath: down from their pins, west beside the I2C pair, and up the screen bus's 45-degree step on its outer side. East of the amp each drops through a via, slants away from the amp's small parts, goes up the card underneath and runs west 0.8 mm north of the amp's supply capacitor. There they turn down to the contacts as the two innermost columns of the nest that USB, serial and the card's lines already use |
 
 Battery sense and the spare pin swapped places on the RP2350 (GPIO27 is battery sense now, GPIO26 the spare), so
 that their two tracks do not cross. The contacts did not change.
@@ -135,9 +138,6 @@ Left out on purpose, because each needs a person's judgement:
 
 Lock everything from stages 1 and 2 first. Then the buses and slow lines:
 
-- **LED data and backlight** (RP2350 pins 18 and 19, to contacts 40 and 42). Room is left for them on the top
-  face: down from their pins, then west beside the I2C pair at y = 14.95 and 15.2, above the crystal. They
-  cannot go underneath here: BOOT runs down the card in their way;
 - the test pads for RESET, BOOT and the debug pair. They stand above the RP2350 and their lines leave below it,
   so each needs a via and a run round the chip, or the pads could move;
 - pull-ups (the I2C pair's, headphone detect's at the P4) and the other test pads.

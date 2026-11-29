@@ -802,12 +802,39 @@ class Card:
         rx, ry = self.pad(self.find("R", "HP_DETECT", "HP_DET"), "2")
         self.track(B, [(20.1, 18.95), (19.95, 19.1), (hx + c, 19.1), (hx, 19.1 - c), (hx, hy),
                        (hx + 0.275, hy - 0.3), (rx - 0.06, ry + 0.55), (rx - 0.06, ry)], "HP_DET", w)
-        # 5. amp enable: straight up the card, then round the top of the amp's small parts into its pin and pull-down
+        # 5. amp enable: up the card, west through the gap between the amp's input capacitors, then up between
+        # the amp and its small parts into its pin, with a stub to its pull-down. (It used to go round the north
+        # of those parts; LED data and the backlight need that side now, and amp enable never changes while
+        # sound is playing, so it is the right one to pass close to the amp's inputs.)
         (ex, ey), (px, py) = self.pad("U9", "1"), self.pad(self.find("R", "AMP_EN", "GND"), "1")
         y = ey - 0.025
-        self.track(B, [(20.1, 18.25), (20.1, 9.3 + c), (20.1 - c, 9.3), (15.2 + c, 9.3), (15.2, 9.3 + c), (15.2, y)], "AMP_EN", w)
+        self.track(B, [(20.1, 18.25), (20.1, 14.0 + c), (20.1 - c, 14.0), (15.26 + c, 14.0), (15.26, 14.0 - c), (15.26, y)], "AMP_EN", w)
         self.track(B, [(px, y), (ex, y)], "AMP_EN", w)
         return len(south) + 3
+
+    def led_lines(self):
+        """LED data and the backlight: RP2350 to contacts 40 and 42.
+
+        They cannot go underneath at the chip (BOOT runs down the card there), so they start on the top face:
+        down from their pins, west beside the I2C pair, and up the same 45-degree step as the screen bus, on
+        its outer side. East of the amp each drops through a via (the outer one first, so the other can pass
+        it), slants away from the amp's small parts, goes up the card underneath, and runs west well north of
+        the amp and its supply capacitor. There they join the tracks that turn down to the contacts, as the
+        two innermost columns of that nest."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        c, w = 0.3, 0.15
+        # net, RP2350 pad, lane on top, its 45-degree line (x - y), via, column going up the card, lane underneath,
+        # column at the connector, contact
+        rows = [("LED_DATA", 18, 14.96, 5.55, (17.9, 12.6), 18.7, 8.0, 8.85, 40),
+                ("LCD_BL", 19, 15.22, 5.15, (18.2, 13.3), 19.2, 7.7, 8.5, 42)]
+        for net, upad, lane, k, (vx, vy), up, under, col, contact in rows:
+            ux, uy = self.pad("U1", upad)
+            px, py = self.pad("J1", contact)
+            self.track(F, [(ux, uy), (ux, lane - 0.25), (ux - 0.25, lane), (k + lane, lane), (k + vy, vy), (vx, vy)], net, w)
+            self.via(vx, vy, net)
+            self.track(B, [(vx, vy), (up, vy - (up - vx)), (up, under + c), (up - c, under), (col + c, under), (col, under + c),
+                           (col, py - c), (col - c, py), (px, py)], net, w)
+        return len(rows)
 
     def planes(self):
         whole = [(2.6, -0.5), (L + 0.5, -0.5), (L + 0.5, W + 0.5), (2.6, W + 0.5)]
@@ -915,12 +942,14 @@ def build():
                      (26.35, 14.44, 29.3, 18.1, "quiet-fan"),                  # six quiet lines leaving the RP2350 southwards
                      (29.95, 9.1, 31.4, 10.8, "quiet-vias"),                   # and two leaving it eastwards
                      (25.9, 15.9, 26.6, 18.75, "crystal"), (21.6, 18.4, 26.6, 18.75, "crystal"),   # the crystal's own tracks
-                     (19.8, 17.9, 20.45, 19.3, "audio-vias")]                  # amp enable and headphone detect go under here
+                     (19.8, 17.9, 20.45, 19.3, "audio-vias"),                  # amp enable and headphone detect go under here
+                     (17.5, 12.2, 20.7, 15.35, "led-lines"), (20.3, 14.8, 24.6, 15.4, "led-lines")]   # LED data and backlight
     k.taken["B"] += [(19.8, 17.9, 20.45, 19.3, "audio-vias"),
                      (19.4, 15.3, 30.3, W, "quiet-lines"),                     # the quiet lines: down from the RP2350 to their lanes,
                      (29.4, 9.0, 30.25, 15.3, "quiet-lines"),                  # the two from its right-hand side,
                      (19.8, 7.9, 21.0, 15.3, "quiet-lines"),                   # BOOT and amp enable, side by side down the card
-                     (15.0, 9.0, 19.8, 9.6, "quiet-lines"),                    # amp enable, round the top of the amp's small parts
+                     (8.3, 7.4, 19.5, 8.35, "led-lines"),                      # LED data and backlight: west, north of the amp,
+                     (17.5, 8.35, 19.5, 13.65, "led-lines"),                   # after coming up the card from their vias
                      (33.0, 3.7, 34.7, 13.5, "link"),                          # the link's way up the card, underneath
                      (33.5, 14.1, 41.1, 15.4, "link"),                         # the P4's reset line
                      (40.5, 5.45, 41.9, 6.7, "converter-vias"),
@@ -1003,6 +1032,7 @@ if __name__ == "__main__":
     linked = k.link()
     k.rp_crystal()
     quiet = k.quiet_lines()
+    leds = k.led_lines()
     k.planes()
     k.save(os.path.join(OUT, "core.kicad_pcb"))
     print("supply pins drawn to their capacitors: %d on the P4, %d on the RP2350" % drawn)
@@ -1011,6 +1041,7 @@ if __name__ == "__main__":
     print("audio bus: %d lines drawn, P4 to the audio corner" % audio)
     print("link between the chips: %d lines drawn; the P4's corner supply pins drawn" % linked)
     print("quiet lines to contacts 6-22: %d drawn; amp enable and headphone detect finished; RP2350 crystal drawn" % quiet)
+    print("LED data and backlight: %d lines drawn, RP2350 to contacts 40 and 42" % leds)
     k.picture(os.path.join(OUT, "img", "placement.png"))
     k.picture(os.path.join(OUT, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
     k.picture(os.path.join(OUT, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)
