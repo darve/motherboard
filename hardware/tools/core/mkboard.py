@@ -153,6 +153,11 @@ BY_NET = [
     (("R", "HP_OUT_L", "GND", 0), (6.3, 15.8, (0, 15.8), "B")),
     (("R", "HP_DETECT", "HP_DET", 0), (6.3, 16.9, (0, 16.9), "B")),
     (("C", "HP_DET", "GND", 0), (6.8, 18.2, (0, 18.2), "B")),
+    # the P4's 1.1 V converter: its feedback divider underneath, below the chip. Feedback ends upward, beside the
+    # via the feedback pin drops through; the lower resistor lies across below them
+    (("R", "P4_VDD_HP", "P4_FB_DCDC", 0), (38.4, 4.46, (38.4, 30), "B")),
+    (("C", "P4_VDD_HP", "P4_FB_DCDC", 0), (39.5, 4.46, (39.5, 30), "B")),
+    (("R", "P4_FB_DCDC", "GND", 0), (38.75, 6.0, (0, 6.0), "B")),
     # the 3.3 V converter. Top face: the 5 V capacitor above the chip, 5 V end over the input pin. Underneath: the
     # feedback divider beside the via the feedback pin drops through; the enable pull-up beside the enable via
     (("C", "+5V", "GND", "U6"), (67.0, 4.75, (80, 4.75), "F")),
@@ -1246,6 +1251,63 @@ class Card:
         V(63.5, 13.2, "+3V3")
         T(F, [(63.5, 13.2), (64.6, 13.2)], "+3V3", 0.3)
 
+    def converter_p4(self):
+        """The P4's 1.1 V converter (TLV62569 again: 1 enable, 2 ground, 3 switch, 4 input, 5 feedback).
+
+        Top face: chip, coil, 22 uF, in a line under the card's top edge; the switch pin is 0.65 mm from the
+        coil. Input and ground each drop through a via beside the pin to the 10 uF capacitors underneath.
+        Feedback and enable both have to get under the link's four lanes, which pass just below the chip on
+        top: each drops through a via in the 0.67 mm between its pin and the first lane. Underneath, the
+        feedback divider stands at the feedback via. Feedback and enable then go on to the P4's own two pins,
+        side by side between two capacitors, enable on the left where its pin is, so they do not cross.
+        The output is sensed on the 1.1 V island beside the divider."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        r27, r28, c50 = self.find("R", "P4_VDD_HP", "P4_FB_DCDC"), self.find("R", "P4_FB_DCDC", "GND"), self.find("C", "P4_VDD_HP", "P4_FB_DCDC")
+        cin, c29 = self.find("C", "+3V3", "GND", "U5"), None
+        for ref, pad, x, y in (("U5", "1", 40.74, 3.25), ("U5", "2", 40.74, 2.3), ("U5", "3", 40.74, 1.35), ("U5", "4", 38.46, 1.35),
+                               ("U5", "5", 38.46, 3.25), ("L2", "1", 42.68, 2.3), ("L2", "2", 44.82, 2.3), (cin, "1", 38.46, 2.72),
+                               (r27, "2", 38.4, 3.95), (r27, "1", 38.4, 4.97), (c50, "2", 39.5, 3.98), (c50, "1", 39.5, 4.94),
+                               (r28, "1", 38.24, 6.0)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        cout = [r for r, p in self.c.parts.items() if r[0] == "C" and p["near"] == ("L2", 2) and self.where[r][3] == "F"][0]
+        ox, oy = self.pad(cout, "1")
+        # switch and output
+        T(F, [(40.74, 1.35), (42.68, 1.35)], "P4_DCDC_SW", 0.3)
+        T(F, [(44.82, 2.3), (ox, 2.3)], "P4_VDD_HP", 0.8)
+        # input: pin, via, the capacitor underneath
+        T(F, [(38.46, 1.35), (37.8, 1.35), (37.45, 1.7), (37.45, 2.4)], "+3V3", 0.3)
+        V(37.45, 2.4, "+3V3")
+        T(B, [(37.45, 2.4), (37.77, 2.72), (38.46, 2.72)], "+3V3", 0.4)
+        # ground: pin, via under the chip's body, the capacitors' ground ends underneath
+        T(F, [(40.74, 2.3), (40.15, 2.3), (39.6, 1.75)], "GND", 0.3)
+        V(39.6, 1.75, "GND")
+        T(B, [(39.6, 1.75), (40.23, 1.12), (40.5, 1.12)], "GND", 0.4)
+        # feedback: pin, via, divider; then on to the P4's feedback pin
+        T(F, [(38.46, 3.25), (38.95, 3.74), (38.95, 3.89)], "P4_FB_DCDC", 0.15)
+        V(38.95, 3.89, "P4_FB_DCDC")
+        T(B, [(38.4, 3.89), (39.5, 3.89)], "P4_FB_DCDC", 0.15)
+        T(B, [(38.4, 3.95), (37.85, 3.95), (37.85, 5.61), (38.24, 6.0)], "P4_FB_DCDC", 0.15)
+        T(B, [(39.5, 3.89), (39.5, 3.6), (39.75, 3.35), (40.38, 3.35), (40.6, 3.57), (40.6, 5.2), (40.95, 5.55), (41.55, 5.55)], "P4_FB_DCDC", 0.15)
+        # enable: pin, via, down beside feedback to the P4's enable pin
+        T(F, [(40.74, 3.25), (40.46, 3.25), (40.16, 3.55), (40.16, 3.89)], "P4_EN_DCDC", 0.15)
+        V(40.16, 3.89, "P4_EN_DCDC")
+        T(B, [(40.16, 3.89), (40.16, 5.36), (40.88, 6.08), (40.88, 6.35)], "P4_EN_DCDC", 0.15)
+        # the divider's top end, and the 22 pF across it, sense the output on the 1.1 V island right here
+        T(B, [(38.4, 4.95), (39.5, 4.95)], "P4_VDD_HP", 0.2)
+        T(B, [(39.5, 4.94), (39.5, 5.2), (40.2, 5.9), (40.2, 6.2)], "P4_VDD_HP", 0.2)
+        V(40.2, 6.2, "P4_VDD_HP")
+        # three joins the via finder cannot make, because each via has to touch a pad of its own net:
+        # the divider's ground end; the ground ends of the three capacitors in the row above the P4, through one
+        # via between two of them; and the second 10 uF's supply end, along to the first one's
+        gx, gy = self.pad(r28, "2")
+        T(B, [(gx, gy), (gx, 6.52)], "GND", 0.25)
+        V(gx, 6.52, "GND")
+        T(B, [(41.1, 3.87), (43.1, 3.87)], "GND", 0.25)
+        V(42.6, 3.82, "GND")
+        T(B, [(40.5, 2.67), (42.1, 2.67)], "+3V3", 0.4)
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -1514,6 +1576,7 @@ if __name__ == "__main__":
     k.audio_corner()
     k.speaker_amp()
     k.converter_3v3()
+    k.converter_p4()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
