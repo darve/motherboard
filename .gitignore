@@ -8,6 +8,9 @@ fp-info-cache
 *.lck
 ~*.lck
 hardware/core/.cache/
+# KiCad 10's own autosave history (a git repository of its own) and the autorouter's hand-over file
+.history/
+temp-freerouting.*
 
 # firmware builds dropped here for flashing: not part of this repository
 *.uf2

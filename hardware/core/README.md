@@ -146,7 +146,32 @@ Before the first track:
    right-click, Locking, Unlock.
 3. After each piece: run the check (Inspect, Design Rules Checker), save, and commit. Git is the undo.
 
-(Menu names are from KiCad 9. They were **not checked** in KiCad 10.)
+(Checked on 2026-11-29 against the KiCad 10 manual that ships inside the app: the router walks round locked
+tracks; the check is Inspect, Design Rules Checker; L locks or unlocks what is selected. A locked item can only
+be selected while "Locked items" is ticked in the selection filter, bottom right. The wording of the right-click
+menu was **not checked**.)
+
+Settings that make this card easier to route by hand (keys are from the same manual):
+
+| What | How |
+|---|---|
+| A fine grid | Grid list in the top toolbar: 0.05 mm. N and Shift+N step through the grids. A 0.5 mm grid is coarser than the chips' pins (0.35 mm apart) |
+| Narrow tracks on supplies and ground | These nets start at 0.4 mm tracks and 0.5 mm vias, which do not fit beside the chips. File, Board Setup, Pre-defined Sizes: add tracks 0.15, 0.2, 0.25 and 0.3 mm and a via 0.45 / 0.2 mm. While drawing a track, W and Shift+W step through the widths |
+| One layer at a time | Appearance panel, under the layer list: show inactive layers as "Dim" or "Hide" |
+| One net at a time | The ` key lights up the net under the pointer |
+| While drawing a track | X starts. V drops a via and changes side. V then a double-click drops a via and stops there. / flips the corner. Backspace takes back the last piece. Esc stops and keeps the pieces already clicked into place |
+| The planes | B refills them. They do not refill on their own, so what is on screen can be out of date |
+
+A supply or ground pad does not need a track to anywhere. It needs a short stub and one via: the via reaches its
+plane straight below. Mind which plane is below (table above): a 5 V via has to land on a 5 V island.
+
+**No autorouter on this card before stage 3.** One was run from inside KiCad on 2026-11-29 on the board as the
+script left it (never saved; a Freerouting file was left in the folder). It used the two inner layers as
+ordinary track layers: about 250 mm of track on the ground layer and 220 mm on the 3.3 V layer. Refilled, the
+ground sheet was in 9 pieces where it had been one. Ground pads were joined by 190 mm of track on the two faces
+instead of a via straight down. KiCad's check passes on that board, because the check does not know the inner
+layers are meant to stay whole. For stage 3 the autorouter has to be kept off layers 2 and 3. How: **not tried
+yet**.
 
 What to route, in this order:
 
