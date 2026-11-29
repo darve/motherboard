@@ -112,13 +112,13 @@ def build():
         cap("100nF", "+3V3", "RP", near=("U1", p))   # with 44 + 45 sharing one and 53 + 54 sharing one
     for p in (6, 23, 39):
         cap("100nF", "RP_1V1", "RP", near=("U1", p))
-    cap("4.7uF/0402", "+3V3", "RP", near=("U1", 49), note="core supply in")
-    cap("4.7uF/0402", "RP_1V1", "RP", near=("U1", 50), note="core supply out")
-    cap("4.7uF/0402", "RP_VREG_AVDD", "RP", near=("U1", 46))
-    res("33R", "+3V3", "RP_VREG_AVDD", "RP", near=("U1", 46))
+    cap("4.7uF/0402", "+3V3", "RP", near=("U1", 49), note="core supply in", side="F")
+    cap("4.7uF/0402", "RP_1V1", "RP", near=("U1", 50), note="core supply out", side="F")
+    cap("4.7uF/0402", "RP_VREG_AVDD", "RP", near=("U1", 46), side="F")
+    res("33R", "+3V3", "RP_VREG_AVDD", "RP", near=("U1", 46), side="F")
     c.add("L1", "3.3uH", "rpi:abracon_aota-b201610s3r3-101-t", {1: "RP_1V1", 2: "RP_VREG_LX"}, lcsc="C42411119",
           group="RP", near=("U1", 48), note="AOTA-B201610S3R3-101-T. Pad 1 to 1.1 V, pad 2 to the chip. Do not substitute")
-    cap("10uF", "+3V3", "RP", near=("U1", 49))
+    cap("10uF", "+3V3", "RP", near=("U1", 49), side="F")
     # flash
     c.add("U2", "W25Q128JVPIQ", FLASH_FP, {1: "RP_QSPI_SS", 2: "RP_QSPI_SD1", 3: "RP_QSPI_SD2", 4: GND, 5: "RP_QSPI_SD0",
                                           6: "RP_QSPI_SCLK", 7: "RP_QSPI_SD3", 8: "+3V3", 9: GND}, lcsc="C190862", group="RP",

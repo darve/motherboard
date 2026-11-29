@@ -50,6 +50,7 @@ PLACE = {
     "U1": (26.0, 10.3, 0, "F"),
     "U2": (21.1, 3.2, 0, "F"),          # its flash, by the QSPI pins
     "Y1": (24.0, 16.9, 0, "F"),
+    "L1": (28.6, 5.0, 90, "F"),          # the RP2350's core coil, at its regulator pins
     # ESP32-P4, turned so the card and audio pins (39-54) face the connector and the link pins face up
     "U3": (46.5, 11.0, 90, "F"),
     "U4": (56.8, 14.4, 0, "F"),         # its flash, by the flash pins
@@ -73,6 +74,9 @@ BY_NET = [
     # screen: one series resistor straight behind each contact, in two columns
     *[(("R", "RP_D%d" % i, "LCD_D%d" % i, 0), (7.75 if i % 2 == 0 else 5.75, 3.75 + 0.5 * i, (30, 3.75 + 0.5 * i), "F")) for i in range(8)],
     (("R", "RP_WR", "LCD_WR", 0), (5.75, 8.25, (30, 8.25), "F")),
+    # USB: the two 27 ohm resistors side by side above the chip's USB pins, chip end down
+    (("R", "RP_USB_DP", "USB_DP", 0), (25.6, 5.2, (25.6, 20), "F")),
+    (("R", "RP_USB_DM", "USB_DM", 0), (26.6, 5.2, (26.6, 20), "F")),
     # where 5 V comes in
     (("C", "+5V", "GND", "J1"), (6.6, 1.55, 0, "F")),
     # ---- audio, top face. Turn given as a point = the way pad 1 should face.
@@ -170,7 +174,7 @@ EP_VIAS = {
     "U3": [(a, b) for a in (-1.95, 0, 1.95) for b in (-1.95, 0, 1.95)],     # one inside each of the pad's nine squares
     "U1": [(0, 0), (-0.55, -0.55), (0.55, -0.55), (-0.55, 0.55), (0.55, 0.55)],
     "U8": [(0, 0), (-0.65, 0), (0.65, 0), (0, -0.65), (0, 0.65)],
-    "U2": [(0, 0)], "U4": [(0, 0)],
+    "U4": [(0, 0)],
 }
 
 LIBS = {"core": CORE_FP, "megacondenser": CORE_FP, "rpi": CORE_FP}
@@ -289,7 +293,9 @@ class Card:
                   % (ref, x, y, side, ", ".join(self.blockers(ref, side))))
             return self.beside(ref, (x, y), side)
         if ref != "J1":
-            self.taken[side].append(self.box(ref) + (ref,))
+            x0, y0, x1, y1 = self.box(ref)
+            g = 0.25 if ref == "L1" else 0.0      # the coil's own courtyard is a little larger than its outline says
+            self.taken[side].append((x0 - g, y0 - g, x1 + g, y1 + g, ref))
         self.where[ref] = (round(x, 3), round(y, 3), rot, side)
 
     def turn_to(self, ref, x, y, side, pad, target):
@@ -505,6 +511,37 @@ class Card:
             self.track(pcbnew.F_Cu, start + [(xs, lane)] + tail, net_u, w)
         return len(rows)
 
+    def lane(self, net, start, lane_y, turn_x, contact, c=0.3, w=0.15):
+        """One track in the lane under the top edge, on the underside: from `start` (a list of points ending
+        in the lane, heading west), along y = lane_y to x = turn_x, down to its contact's row, and into the contact."""
+        px, py = self.pad("J1", contact)
+        self.track(pcbnew.B_Cu, start + [(turn_x + c, lane_y), (turn_x, lane_y + c), (turn_x, py - c), (turn_x - c, py), (px, py)], net, w)
+
+    def north_lanes(self):
+        """USB and the spare serial pair: RP2350 to contacts 44-50, in the lane under the card's top edge.
+        Lanes from the top edge down: the card's six lines (not drawn yet), serial out, serial in, USB D+, USB D-.
+        Each lane turns down to its contact in its own column, the lowest lane first, so nothing crosses."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        # USB: chip -> 27 ohm -> via -> lane
+        dp, dm = self.find("R", "RP_USB_DP", "USB_DP"), self.find("R", "RP_USB_DM", "USB_DM")
+        for upad, r, net_u in ((52, dp, "RP_USB_DP"), (51, dm, "RP_USB_DM")):
+            ux, uy = self.pad("U1", upad)
+            self.track(F, [(ux, uy), (ux, 6.3), self.pad(r, "1")], net_u, 0.15)
+        (dpx, dpy), (dmx, dmy) = self.pad(dp, "2"), self.pad(dm, "2")
+        self.track(F, [(dpx, dpy), (dpx, 3.9)], "USB_DP", 0.15)
+        self.track(F, [(dmx, dmy), (dmx, 4.35)], "USB_DM", 0.15)
+        self.via(dpx, 3.9, "USB_DP")
+        self.via(dmx, 4.35, "USB_DM")
+        self.lane("USB_DP", [(dpx, 3.9), (dpx - 0.15, 3.75)], 3.75, 7.75, 46)
+        self.lane("USB_DM", [(dmx, 4.35), (dpx - 0.4, 4.35), (dpx - 0.65, 4.1)], 4.1, 8.1, 44)
+        # serial: chip -> via beside the chip -> up the card's width underneath -> lane
+        for upad, net, vx, lane_y, turn_x, contact in ((42, "UART_TX", 31.1, 2.95, 7.1, 50), (43, "UART_RX", 30.4, 3.25, 7.4, 48)):
+            ux, uy = self.pad("U1", upad)
+            self.track(F, [(ux, uy), (vx, uy)], net, 0.15)
+            self.via(vx, uy, net)
+            self.lane(net, [(vx, uy), (vx, lane_y + 0.3), (vx - 0.3, lane_y)], lane_y, turn_x, contact)
+        return 4
+
     def planes(self):
         whole = [(2.6, -0.5), (L + 0.5, -0.5), (L + 0.5, W + 0.5), (2.6, W + 0.5)]
         self.zone("GND", pcbnew.In1_Cu, whole)
@@ -600,6 +637,7 @@ def build():
     for chip, grow in (("U1", 0.7), ("U3", 0.8), ("U8", 0.5)):
         x0, y0, x1, y1 = k.box(chip)
         k.taken["F"].append((x0 - grow, y0 - grow, x1 + grow, y1 + grow, chip + "-escape"))
+    k.taken["F"] += [(25.15, 3.4, 27.1, 4.25, "usb-vias"), (29.95, 7.9, 31.55, 9.1, "serial-vias")]
     # the lanes under the card's top strip, kept free for the tracks to the low-numbered contacts
     k.taken["B"] += [(KEEP_B, 0.0, 36.0, 4.6, "lanes"),            # from the P4 and RP2350 to contacts 44-66
                      (KEEP_B, 4.6, 9.0, 10.5, "lanes"),            # ... turning in to the contacts
@@ -616,7 +654,7 @@ def build():
             rot = k.turn_to(ref, x, y, "B", "1", k.pad("U3", p["near"][1]))
             k.put(ref, x, y, rot, "B")
     # nothing under the card where a chip's ground vias come through
-    for chip in ("U8", "U2", "U4"):
+    for chip in ("U8", "U4"):
         cx_, cy_ = k.centre(chip)
         for dx, dy in EP_VIAS[chip]:
             k.taken["B"].append((cx_ + dx - 0.4, cy_ + dy - 0.4, cx_ + dx + 0.4, cy_ + dy + 0.4, chip + "-via"))
@@ -659,7 +697,7 @@ def build():
     tps = {c.parts[r]["value"]: r for r in c.parts if c.parts[r]["group"] == "TP"}
     near_rp = ["RESET", "BOOT", "SWCLK", "SWDIO", "GP24", "GP25"]
     for i, label in enumerate(near_rp):
-        k.put(tps[label], 31.6 + 2.1 * (i % 3), 1.6 + 2.1 * (i // 3), 0, "F")
+        k.beside(tps[label], (32.2 + 2.1 * (i % 3), 1.6 + 2.1 * (i // 3)), "F")
     rest = [r for r in c.parts if c.parts[r]["group"] == "TP" and c.parts[r]["value"] not in near_rp]
     for i, ref in enumerate(rest):
         k.put(ref, 60.7 + 2.08 * (i % 8), 17.4 + 2.1 * (i // 8), 0, "F")
@@ -671,10 +709,12 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(OUT, "img"), exist_ok=True)
     drawn = k.power()
     bus = k.screen_bus()
+    lanes = k.north_lanes()
     k.planes()
     k.save(os.path.join(OUT, "core.kicad_pcb"))
     print("supply pins drawn to their capacitors: %d on the P4, %d on the RP2350" % drawn)
     print("screen bus: %d lines drawn, contact to chip" % bus)
+    print("lane under the top edge: %d lines drawn (USB pair, serial pair)" % lanes)
     k.picture(os.path.join(OUT, "img", "placement.png"))
     k.picture(os.path.join(OUT, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
     k.picture(os.path.join(OUT, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)
