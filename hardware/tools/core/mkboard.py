@@ -152,6 +152,13 @@ BY_NET = [
     (("R", "HP_OUT_L", "GND", 0), (6.3, 15.8, (0, 15.8), "B")),
     (("R", "HP_DETECT", "HP_DET", 0), (6.3, 16.9, (0, 16.9), "B")),
     (("C", "HP_DET", "GND", 0), (6.8, 18.2, (0, 18.2), "B")),
+    # the amp's input parts, under the card: each resistor against the end of its pin, each 100 nF where the
+    # codec's line reaches it. The inverting line's capacitor and resistor stand below the amp's last pin; the
+    # other line passes between that resistor's two pads to its own capacitor beyond
+    (("R", "AMP_CP", "AMP_INP", 0), (16.31, 12.7, (30, 12.7), "B")),
+    (("R", "AMP_CN", "AMP_INN", 0), (15.86, 14.38, (15.86, 30), "B")),
+    (("C", "SPK_IN_P", "AMP_CP", 0), (16.9, 14.38, (16.9, 30), "B")),
+    (("C", "SPK_IN_N", "AMP_CN", 0), (14.37, 14.9, (0, 14.9), "B")),
     # the codec regulator's input and output capacitors: under the card, straight below the pins they serve
     (("C", "+5VA_F", "GND", 0), (10.25, 18.45, (20, 18.45), "B")),
     (("C", "+3V3A", "GND", "1uF#0"), (12.55, 18.45, (0, 18.45), "B")),
@@ -865,7 +872,11 @@ class Card:
         # sound is playing, so it is the right one to pass close to the amp's inputs.)
         (ex, ey), (px, py) = self.pad("U9", "1"), self.pad(self.find("R", "AMP_EN", "GND"), "1")
         y = ey - 0.025
-        self.track(B, [(20.1, 18.25), (20.1, 14.0 + c), (20.1 - c, 14.0), (15.26 + c, 14.0), (15.26, 14.0 - c), (15.26, y)], "AMP_EN", w)
+        # west under the amp's input parts, then up the east side of them and in between the two pads of the
+        # bypass capacitor to the pull-down. (It used to go up between the amp and those parts, which shut the
+        # amp's bypass and input pins off from them.)
+        self.track(B, [(20.1, 18.25), (20.1, 14.0 + c), (20.1 - c, 14.0), (17.45 + c, 14.0), (17.45, 14.0 - c), (17.45, 11.175 + c),
+                       (17.45 - c, 11.175), (px, 11.175)], "AMP_EN", w)
         self.track(B, [(px, y), (ex, y)], "AMP_EN", w)
         return len(south) + 3
 
@@ -1042,7 +1053,7 @@ class Card:
         T(F, [(8.67, 13.3), (10.39, 13.3)], "HP_R_C", 0.3)
         T(F, [(8.67, 14.5), (10.39, 14.5)], "HP_L_C", 0.2)
         T(F, [(11.41, 13.3), (12.55, 13.3), (14.3, 15.05), (14.3, 15.45)], "HP_R", 0.2)
-        T(F, [(11.41, 14.3), (13.1, 14.3), (13.85, 15.05), (13.85, 15.45)], "HP_L", 0.2)
+        T(F, [(11.41, 14.1), (12.9, 14.1), (13.85, 15.05), (13.85, 15.45)], "HP_L", 0.2)    # high in its pad: two vias stand just below
         # headphone detect: on top to a via just east of the quiet lines' columns, then its resistor underneath
         T(F, [J(13), (3.3, 17.25), (3.88, 16.67), (5.45, 16.67)], "HP_DETECT", 0.15)
         V(5.45, 16.67, "HP_DETECT")
@@ -1114,6 +1125,65 @@ class Card:
         T(F, [J(3), (2.1, 19.75), (2.6, 20.25)], "GND", 0.25)
         T(B, [J(2), (2.6, 20.0), (2.95, 20.35)], "GND", 0.25)
         return 4          # ground contacts joined here: 1, 2, 3, 23 (and none of 4, 7, 11, 15, 19: see the README)
+
+    def speaker_amp(self):
+        """The speaker amp: the codec's two outputs to its inputs, its supply and ground, and its outputs
+        through the beads to the speaker contacts. Laid out by hand like the codec's corner."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        J = lambda n: self.pad("J1", n)
+        r53, r54 = self.find("R", "AMP_CP", "AMP_INP"), self.find("R", "AMP_CN", "AMP_INN")
+        c72, c73, c74 = self.find("C", "SPK_IN_P", "AMP_CP"), self.find("C", "SPK_IN_N", "AMP_CN"), self.find("C", "AMP_BYP", "GND")
+        c76 = self.find("C", "+5VA", "GND", "10uF#0")
+        fb1, fb2 = self.find("FB", "SPK_LP", "SPK_P"), self.find("FB", "SPK_LN", "SPK_N")
+        for ref, pad, x, y in ((r53, "2", 15.8, 12.7), (r53, "1", 16.82, 12.7), (r54, "2", 15.86, 13.87), (r54, "1", 15.86, 14.89),
+                               (c72, "1", 16.9, 14.86), (c72, "2", 16.9, 13.9), (c73, "1", 13.89, 14.9), (c73, "2", 14.85, 14.9),
+                               (c74, "1", 16.81, 11.66), (c76, "1", 10.05, 9.55), (fb1, "1", 8.16, 11.5), (fb2, "2", 6.04, 13.3),
+                               ("U9", "3", 14.21, 12.72), ("U9", "6", 9.99, 12.72), ("U8", "14", 12.95, 15.45), ("U8", "15", 12.35, 16.05)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+
+        # ---- the codec's two outputs. On top they are shut in by the headphone tracks, so each drops through
+        # a via just north of the regulator underneath. Underneath they run east below the amp: the inverting
+        # one straight into its 100 nF, the other between the two pads of the inverting line's resistor and on
+        # to its own 100 nF. Then 100 nF -> 100k -> pin, each resistor against the end of its pin.
+        T(F, [(12.95, 15.45), (12.95, 14.83), (12.72, 14.6)], "SPK_IN_N", 0.15)
+        T(F, [(12.35, 16.05), (11.91, 16.05), (11.73, 15.87), (11.73, 14.99), (12.12, 14.6)], "SPK_IN_P", 0.15)
+        V(12.72, 14.6, "SPK_IN_N")
+        V(12.12, 14.6, "SPK_IN_P")
+        T(B, [(12.72, 14.6), (13.3, 14.6), (13.6, 14.9), (13.89, 14.9)], "SPK_IN_N", 0.15)
+        T(B, [(12.12, 14.6), (12.12, 14.35), (12.37, 14.1), (13.2, 14.1), (13.48, 14.38), (16.42, 14.38), (16.9, 14.86)], "SPK_IN_P", 0.15)
+        T(B, [(14.85, 14.9), (15.86, 14.9)], "AMP_CN", 0.2)
+        T(B, [(15.86, 13.87), (15.52, 13.87), (15.03, 13.38), (14.21, 13.38)], "AMP_INN", 0.15)
+        T(B, [(16.9, 13.9), (16.9, 12.78), (16.82, 12.7)], "AMP_CP", 0.2)
+        T(B, [(15.8, 12.72), (14.21, 12.72)], "AMP_INP", 0.15)
+        T(B, [(14.21, 12.08), (15.03, 12.08), (15.21, 11.9), (16.81, 11.9)], "AMP_BYP", 0.15)
+
+        # ---- the two VREF capacitors' ground ends (top face): the amp's input lines underneath took the places
+        # their vias had, so they share one, in the only place left between those lines and the amp's last pin
+        V(14.1, 13.95, "GND")
+        T(F, [(14.75, 13.37), (14.68, 13.37), (14.1, 13.95)], "GND", 0.25)
+        T(F, [(16.1, 12.47), (15.65, 12.47), (14.75, 13.37)], "GND", 0.25)
+
+        # ---- supply and ground: one via each, under the amp's body beside the pin, up to the planes and to the
+        # 100 uF above. The 10 uF above the amp gets its 5 V via too.
+        V(11.25, 12.08, "GND")
+        T(B, [(9.99, 12.08), (11.25, 12.08)], "GND", 0.3)
+        V(11.55, 12.6, "+5VA")
+        T(B, [(9.99, 12.72), (11.43, 12.72), (11.55, 12.6)], "+5VA", 0.3)
+        V(9.7, 10.55, "+5VA")
+        T(B, [(10.05, 9.55), (9.7, 9.9), (9.7, 10.55)], "+5VA", 0.3)
+
+        # ---- the outputs: amp -> bead -> contacts, as a close pair underneath. The contacts on the top face
+        # join theirs through one via each, just behind the connector.
+        T(B, [(9.99, 11.42), (8.16, 11.42)], "SPK_LP", 0.4)
+        T(B, [(9.99, 13.38), (8.16, 13.38)], "SPK_LN", 0.4)
+        T(B, [J(34), (6.04, 12.0)], "SPK_P", 0.3)
+        T(B, [J(32), (5.0, 12.5), (5.4, 12.9), (6.04, 12.9)], "SPK_N", 0.3)
+        V(3.0, 12.0, "SPK_P")
+        V(3.6, 12.5, "SPK_N")
+        T(F, [J(35), (2.1, 11.75), (2.35, 12.0), (3.0, 12.0)], "SPK_P", 0.2)     # 0.2 mm: the contacts are half a millimetre apart
+        T(F, [J(33), (2.1, 12.25), (2.35, 12.5), (3.6, 12.5)], "SPK_N", 0.2)
 
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
@@ -1381,6 +1451,7 @@ if __name__ == "__main__":
     pulls4 = k.p4_pullups()
     k.centre_vias()
     k.audio_corner()
+    k.speaker_amp()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
