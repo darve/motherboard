@@ -1,0 +1,10 @@
+# made again by the scripts, or by KiCad as it runs
+__pycache__/
+*.pyc
+.DS_Store
+*.kicad_prl
+*-backups/
+fp-info-cache
+*.lck
+~*.lck
+hardware/core/.cache/

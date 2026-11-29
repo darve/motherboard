@@ -1,0 +1,202 @@
+# Core card (the "motherboard"): M.2 key E, 22 x 80 mm
+
+RP2350A (screen, keys, encoder, LEDs, USB) and ESP32-P4 (sound, codec, amp, card) on one plug-in card.
+The decisions behind it are in `docs/core-module-study.md`. This file is about the board itself.
+
+**State, 2026-11-29: circuit written and checked against its sources. Every part placed, the audio corner by
+hand. Ground and power planes in. The two processors' supply pins are drawn to their capacitors, and the screen bus is
+drawn. The other signal tracks are not.**
+Not ordered. No person has reviewed it.
+
+![top](img/render_top.png)
+![underside](img/render_under.png)
+
+`img/placement.png` shows both faces with part outlines and the lines still to be routed.
+
+## What exists
+
+| File | What it is |
+|---|---|
+| `../tools/core/circuit.py` | **The circuit**: 187 parts, 144 nets, as plain data. The one place a net or a pin is decided |
+| `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 28 meant, 0 unexplained |
+| `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, and copies of three footprints megacondenser uses |
+| `../tools/core/mkboard.py` | Builds `core.kicad_pcb` (outline, parts, nets) and the pictures in `img/` |
+| `../tools/core/pinlist.py` | Writes `PINS.md`, the contact list, from the circuit |
+| `PINS.md` | The 67 contacts. **This replaces the first list in the study**: the order changed to suit the layout |
+| `core.kicad_pro` | Design rules: JLCPCB's 4-layer limits (0.09 mm track and gap, 0.45 / 0.2 mm vias) |
+| `trial/` | The earlier fit test. Superseded |
+
+    python3 hardware/tools/core/circuit.py           # the circuit's own checks
+    python3 hardware/tools/core/check_sources.py     # against megacondenser (needs its netlists: see the file's head)
+    python3 hardware/tools/core/mklib.py
+    KPY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3
+    $KPY hardware/tools/core/mkboard.py
+    python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
+
+KiCad's check on the board as it stands: no part overlaps another, no clearance errors, no shorts. It lists 364
+unconnected items (only the screen bus is routed), four "isolated copper" notes (plane islands that nothing is joined to
+yet) and silkscreen warnings (part names overlap; they are not laid out yet).
+
+## Audio first: what the placement does about noise
+
+Distances are centre to centre, measured from the board file.
+
+| Rule | How the placement meets it |
+|---|---|
+| Keep switching supplies away from the codec | 3.3 V converter and its coil: 53 mm. The P4's 1.1 V converter and coil: 29 and 33 mm. The RP2350's own core coil: 19 mm |
+| Keep oscillators away | RP2350's crystal: 10 mm. P4's crystal: 21 mm |
+| Analogue pins face the analogue contacts | The codec is turned half round: supply and reference pins face the connector, line-in pins face the card's edge, headphone pins face their capacitors, digital pins face the P4 |
+| Each reference and analogue supply capacitor beside its pin, on the same face | All on the top face. The five 100 nF and the VMID capacitor: 1.1 to 1.7 mm from their pins. The three 10 uF behind them: 2.0, 3.3 and 4.5 mm |
+| The codec's own regulator at the pins it feeds | Directly under them, on the other face. A bead and capacitor in front of it |
+| Analogue signals on one face, no layer changes | Line in: contact, bleed resistor, 1 uF, codec, all on the top face along the card's edge. Headphones: codec, 22 ohm, 100 uF, contact, all on the top face |
+| Nothing noisy on the layer below the analogue parts | Under the codec's analogue half, layer 3 is ground, not 3.3 V, apart from the codec's own quiet 3.3 V. Layer 2 is ground everywhere |
+| The class-D amp near its contacts, its supply loop small | Amp 5.5 mm from the codec but on the other face, with two ground layers between. Its two 100 uF capacitors are directly over it. Its 5 V comes in through contacts of its own, 2 mm away |
+| No amp current in the logic supply | Separate contacts (5V_AUDIO). On the card the two 5 V rails never meet |
+| Quiet lines only under the analogue contacts | Under contacts 1 to 23 run BOOT, RESET, debug, encoder, key interrupt, battery sense. Their tracks have a lane of their own under the card, round the codec, not under its reference capacitors |
+| Clocks to the codec come from the far side | I2S and its 12 MHz clock arrive at the codec's digital side, from the P4, with series resistors at the P4 |
+
+What placement cannot settle, and routing must: the paths the analogue tracks take, where each ground via
+goes, and keeping the I2S clock away from the reference capacitors on its way in.
+
+## The planes (already in the board)
+
+| Layer | What |
+|---|---|
+| 1, top | Parts and tracks |
+| 2 | Ground, whole. **No tracks here, ever** |
+| 3 | 3.3 V, with islands: logic 5 V along the top edge to the converter; audio 5 V under the amp; ground under the codec's analogue half; the codec's quiet 3.3 V; the P4's 1.1 V as a band round three sides of the chip |
+| 4, underside | Parts and tracks |
+
+The chips' centre pads already have their ground vias. Order the board on JLCPCB's JLC04081H-3313 stackup: it puts
+tracks 0.1 mm from their ground, which is what keeps them quiet.
+
+## Routing it
+
+An experiment on 2026-11-28: the Freerouting autorouter was given the placed board with nothing drawn. Its
+fan-out stage got 75% of the pads out; after three routing passes 140 of 196 connections were still open, with
+about 100 rule violations. So an autorouter alone does not do this card. The first millimetres out of the
+fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be drawn deliberately first.
+
+### Stage 1, done by the script (`mkboard.py`, in the board now)
+
+| What | Where |
+|---|---|
+| 20 supply pins, each with a short track inward on top to a via just inside the pad row, and underneath a track from that via to the supply end of its capacitor | P4: pins 9, 30, 51, 62, 67, 85, 96, 101 + 102 (one via between them). RP2350: pins 1, 6, 11, 20, 23, 30, 38, 44 + 45, 53 + 54 |
+| A ground area on the underside under each processor | Joins the chip's ground vias to the ground ends of the capacitors standing under it |
+| Ground vias in the centre pads | Both processors, the codec, both flash chips |
+| **The screen bus and the face board's I2C pair: 14 lines, contact to chip** | Top face only, no vias. Out of each contact, through its series resistor (two columns, on the contacts' own spacing), east in lanes above the amp's capacitors, then all fourteen step down together at 45 degrees, 0.4 mm apart, into the RP2350's pins, which are in the same order. Nothing crosses |
+
+Left out on purpose, because each needs a person's judgement:
+
+- **The P4's seven supply pins at its top-left corner (71 to 77)** and its four 1.1 V pins. They sit side by
+  side, 0.35 mm apart; their capacitors stand in two rows just outside the chip, underneath. Intended pattern:
+  71, 73 and 76 go outward to a via, 72 and 74 inward, 75 and 77 share one via inward between them. The 1.1 V
+  pins (26, 54, 76, 91) go to the 1.1 V band on layer 3; pin 91 has no room for a via outside the chip (signals
+  leave there), so feed it underneath from pin 76's via.
+- **The RP2350's own regulator** (pins 46 to 50, the 3.3 uH coil and three 4.7 uF). Copy Raspberry Pi's Pico 2
+  layout exactly: input capacitor, coil and output capacitor tight together on the chip's side, no copper under
+  the coil, the feedback taken from the output capacitor.
+- **The contacts.** Every via behind the edge has to squeeze past its neighbours' tracks (the two faces are
+  offset by a quarter of a millimetre). KiCad's interactive router does this well; a script did not.
+- **The codec's tracks.** Short and wide apart; quick by hand, and they decide the noise.
+
+### Stage 2, by hand in KiCad (interactive router, "shove" on)
+
+1. **Analogue, top face**: line in, headphones, the references. Short, no vias, nothing digital beside them.
+2. **Speaker**: amp outputs through the beads to contacts 32 to 35 (underside), as a close pair. The amp's
+   supply and ground straight up through vias to the two capacitors above it.
+3. The supply pins listed above as left out.
+4. **Crystals** (no vias, nothing beneath), the three converters' loops (short and wide).
+5. The **USB pair**, as a pair.
+
+### Stage 3, autorouter then tidy
+
+Lock everything from stages 1 and 2 first. Then the buses and slow lines:
+
+- the card's six lines (underside, in the lane kept clear under the top edge);
+- I2S (top face, from the P4 along the lower half to the codec's right side) and the link (top face);
+- quiet lines to contacts 2 to 22 (underside, in the lane round the codec);
+- pull-ups and test pads.
+
+Then KiCad's check until clean.
+
+Widths: signals 0.15 mm, supplies 0.4 mm, USB as a pair 0.15 mm wide and 0.2 mm apart (90 ohm on this stackup).
+
+## The plan of the card
+
+x runs from the connector edge (0) to the screw (80). y runs across, from the edge by contact 75 (0) to the edge
+by contact 1 (22). Top face = the face away from the face board (4.2 mm of room). Underside parts stay under 1.5 mm.
+
+```
+ y=0  +5V, 3V3 contacts                                                      test pads
+      ┌──────────┬──────────┬───────────────┬─────────────────────────┬────────────────┐
+      │ screen   │ RP flash │               │ P4 1.1 V converter      │                │
+ C    │ resistors│          │               ├──────────────┐          │  3.3 V         │
+ O    │ (one per │ RP2350A  │   link        │              │ P4 flash │  converter     │ screw
+ N    │ contact) │          │ ───────────►  │  ESP32-P4    │          │                │
+ N    ├──────────┤ crystal  │               │              │          │                │
+      │ speaker  │          │   audio bus   │  crystal     │          │                │
+ key  │ amp below│◄─────────┴───────────────┤              │          │                │
+      │ codec    │                          └──────────────┘          │                │
+ y=22 └──────────┴────────────────────────────────────────────────────┴────────────────┘
+      analogue contacts
+```
+
+Why each thing is where it is:
+
+| Choice | Reason |
+|---|---|
+| Codec in the corner by contacts 1 to 23, turned half round | Its analogue pins face the analogue contacts; its digital pins face the P4 |
+| Speaker amp under the card, by the key | Right beside the codec, so the quiet pair between them is 4 mm long, and right at the speaker contacts, so the switching outputs are short |
+| **Its own 5 V contacts (5V_AUDIO, 36 and 37)** | The amp and the codec's regulator take their 5 V through contacts of their own. No amp current flows through the logic's 5 V on the card. The face board joins the two at the USB socket |
+| Logic 5 V and 3.3 V at the far end of the edge (68 to 75) | As far from the analogue contacts as the edge allows: 13 mm |
+| RP2350A with its screen pins towards the connector | The twelve screen lines run straight to their contacts, in the chip's own pin order, no crossings |
+| One series resistor straight behind each screen contact | They fall on the contacts' own 0.5 mm spacing, in two columns |
+| ESP32-P4 turned a quarter | The card pins and ten free pins (GPIO39 to 54) face the connector and the codec; the link pins (UART0, BOOT) face the RP2350; the converter pins sit at the corner furthest from the codec |
+| The P4's audio on GPIO45 to 54 | Any P4 pin can carry I2S (checked in Espressif's datasheet and ESP-IDF). These are on the side that faces the codec. Espressif's examples use other pins: a line each in the firmware |
+| 3.3 V converter at the screw end | 60 mm from the codec |
+| Capacitors under the chips, on the other face | Each under the pin it serves; leaves the top face free for the tracks out of the chip |
+| A strip under the top edge kept empty underneath (x 5 to 33) | Lanes for the tracks from the P4 and the RP2350 to the low-numbered contacts |
+
+## What changed from megacondenser's circuits (all in `check_sources.py`, with reasons)
+
+- RP2350A in place of the RP2350B. No PSRAM. New pin map (below).
+- The ESP32-P4 does sound only. New pin map (below). Its own USB goes to test pads.
+- **New and never built:** the link (serial pair through 33 ohm; the RP2350 can pull the P4's reset and boot pins
+  low through 1k; a READY line), the M.2 edge, the test pads, a bead in front of the codec's regulator.
+- Flash chips in the flat 6 x 5 mm package (W25Q128JVPIQ, 0.8 mm tall), not the SOIC (2.16 mm).
+- No microphone: the codec's second input pair is open.
+
+| RP2350A | | ESP32-P4 | |
+|---|---|---|---|
+| GPIO0 to 7 | Screen D0 to D7 (as v4) | GPIO39 to 44 | Card: D0, D1, D2, D3, CLK, CMD (fixed pins) |
+| 8 | Screen TE (v4: 12) | 45 | Amp enable |
+| 9, 10, 11 | Screen WR, DC, CS (as v4) | 46 | Headphone detect |
+| 12, 13 | I2C to the face board (new) | 47, 48, 49, 50, 51 | I2S: data in, LRCK, data out, BCLK, MCLK |
+| 14 | LED data (as v4) | 52, 53 | Codec I2C: SCL, SDA |
+| 15 | Backlight (v4: 13) | 30 | READY, to the RP2350 |
+| 16, 17 | Encoder A, B (as v4) | 35, 36 | Boot straps |
+| 18 | Key interrupt (new) | 37, 38 | UART0: the link, and the P4's loader |
+| 19 to 23 | Link: READY, TX, RX, P4 reset, P4 boot | 24, 25 | Its own USB, to test pads |
+| 24, 25 | Spare, on test pads | 0, 54 | Spare, on test pads |
+| 26, 27 | Battery sense, spare (both analogue) | | |
+| 28, 29 | Spare serial pair (UART0) | | |
+
+## Still to do, in order
+
+1. **Routing**, stages 2 and 3 above.
+2. Small parts round the P4 and the RP2350 that a script placed (pull-ups, the link's resistors, the P4's
+   crystal parts, the supervisor) deserve a second look once tracks start to go in.
+3. The schematic drawn from `circuit.py` with megacondenser's schematic writer, so that KiCad can compare board
+   and schematic.
+4. Silkscreen: part names, contact numbers at the edge, labels on the test pads.
+5. A person's review, against Raspberry Pi's and Espressif's checklists.
+
+## Known open points
+
+- The P4's card lines will be about 45 mm on the card, plus the face board's. Espressif ask for 50 mm in all.
+  Fine at the card's ordinary speeds; not checked for its fastest.
+- The supervisor (APX803) is marked "not for new designs" by its maker. In stock today.
+- The 40 MHz crystal's load capacitors (22 pF) follow megacondenser v5; Espressif give no figure.
+- Part heights and the 1.5 mm limit under the card are not yet checked part by part against datasheets.
+- JLCPCB can only bevel the edge on a panel of 50 x 50 mm or more, at 30 or 45 degrees (the standard says 20).

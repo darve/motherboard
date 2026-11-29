@@ -1,0 +1,688 @@
+"""Builds the core card's board: outline, every part in its place, every pad on its net. No copper yet.
+
+Run with KiCad's own Python:
+
+    /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3 hardware/tools/core/mkboard.py
+
+Writes hardware/core/core.kicad_pcb and a picture of it, hardware/core/img/placement.png (parts on both faces and
+the lines still to be routed).
+
+The frame. x runs along the card from the connector edge (x = 0) to the screw end (x = 80). y runs across it
+from the long side by contact 75 (y = 0) to the long side by contact 1 (y = 22). Looking at the top face with
+the connector on the left, y = 0 is the top of the picture. Contact n is at y = 20.5 - n / 4.
+
+How parts get their place:
+  1. PLACE: the chips and every part whose position matters, by hand.
+  2. ring(): the capacitors of a chip, each under the pin it serves, on the other face.
+  3. beside(): what is left, as near the pin it belongs to as there is room.
+"""
+import json
+import math
+import os
+import sys
+
+import pcbnew
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import circuit  # noqa: E402
+
+ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+OUT = os.path.join(ROOT, "hardware", "core")
+CORE_FP = os.path.join(OUT, "lib", "core.pretty")
+KICAD_FP = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints"
+OX, OY = 100.0, 100.0
+L, W = 80.0, 22.0
+MM, TOMM = pcbnew.FromMM, pcbnew.ToMM
+LR = getattr(pcbnew, "FLIP_DIRECTION_LEFT_RIGHT", True)
+
+KEEP_F = 4.6          # no parts nearer the connector edge than this on top (the standard says 4.0)
+KEEP_B = 5.3          # ... and underneath (the standard says 5.2)
+EDGE = 0.4            # parts keep this far from the long edges
+GAP = 0.05            # room between courtyards
+
+# ------------------------------------------------------------------ 1. placed by hand: ref -> (x, y, turn, face)
+PLACE = {
+    "J1": (4.0, 11.0, 270, "F"),
+    # RP2350A: its screen pins (left side) face the connector, its link pins (right side) face the P4.
+    # It stands well clear of the codec: its crystal is the nearest oscillator to the audio corner.
+    "U1": (26.0, 10.3, 0, "F"),
+    "U2": (21.1, 3.2, 0, "F"),          # its flash, by the QSPI pins
+    "Y1": (24.0, 16.9, 0, "F"),
+    # ESP32-P4, turned so the card and audio pins (39-54) face the connector and the link pins face up
+    "U3": (46.5, 11.0, 90, "F"),
+    "U4": (56.8, 14.4, 0, "F"),         # its flash, by the flash pins
+    "Y2": (35.6, 15.8, 0, "F"),
+    # the P4's 1.1 V converter, at the chip's converter pins (77-79): the corner of the P4 furthest from the codec
+    "U5": (39.6, 3.3, 0, "F"),
+    "L2": (43.6, 2.3, 0, "F"),
+    # 3.3 V converter: the far end, 50 mm from the codec
+    "U6": (67.0, 8.0, 0, "F"),
+    "L3": (67.0, 12.0, 0, "F"),
+    # ---- the audio corner
+    # codec by the analogue contacts, turned half round: analogue supply and reference pins face the connector,
+    # headphone pins face up the card towards their capacitors, line-in pins face the card's edge, digital pins face the P4
+    "U8": (14.3, 17.4, 180, "F"),
+    "U9": (12.1, 12.4, 0, "B"),          # speaker amp: under the card, between the codec and the speaker contacts
+    "U10": (11.3, 16.5, 0, "B"),         # the codec's own regulator: under the card, under the pins it feeds
+}
+# small parts placed by hand, named by the two nets they join: (prefix, net, net, nth) -> (x, y, turn, face).
+# turn None = whichever way brings pad 1 nearest the first net's other pads.
+BY_NET = [
+    # screen: one series resistor straight behind each contact, in two columns
+    *[(("R", "RP_D%d" % i, "LCD_D%d" % i, 0), (7.75 if i % 2 == 0 else 5.75, 3.75 + 0.5 * i, (30, 3.75 + 0.5 * i), "F")) for i in range(8)],
+    (("R", "RP_WR", "LCD_WR", 0), (5.75, 8.25, (30, 8.25), "F")),
+    # where 5 V comes in
+    (("C", "+5V", "GND", "J1"), (6.6, 1.55, 0, "F")),
+    # ---- audio, top face. Turn given as a point = the way pad 1 should face.
+    # the amp's two big capacitors, directly over the amp
+    (("C", "+5VA", "GND", "100uF#0"), (7.1, 10.7, 0, "F")),
+    (("C", "+5VA", "GND", "100uF#1"), (12.3, 10.7, 0, "F")),
+    # headphones: codec -> 22R -> 100 uF -> contact. Right is the outer path, left the inner
+    (("R", "HP_R", "HP_R_C", 0), (10.9, 13.3, (20, 13.3), "F")),
+    (("R", "HP_L", "HP_L_C", 0), (10.9, 14.3, (20, 14.3), "F")),
+    (("C", "HP_R_C", "HP_OUT_R", 0), (7.2, 13.0, (20, 13.0), "F")),
+    (("C", "HP_L_C", "HP_OUT_L", 0), (7.2, 15.3, (20, 15.3), "F")),
+    # the codec's analogue supply and references: each capacitor on the top face, beside its pin
+    (("C", "+3V3A", "GND", "100nF#0"), (10.75, 16.1, (20, 16.1), "F")),      # HPVDD
+    (("C", "+3V3A", "GND", "100nF#1"), (10.75, 17.07, (20, 17.07), "F")),    # AVDD
+    (("C", "ADCVREF", "GND", "100nF#0"), (10.75, 18.04, (20, 18.04), "F")),
+    (("C", "VMID", "GND", "10uF#0"), (10.15, 19.25, (20, 19.25), "F")),
+    (("C", "+3V3A", "GND", "10uF#0"), (8.25, 17.2, (20, 17.2), "F")),
+    (("C", "ADCVREF", "GND", "10uF#0"), (7.1, 18.7, (20, 18.7), "F")),
+    (("C", "VREF", "GND", "100nF#0"), (14.75, 13.85, (14.75, 20), "F")),
+    (("C", "VREF", "GND", "10uF#0"), (16.1, 13.25, (16.1, 20), "F")),
+    # line in: contact -> bleed resistor -> 1 uF -> codec, along the card's edge
+    (("R", "LINE_IN_R", "GND", 0), (5.6, 17.45, (0, 17.45), "F")),
+    (("R", "LINE_IN_L", "GND", 0), (5.6, 21.1, (0, 21.1), "F")),
+    (("C", "LINE_IN_R", "LINE_R_C", 0), (7.6, 20.05, (0, 20.05), "F")),
+    (("C", "LINE_IN_L", "LINE_L_C", 0), (7.6, 21.1, (0, 21.1), "F")),
+    (("R", "I2S_ASDOUT_C", "I2S_ASDOUT", 0), (18.0, 14.6, (0, 14.6), "F")),
+    # ---- audio, underneath
+    (("FB", "SPK_LP", "SPK_P", 0), (7.1, 11.5, (20, 11.5), "B")),
+    (("FB", "SPK_LN", "SPK_N", 0), (7.1, 13.3, (20, 13.3), "B")),
+    (("C", "+5VA", "GND", "10uF#0"), (11.0, 9.55, 0, "B")),
+    (("C", "+5VA", "GND", "100nF#0"), (13.8, 9.9, 0, "B")),
+    # headphone bleed resistors and the detect filter: under the card, below the parts they belong to
+    (("R", "HP_OUT_R", "GND", 0), (6.3, 14.8, (0, 14.8), "B")),
+    (("R", "HP_OUT_L", "GND", 0), (6.3, 15.8, (0, 15.8), "B")),
+    (("R", "HP_DETECT", "HP_DET", 0), (6.3, 16.9, (0, 16.9), "B")),
+    (("C", "HP_DET", "GND", 0), (6.8, 18.2, (0, 18.2), "B")),
+]
+
+# The ESP32-P4's capacitors, under the card: (pad, value) -> (side of the chip, row, distance along that side).
+# Rows: "i" = under the chip, just inside its pads, supply end at the pad; "o" = just outside the chip;
+# "p" = a second row further out. Distances are from the chip's middle, in mm, along the card's x (N, S sides)
+# or y (W, E sides). Laid out so that no two share room at the corners.
+P4_CAPS = {
+    (85, "100nF"): ("W", "i", -2.275), (91, "100nF"): ("W", "i", -0.175), (96, "100nF"): ("W", "i", 1.575),
+    (101, "100nF"): ("W", "i", 2.85), (102, "100nF"): ("W", "i", 3.85), (102, "10uF"): ("S", "o", -3.6),
+    (62, "100nF"): ("N", "i", 1.25), (67, "100nF"): ("N", "i", -0.5),
+    (59, "100nF"): ("N", "o", 2.3), (59, "1uF"): ("N", "o", 1.3), (54, "100nF"): ("N", "o", 4.0),
+    (71, "1uF"): ("N", "o", -1.4), (72, "1uF"): ("N", "o", -2.4), (76, "100nF"): ("N", "o", -3.4),
+    (75, "100nF"): ("N", "o", -4.4), (77, "100nF"): ("N", "o", -5.4),
+    (73, "1uF"): ("N", "p", -1.6), (74, "1uF"): ("N", "p", -2.6), (75, "10uF"): ("N", "p", -4.0), (77, "10uF"): ("N", "p", -5.6),
+    (30, "100nF"): ("E", "i", 3.325), (30, "1uF"): ("E", "i", 2.3),
+    (51, "100nF"): ("E", "i", -3.9), (51, "10nF"): ("E", "i", -2.9), (51, "4.7uF"): ("E", "o", -4.0),
+    (9, "100nF"): ("S", "i", -1.575), (9, "10uF"): ("S", "o", -1.6), (21, "100nF"): ("S", "o", 2.625), (26, "100nF"): ("S", "o", 4.2),
+}
+P4_ROW = {"i": -3.15, "o": 6.55, "p": 8.5}          # distance of the capacitor's middle from the chip's middle
+
+# The RP2350A's capacitors, the same way: all under the chip, inside its pad rows. pad -> (side, distance along it).
+# Slots chosen so that none share room at the corners. 44 + 45 share one, and 53 + 54 share one, as Raspberry Pi do.
+RP_CAPS = {1: ("W", -2.8), 6: ("W", -0.8), 11: ("W", 0.2), 20: ("S", -1.2), 23: ("S", 0.0), 30: ("S", 2.8),
+           38: ("E", 0.0), 39: ("E", -1.05), 45: ("E", -2.6), 54: ("N", -0.2)}
+RP_ROW = 1.7                                           # capacitor's middle, from the chip's middle
+
+# ---- supply pins drawn by the script: pin -> a via just inside the pad row -> the capacitor underneath.
+# Pins listed together share one via between them (same net, neighbours).
+P4_VIA_IN = [(85,), (96,), (101, 102), (62,), (67,), (30,), (51,), (9,)]
+RP_VIA_IN = [(1,), (6,), (11,), (20,), (23,), (30,), (38,), (44, 45), (53, 54)]
+P4_VIA_R, RP_VIA_R = 4.15, 2.72                        # where those vias stand, from the chip's middle
+VIA_SHIFT = {("U1", 1): 0.2, ("U1", 30): -0.2}         # corner pins: the via steps this far along the row, off the corner
+
+# parts that must point a given pad at a given place: ref -> (pad, (ref, pad) it should face)
+FACE = {"L1": ("2", ("U1", "48")), "L2": ("1", ("U5", "3")), "L3": ("1", ("U6", "3")), "U5": ("5", ("U3", "78")),
+        "U9": ("8", ("J1", "67")), "U10": ("5", ("U8", "17")), "U2": ("5", ("U1", "57")), "U4": ("1", ("U3", "27")),
+        "U6": ("4", ("J1", "73"))}
+# how deep under a chip's pad row its capacitors stand (centre of capacitor, inward from the pad), and how far out
+RING = {"U1": (0.95, 1.25), "U3": (1.15, 1.35), "U8": (None, 1.25)}
+
+# ------------------------------------------------------------------ planes. Layer 2 (In1) is ground, whole.
+# Layer 3 (In2) is 3.3 V, with these islands cut into it: (net, corners, priority). Card frame, mm.
+P4X, P4Y = 46.5, 11.0
+ISLANDS = [
+    # logic 5 V: in at contacts 72 / 73, along the top edge to the 3.3 V converter at the far end
+    ("+5V", [(2.6, -0.5), (72.5, -0.5), (72.5, 10.0), (62.0, 10.0), (62.0, 1.8), (9.0, 1.8), (9.0, 2.9), (2.6, 2.9)], 2),
+    # audio 5 V: in at contacts 36 / 37, under the amp and its capacitors, and nowhere else
+    ("+5VA", [(2.6, 9.2), (15.6, 9.2), (15.6, 14.45), (2.6, 14.45)], 2),
+    # under the codec's analogue half the third layer is ground too, not 3.3 V ...
+    ("GND", [(2.6, 14.7), (15.3, 14.7), (15.3, 22.5), (2.6, 22.5)], 2),
+    # ... except the codec's own quiet 3.3 V, under the pins and capacitors it feeds
+    ("+3V3A", [(6.3, 15.4), (13.3, 15.4), (13.3, 18.1), (6.3, 18.1)], 3),
+    # the P4's 1.1 V: a band round three sides of the chip, open to the south so 3.3 V still reaches the middle
+    ("P4_VDD_HP", [(39.4, 3.4), (42.0, 3.4), (42.0, 1.9), (47.0, 1.9), (47.0, 3.4), (54.0, 3.4), (54.0, 17.6), (50.0, 17.6),
+                   (50.0, 16.4), (51.9, 16.4), (51.9, 5.6), (41.1, 5.6), (41.1, 11.8), (39.4, 11.8)], 2),
+]
+# ground vias in the chips' centre pads: chip -> offsets from its middle
+EP_VIAS = {
+    "U3": [(a, b) for a in (-1.95, 0, 1.95) for b in (-1.95, 0, 1.95)],     # one inside each of the pad's nine squares
+    "U1": [(0, 0), (-0.55, -0.55), (0.55, -0.55), (-0.55, 0.55), (0.55, 0.55)],
+    "U8": [(0, 0), (-0.65, 0), (0.65, 0), (0, -0.65), (0, 0.65)],
+    "U2": [(0, 0)], "U4": [(0, 0)],
+}
+
+LIBS = {"core": CORE_FP, "megacondenser": CORE_FP, "rpi": CORE_FP}
+PLANES = ("GND", "+3V3", "+5V", "+5VA", "+3V3A", "P4_VDD_HP", "RP_1V1")
+COLOUR = {"RP": (40, 120, 200), "LINK": (150, 60, 200), "P4": (200, 90, 30), "P4PWR": (200, 40, 40), "AUD": (20, 150, 110),
+          "AMP": (20, 110, 60), "PWR": (200, 40, 40), "EDGE": (110, 110, 110), "TP": (130, 130, 130)}
+
+
+def load(fpid):
+    lib, name = fpid.split(":")
+    return pcbnew.FootprintLoad(LIBS.get(lib) or os.path.join(KICAD_FP, lib + ".pretty"), name)
+
+
+class Card:
+    def __init__(self):
+        self.c = circuit.build()
+        self.board = pcbnew.BOARD()
+        self.board.SetCopperLayerCount(4)
+        self.board.GetDesignSettings().SetBoardThickness(MM(0.8))
+        self.fp, self.net, self.where = {}, {}, {}
+        self.taken = {"F": [], "B": []}          # (x0, y0, x1, y1, ref)
+        for name in sorted(self.c.nets()):
+            ni = pcbnew.NETINFO_ITEM(self.board, name)
+            self.board.Add(ni)
+            self.net[name] = ni
+        for ref, p in self.c.parts.items():
+            fp = load(p["fp"])
+            fp.SetReference(ref)
+            fp.SetValue(p["value"])
+            if p["lcsc"]:
+                fp.SetField("LCSC", p["lcsc"])
+                fp.GetField("LCSC").SetVisible(False)            # for the order files, not for the silkscreen
+            for pad in fp.Pads():
+                net = p["pins"].get(pad.GetNumber())
+                if net:
+                    pad.SetNet(self.net[net])
+            self.fp[ref] = fp
+            self.board.Add(fp)                 # before any flip: KiCad crashes flipping a part that is on no board
+        # room nothing may stand in
+        self.taken["F"].append((-1, -1, KEEP_F, W + 1, "edge"))
+        self.taken["B"].append((-1, -1, KEEP_B, W + 1, "edge"))
+        for side in "FB":
+            self.taken[side] += [(L - 3.6, 11 - 3.6, L + 1, 11 + 3.6, "screw"), (-1, -1, L + 1, EDGE, "side"),
+                                 (-1, W - EDGE, L + 1, W + 1, "side")]
+
+    # ---- geometry
+    def pad(self, ref, num):
+        for pad in self.fp[ref].Pads():
+            if pad.GetNumber() == str(num):
+                p = pad.GetPosition()
+                return TOMM(p.x) - OX, TOMM(p.y) - OY
+        raise KeyError((ref, num))
+
+    def pads(self, ref):
+        return [(pad.GetNumber(), TOMM(pad.GetPosition().x) - OX, TOMM(pad.GetPosition().y) - OY, pad) for pad in self.fp[ref].Pads()]
+
+    def box(self, ref):
+        fp = self.fp[ref]
+        boxes = []
+        for i in fp.GraphicalItems():
+            if i.GetLayer() in (pcbnew.F_CrtYd, pcbnew.B_CrtYd):
+                b = i.GetBoundingBox()
+                boxes.append((b.GetLeft(), b.GetTop(), b.GetRight(), b.GetBottom()))
+        for pad in fp.Pads():
+            b = pad.GetBoundingBox()
+            boxes.append((b.GetLeft(), b.GetTop(), b.GetRight(), b.GetBottom()))
+        return (TOMM(min(b[0] for b in boxes)) - OX, TOMM(min(b[1] for b in boxes)) - OY,
+                TOMM(max(b[2] for b in boxes)) - OX, TOMM(max(b[3] for b in boxes)) - OY)
+
+    def centre(self, ref):
+        p = self.fp[ref].GetPosition()
+        return TOMM(p.x) - OX, TOMM(p.y) - OY
+
+    def find(self, prefix, a, b, which=0):
+        """The two-pin part joining nets a and b. `which`: the nth such part, 'VALUE#n', or the ref it stands near."""
+        hits = [r for r, p in self.c.parts.items()
+                if r.rstrip("0123456789") == prefix and set(p["pins"].values()) == {a, b}]
+        if isinstance(which, str) and "#" in which:
+            value, n = which.split("#")
+            hits = [r for r in hits if self.c.parts[r]["value"] == value]
+            return hits[int(n)]
+        if isinstance(which, str):
+            hits = [r for r in hits if self.c.parts[r]["near"] and self.c.parts[r]["near"][0] == which]
+            return hits[0]
+        return hits[which]
+
+    # ---- placing
+    def _set(self, ref, x, y, rot, side):
+        fp = self.fp[ref]
+        pos = pcbnew.VECTOR2I(MM(OX + x), MM(OY + y))
+        if (side == "B") != fp.IsFlipped():
+            fp.Flip(fp.GetPosition(), LR)
+        fp.SetPosition(pos)
+        fp.SetOrientationDegrees(rot)
+
+    def free(self, ref, side, ignore=()):
+        x0, y0, x1, y1 = self.box(ref)
+        if ref == "J1":
+            return True
+        for a0, b0, a1, b1, who in self.taken[side]:
+            if who in ignore:
+                continue
+            if x0 < a1 - GAP and x1 > a0 + GAP and y0 < b1 - GAP and y1 > b0 + GAP:
+                return False
+        return x1 <= L and y0 >= 0 and y1 <= W
+
+    def blockers(self, ref, side):
+        x0, y0, x1, y1 = self.box(ref)
+        return [who for a0, b0, a1, b1, who in self.taken[side]
+                if x0 < a1 - GAP and x1 > a0 + GAP and y0 < b1 - GAP and y1 > b0 + GAP]
+
+    def put(self, ref, x, y, rot=0, side="F", check=True):
+        self._set(ref, x, y, rot, side)
+        if check and not self.free(ref, side):
+            print("NOTE: %s does not fit at (%.2f, %.2f) on %s (in the way: %s): moved to the nearest free place"
+                  % (ref, x, y, side, ", ".join(self.blockers(ref, side))))
+            return self.beside(ref, (x, y), side)
+        if ref != "J1":
+            self.taken[side].append(self.box(ref) + (ref,))
+        self.where[ref] = (round(x, 3), round(y, 3), rot, side)
+
+    def turn_to(self, ref, x, y, side, pad, target):
+        """The turn (0/90/180/270) that brings `pad` of ref nearest to the point target."""
+        best = None
+        for rot in (0, 90, 180, 270):
+            self._set(ref, x, y, rot, side)
+            px, py = self.pad(ref, pad)
+            d = (px - target[0]) ** 2 + (py - target[1]) ** 2
+            if best is None or d < best[0] - 1e-9:
+                best = (d, rot)
+        return best[1]
+
+    def beside(self, ref, target, side, reach=12.0, want=None):
+        """The free place nearest `target` for ref, on `side`; tries both ways round. `want` = (pad, point): of
+        equally near places, the turn that brings that pad nearest the point.
+
+        The part's outline is measured once per turn; after that the search is plain arithmetic, nearest places
+        first, so it stops at the first ring of places that has room."""
+        step = 0.1
+        shapes = {}
+        for rot in ((0, 90, 180, 270) if want else (0, 90)):
+            self._set(ref, 0.0, 0.0, rot, side)
+            x0, y0, x1, y1 = self.box(ref)
+            px, py = self.pad(ref, want[0]) if want else (0.0, 0.0)
+            shapes[rot] = (x0, y0, x1, y1, px, py)
+        taken = self.taken[side]
+        n = int(reach / step)
+        offsets = sorted(((i * i + j * j, i, j) for i in range(-n, n + 1) for j in range(-n, n + 1)))
+        best = None
+        for d2, i, j in offsets:
+            d = d2 * step * step
+            if best is not None and d > best[0] + 0.3:
+                break
+            x, y = target[0] + i * step, target[1] + j * step
+            for rot, (x0, y0, x1, y1, px, py) in shapes.items():
+                a0, b0, a1, b1 = x + x0, y + y0, x + x1, y + y1
+                if a1 > L or b0 < 0 or b1 > W:
+                    continue
+                if any(a0 < t[2] - GAP and a1 > t[0] + GAP and b0 < t[3] - GAP and b1 > t[1] + GAP for t in taken):
+                    continue
+                score = d + (0.05 * math.hypot(x + px - want[1][0], y + py - want[1][1]) if want else 0.0)
+                if best is None or score < best[0]:
+                    best = (score, x, y, rot)
+        if best is None:
+            raise SystemExit("no room for %s near (%.1f, %.1f) on %s" % (ref, target[0], target[1], side))
+        self.put(ref, best[1], best[2], best[3], side, check=False)
+
+    def ring(self, chip):
+        """Capacitors of `chip`, each on the other face under (or just outside) the pin it serves, lying along
+        the line from the chip's middle to the pin, supply end at the pin."""
+        d_in, d_out = RING[chip]
+        cx, cy = self.centre(chip)
+        todo = [(ref, p) for ref, p in self.c.parts.items()
+                if p["near"] and p["near"][0] == chip and ref not in self.where and ref[0] == "C" and p["side"] != "F"
+                and p["pins"].get("2") == "GND"]
+        todo.sort(key=lambda rp: (("0402" not in rp[1]["fp"]), rp[0][0], int(rp[0][1:])))
+        seen = set()
+        for ref, p in todo:
+            px, py = self.pad(chip, p["near"][1])
+            dx, dy = px - cx, py - cy
+            nx, ny = (math.copysign(1, dx), 0) if abs(dx) > abs(dy) else (0, math.copysign(1, dy))
+            tx, ty = -ny, nx
+            first = p["near"] not in seen and "0402" in p["fp"] and d_in is not None
+            seen.add(p["near"])
+            done = False
+            for row, depth in (((True, d_in),) if first else ()) + ((False, d_out), (False, d_out + 1.25), (False, d_out + 2.5)):
+                for k in sorted([i * 0.05 for i in range(-50, 51)], key=abs):
+                    sgn = -1 if row else 1
+                    x, y = px + sgn * nx * depth + tx * k, py + sgn * ny * depth + ty * k
+                    rot = self.turn_to(ref, x, y, "B", "1", (px, py) if row else (px - nx, py - ny))
+                    self._set(ref, x, y, rot, "B")
+                    if self.free(ref, "B"):
+                        self.put(ref, x, y, rot, "B")
+                        done = True
+                        break
+                if done:
+                    break
+            if not done:
+                self.beside(ref, (px + nx * 2.0, py + ny * 2.0), "B")
+
+    # ---- copper that does not depend on routing: the planes, and the ground vias under the chips
+    def zone(self, net, layer, pts, prio=0):
+        z = pcbnew.ZONE(self.board)
+        z.SetLayer(layer)
+        z.SetNet(self.net[net])
+        z.SetAssignedPriority(prio)
+        o = z.Outline()
+        o.NewOutline()
+        for x, y in pts:
+            o.Append(MM(OX + x), MM(OY + y))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        z.SetLocalClearance(MM(0.2))
+        z.SetMinThickness(MM(0.15))
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_NEVER)   # nothing is routed yet: keep every island
+        self.board.Add(z)
+
+    def via(self, x, y, net, size=0.45, drill=0.2):
+        v = pcbnew.PCB_VIA(self.board)
+        v.SetPosition(pcbnew.VECTOR2I(MM(OX + x), MM(OY + y)))
+        v.SetDrill(MM(drill))
+        v.SetWidth(MM(size))
+        v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+        v.SetNet(self.net[net])
+        self.board.Add(v)
+
+    def track(self, layer, pts, net, width=0.2):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            if abs(x0 - x1) < 1e-6 and abs(y0 - y1) < 1e-6:
+                continue
+            t = pcbnew.PCB_TRACK(self.board)
+            t.SetStart(pcbnew.VECTOR2I(MM(OX + x0), MM(OY + y0)))
+            t.SetEnd(pcbnew.VECTOR2I(MM(OX + x1), MM(OY + y1)))
+            t.SetWidth(MM(width))
+            t.SetLayer(layer)
+            t.SetNet(self.net[net])
+            self.board.Add(t)
+
+    def supply_pins(self, chip, groups, via_r, caps_of):
+        """For each group of pins: a short track inward on top to one via just inside the pad row, and
+        underneath a track from that via to the supply end of each capacitor that serves those pins."""
+        cx, cy = self.centre(chip)
+        n = 0
+        for group in groups:
+            pts = [self.pad(chip, p) for p in group]
+            px, py = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+            dx, dy = px - cx, py - cy
+            shift = VIA_SHIFT.get((chip, group[0]), 0.0)
+            if abs(dx) > abs(dy):
+                vx, vy = cx + math.copysign(via_r, dx), py + shift
+            else:
+                vx, vy = px + shift, cy + math.copysign(via_r, dy)
+            net = self.c.parts[chip]["pins"][str(group[0])]
+            for (qx, qy) in pts:
+                # straight in from the pad to just past its inner end, then across to the via
+                if abs(dx) > abs(dy):
+                    mid = (cx + math.copysign(via_r + 0.3, dx), qy)
+                else:
+                    mid = (qx, cy + math.copysign(via_r + 0.3, dy))
+                self.track(pcbnew.F_Cu, [(qx, qy), mid, (vx, vy)], net, 0.2)
+            self.via(vx, vy, net)
+            for ref in caps_of(group):
+                self.track(pcbnew.B_Cu, [(vx, vy), self.pad(ref, "1")], net, 0.25)
+                n += 1
+        return n
+
+    def power(self):
+        c = self.c
+
+        def caps(chip, values=None, inner=None):
+            def of(group):
+                out = []
+                for ref, p in c.parts.items():
+                    if ref[0] == "C" and p["near"] and p["near"][0] == chip and int(p["near"][1]) in group and ref in self.where:
+                        if inner is not None and not inner(ref, p):
+                            continue
+                        out.append(ref)
+                return out
+            return of
+        # the P4: only the capacitors that stand under the chip (row "i")
+        n1 = self.supply_pins("U3", P4_VIA_IN, P4_VIA_R,
+                              caps("U3", inner=lambda ref, p: P4_CAPS.get((int(p["near"][1]), p["value"]), ("", ""))[1] == "i"))
+        # the RP2350
+        n2 = self.supply_pins("U1", RP_VIA_IN, RP_VIA_R,
+                              caps("U1", inner=lambda ref, p: p["value"] == "100nF" and int(p["near"][1]) in RP_CAPS))
+        # ground under each chip, on the underside: joins the chip's ground vias to its capacitors' ground ends
+        for chip, half in (("U3", 3.05), ("U1", 1.62)):
+            cx, cy = self.centre(chip)
+            self.zone("GND", pcbnew.B_Cu, [(cx - half, cy - half), (cx + half, cy - half), (cx + half, cy + half), (cx - half, cy + half)], 1)
+        return n1, n2
+
+    def contacts(self):
+        """The power contacts: each pair (one on each face, same net, side by side) to two vias behind the edge."""
+        pairs = [(72, 73, 2.375), (70, 71, 2.875), (68, 69, 3.325), (74, 75, 1.875), (36, 37, 11.375), (38, 39, 10.925),
+                 (34, 35, 11.875), (32, 33, 12.375), (1, 2, 20.125), (3, 4, 19.675)]
+        for i, (a, b, y) in enumerate(sorted(pairs, key=lambda p: p[2])):
+            net = circuit.EDGE[a]
+            assert net == circuit.EDGE[b], (a, b)
+            xs = (2.9, 3.9) if i % 2 == 0 else (3.4, 4.4)
+            for n in (a, b):
+                px, py = self.pad("J1", n)
+                layer = pcbnew.F_Cu if n % 2 else pcbnew.B_Cu
+                self.track(layer, [(px, py), (2.55 if n % 2 == 0 else 2.2, py), (xs[0], y), (xs[1], y)], net, 0.2)
+            for x in xs:
+                self.via(x, y, net)
+
+    def screen_bus(self):
+        """The screen's twelve lines and the face board's I2C pair, top face, contact to chip, as one bundle.
+
+        Out of each contact, through its series resistor where it has one, east in lanes, then all fourteen
+        step down together at 45 degrees (0.4 mm apart) to the RP2350's pins, which are in the same order."""
+        w = 0.15
+        # net at the contact, net at the chip, contact, lane y, where its 45-degree step starts, RP2350 pad
+        rows = [("LCD_D%d" % i, "RP_D%d" % i, 67 - 2 * i, 3.75 + 0.5 * i, 14.9 + 0.1 * i, (2, 3, 4, 5, 7, 8, 9, 10)[i]) for i in range(8)]
+        rows += [("LCD_TE", "LCD_TE", 51, 7.75, 15.7, 12), ("LCD_WR", "RP_WR", 49, 8.25, 15.8, 13),
+                 ("LCD_DC", "LCD_DC", 47, 8.75, 15.9, 14), ("LCD_CS", "LCD_CS", 45, 9.0, 15.75, 15),
+                 ("I2C_SDA", "I2C_SDA", 43, 9.25, 15.6, 16), ("I2C_SCL", "I2C_SCL", 41, 9.5, 15.45, 17)]
+        for k, (net_c, net_u, contact, lane, xs, upad) in enumerate(rows):
+            cx, cy = self.pad("J1", contact)
+            ux, uy = self.pad("U1", upad)
+            start = [(cx, cy)]
+            if net_c != net_u:                                   # through its resistor
+                r = self.find("R", net_u, net_c)
+                self.track(pcbnew.F_Cu, [(cx, cy), self.pad(r, "2")], net_c, w)
+                start = [self.pad(r, "1")]
+            elif abs(cy - lane) > 1e-6:                          # step up into its lane just behind the contact
+                start += [(2.4, cy), (2.4 + (cy - lane), lane)]
+            if upad in (16, 17):                                 # the two that enter the chip's lower side
+                end_y = 14.45 if upad == 16 else 14.7
+                tail = [(xs + (end_y - lane), end_y), (ux, end_y), (ux, uy)]
+            else:
+                tail = [(xs + (uy - lane), uy), (ux, uy)]
+            self.track(pcbnew.F_Cu, start + [(xs, lane)] + tail, net_u, w)
+        return len(rows)
+
+    def planes(self):
+        whole = [(2.6, -0.5), (L + 0.5, -0.5), (L + 0.5, W + 0.5), (2.6, W + 0.5)]
+        self.zone("GND", pcbnew.In1_Cu, whole)
+        self.zone("+3V3", pcbnew.In2_Cu, whole)
+        for net, pts, prio in ISLANDS:
+            self.zone(net, pcbnew.In2_Cu, pts, prio)
+        for chip, offs in EP_VIAS.items():
+            cx, cy = self.centre(chip)
+            for dx, dy in offs:
+                self.via(cx + dx, cy + dy, "GND")
+        pcbnew.ZONE_FILLER(self.board).Fill(self.board.Zones())
+
+    # ---- output
+    def save(self, path):
+        for ref in self.c.parts:
+            if ref not in self.where:
+                raise SystemExit(ref + " was never placed")
+        pcbnew.SaveBoard(path, self.board)
+
+    def rats(self):
+        """Lines still to be routed: for every net that is not a plane, a shortest tree over its pads."""
+        out = []
+        for net, nodes in self.c.nets().items():
+            if net in PLANES:
+                continue
+            pts = [(self.pad(r, p), r) for r, p in nodes]
+            done, rest = [pts[0]], pts[1:]
+            while rest:
+                d, a, b = min(((a[0][0] - b[0][0]) ** 2 + (a[0][1] - b[0][1]) ** 2, a, b) for a in done for b in rest)
+                out.append((net, a[0], b[0], math.sqrt(d), a[1], b[1]))
+                done.append(b)
+                rest.remove(b)
+        return out
+
+    def picture(self, path, scale=26, wx0=0.0, wx1=L, names=False):
+        m = 20
+        im = Image.new("RGB", (int((wx1 - wx0) * scale) + 2 * m, int(W * scale) * 2 + 4 * m), (252, 252, 250))
+        d = ImageDraw.Draw(im, "RGBA")
+        try:
+            font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 11)
+        except Exception:
+            font = ImageFont.load_default()
+        rats = self.rats()
+        for k, side in enumerate("FB"):
+            oy = m + k * (int(W * scale) + 2 * m)
+
+            def P(x, y):
+                return m + (x - wx0) * scale, oy + y * scale
+            d.rectangle([P(4, 0), P(L, W)], outline=(60, 60, 60), fill=(238, 240, 234))
+            d.rectangle([P(0, 1.075), P(4, 20.925)], outline=(60, 60, 60), fill=(238, 240, 234))
+            d.rectangle([P(0, 13.175), P(3.5, 14.375)], fill=(252, 252, 250))
+            d.ellipse([P(L - 1.75, 11 - 1.75), P(L + 1.75, 11 + 1.75)], fill=(252, 252, 250), outline=(60, 60, 60))
+            for ref, (x, y, rot, s) in self.where.items():
+                col = COLOUR[self.c.parts[ref]["group"]]
+                if s == side and ref != "J1":
+                    x0, y0, x1, y1 = self.box(ref)
+                    d.rectangle([P(x0, y0), P(x1, y1)], outline=col + (255,), fill=col + (40,))
+                for num, px, py, pad in self.pads(ref):
+                    on = pad.IsOnLayer(pcbnew.F_Cu if side == "F" else pcbnew.B_Cu)
+                    if not on:
+                        continue
+                    b = pad.GetBoundingBox()
+                    d.rectangle([P(TOMM(b.GetLeft()) - OX, TOMM(b.GetTop()) - OY), P(TOMM(b.GetRight()) - OX, TOMM(b.GetBottom()) - OY)],
+                                fill=col + (200,))
+            for net, a, b, dist, ra, rb in rats:
+                sa, sb = self.where[ra][3], self.where[rb][3]
+                if ra == "J1" or rb == "J1":
+                    pass
+                both = (sa == side or ra == "J1") and (sb == side or rb == "J1")
+                d.line([P(*a), P(*b)], fill=(0, 0, 0, 150) if both else (0, 0, 0, 40), width=1)
+            for ref, (x, y, rot, s) in self.where.items():
+                if s == side and ref != "J1" and (names or ref[0] in "ULYJ"):
+                    d.text(P(x - 0.45 if names else x - 0.9, y - 0.25), ref, fill=(0, 0, 0), font=font)
+            d.text((m, oy - 16), "top face" if side == "F" else "underside, seen through the card from above", fill=(0, 0, 0), font=font)
+        im.save(path)
+
+
+def build():
+    k = Card()
+    c = k.c
+    for ref, (x, y, rot, side) in PLACE.items():
+        if ref in FACE:
+            pad, (r2, p2) = FACE[ref]
+            if r2 in k.where:
+                rot = k.turn_to(ref, x, y, side, pad, k.pad(r2, p2))
+        k.put(ref, x, y, rot, side, check=ref != "J1")
+    for sel, (x, y, rot, side) in BY_NET:
+        ref = k.find(*sel)
+        if isinstance(rot, tuple):
+            rot = k.turn_to(ref, x, y, side, "1", rot)
+        k.put(ref, x, y, rot, side)
+    # room round the chips on their own face, for their tracks to get out
+    for chip, grow in (("U1", 0.7), ("U3", 0.8), ("U8", 0.5)):
+        x0, y0, x1, y1 = k.box(chip)
+        k.taken["F"].append((x0 - grow, y0 - grow, x1 + grow, y1 + grow, chip + "-escape"))
+    # the lanes under the card's top strip, kept free for the tracks to the low-numbered contacts
+    k.taken["B"] += [(KEEP_B, 0.0, 36.0, 4.6, "lanes"),            # from the P4 and RP2350 to contacts 44-66
+                     (KEEP_B, 4.6, 9.0, 10.5, "lanes"),            # ... turning in to the contacts
+                     (KEEP_B, 19.0, 21.0, W, "lanes")]             # the quiet lines to contacts 2-22
+    # the P4's capacitors, each in its slot
+    cx, cy = k.centre("U3")
+    for ref, p in c.parts.items():
+        key = (int(p["near"][1]), p["value"]) if p["near"] and p["near"][0] == "U3" and ref[0] == "C" else None
+        if key in P4_CAPS and ref not in k.where:
+            side, row, t = P4_CAPS[key]
+            r = abs(P4_ROW[row]) + ({"o": 0.25, "p": 0.55}.get(row, 0) if "0603" in p["fp"] else 0)
+            nx, ny = {"W": (-1, 0), "E": (1, 0), "N": (0, -1), "S": (0, 1)}[side]
+            x, y = (cx + nx * r, cy + t) if nx else (cx + t, cy + ny * r)
+            rot = k.turn_to(ref, x, y, "B", "1", k.pad("U3", p["near"][1]))
+            k.put(ref, x, y, rot, "B")
+    # nothing under the card where a chip's ground vias come through
+    for chip in ("U8", "U2", "U4"):
+        cx_, cy_ = k.centre(chip)
+        for dx, dy in EP_VIAS[chip]:
+            k.taken["B"].append((cx_ + dx - 0.4, cy_ + dy - 0.4, cx_ + dx + 0.4, cy_ + dy + 0.4, chip + "-via"))
+    rx, ry = k.centre("U1")
+    for ref, p in c.parts.items():
+        pad = int(p["near"][1]) if p["near"] and p["near"][0] == "U1" and ref[0] == "C" and p["value"] == "100nF" else None
+        if pad in RP_CAPS and ref not in k.where:
+            side, t = RP_CAPS[pad]
+            nx, ny = {"W": (-1, 0), "E": (1, 0), "N": (0, -1), "S": (0, 1)}[side]
+            x, y = (rx + nx * RP_ROW, ry + t) if nx else (rx + t, ry + ny * RP_ROW)
+            rot = k.turn_to(ref, x, y, "B", "1", k.pad("U1", pad))
+            k.put(ref, x, y, rot, "B")
+    for chip, half in (("U3", 5.35), ("U1", 3.95)):
+        cx_, cy_ = k.centre(chip)
+        k.taken["B"].append((cx_ - half, cy_ - half, cx_ + half, cy_ + half, chip + "-underside"))
+    for chip in ("U1", "U3", "U8"):
+        k.ring(chip)
+    # everything else: nearest free place to the pin it serves. Big parts first.
+    rest = [r for r in c.parts if r not in k.where]
+
+    def size(r):
+        x0, y0, x1, y1 = k.box(r)
+        return (x1 - x0) * (y1 - y0)
+    for ref in sorted(rest, key=lambda r: (c.parts[r]["group"] == "TP", -size(r))):
+        p = c.parts[ref]
+        if p["group"] == "TP":
+            continue
+        tr, tp_ = p["near"] if p["near"] else ("J1", "75")
+        if tr not in k.where:
+            raise SystemExit("%s wants to be near %s, not placed yet" % (ref, tr))
+        target = k.pad(tr, tp_)
+        small = "0402" in p["fp"] or "0603" in p["fp"]
+        side = p["side"] or ("B" if small else "F")
+        want = None
+        if ref in FACE:
+            pad, (r2, p2) = FACE[ref]
+            want = (pad, k.pad(r2, p2))
+        k.beside(ref, target, side, want=want)
+    # test pads: the RP2350's beside it, the P4's and the supplies in two rows at the far end
+    tps = {c.parts[r]["value"]: r for r in c.parts if c.parts[r]["group"] == "TP"}
+    near_rp = ["RESET", "BOOT", "SWCLK", "SWDIO", "GP24", "GP25"]
+    for i, label in enumerate(near_rp):
+        k.put(tps[label], 31.6 + 2.1 * (i % 3), 1.6 + 2.1 * (i // 3), 0, "F")
+    rest = [r for r in c.parts if c.parts[r]["group"] == "TP" and c.parts[r]["value"] not in near_rp]
+    for i, ref in enumerate(rest):
+        k.put(ref, 60.7 + 2.08 * (i % 8), 17.4 + 2.1 * (i // 8), 0, "F")
+    return k
+
+
+if __name__ == "__main__":
+    k = build()
+    os.makedirs(os.path.join(OUT, "img"), exist_ok=True)
+    drawn = k.power()
+    bus = k.screen_bus()
+    k.planes()
+    k.save(os.path.join(OUT, "core.kicad_pcb"))
+    print("supply pins drawn to their capacitors: %d on the P4, %d on the RP2350" % drawn)
+    print("screen bus: %d lines drawn, contact to chip" % bus)
+    k.picture(os.path.join(OUT, "img", "placement.png"))
+    k.picture(os.path.join(OUT, "img", "placement_left.png"), scale=44, wx0=0, wx1=34, names=True)
+    k.picture(os.path.join(OUT, "img", "placement_right.png"), scale=44, wx0=30, wx1=64, names=True)
+    rats = k.rats()
+    json.dump({"where": k.where, "to_route_mm": round(sum(r[3] for r in rats), 1)}, open(os.path.join(OUT, "placement.json"), "w"), indent=0)
+    print("parts placed:", len(k.where), " top:", sum(v[3] == "F" for v in k.where.values()), " under:", sum(v[3] == "B" for v in k.where.values()))
+    print("lines still to route: %d, %.0f mm in all; longest:" % (len(rats), sum(r[3] for r in rats)))
+    for r in sorted(rats, key=lambda r: -r[3])[:12]:
+        print("   %-14s %5.1f mm  %s - %s" % (r[0], r[3], r[4], r[5]))
+    sys.stdout.flush()
+    os._exit(0)          # KiCad's Python can sit for minutes on the way out once zones have been filled: leave at once

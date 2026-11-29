@@ -1,0 +1,1532 @@
+{
+ "card_mm": [
+  60.0,
+  22.0
+ ],
+ "usable_mm2_per_side": 1060.5,
+ "parts": 167,
+ "placed": 166,
+ "not_placed": [
+  {
+   "ref": "P_U3",
+   "value": "W25Q128JVSIQ",
+   "group": "P4",
+   "side": "F"
+  }
+ ],
+ "top": {
+  "parts": 51,
+  "courtyard_mm2": 522.5,
+  "fill_percent": 49
+ },
+ "bottom": {
+  "parts": 115,
+  "courtyard_mm2": 247.5,
+  "tallest_mm": 1.35,
+  "fill_percent": 23
+ },
+ "tallest_top_mm": 2.16,
+ "by_group": {
+  "AMP": 5,
+  "AUD": 45,
+  "RP": 51,
+  "P4": 57,
+  "PWR": 9
+ },
+ "placement": [
+  {
+   "ref": "P_U1",
+   "value": "ESP32-P4NRW32X",
+   "group": "P4",
+   "side": "F",
+   "x": 38.0,
+   "y": 11.0,
+   "rot": 0
+  },
+  {
+   "ref": "A_U2",
+   "value": "ES8388",
+   "group": "AUD",
+   "side": "F",
+   "x": 10.5,
+   "y": 17.6,
+   "rot": 0
+  },
+  {
+   "ref": "R_U1",
+   "value": "RP2350A",
+   "group": "RP",
+   "side": "F",
+   "x": 14.5,
+   "y": 7.0,
+   "rot": 0
+  },
+  {
+   "ref": "A_U16",
+   "value": "NS4150B",
+   "group": "AMP",
+   "side": "B",
+   "x": 9.08,
+   "y": 3.05,
+   "rot": 0
+  },
+  {
+   "ref": "A_C174",
+   "value": "100uF",
+   "group": "AMP",
+   "side": "F",
+   "x": 8.25,
+   "y": 3.0,
+   "rot": 90
+  },
+  {
+   "ref": "A_C175",
+   "value": "100uF",
+   "group": "AMP",
+   "side": "F",
+   "x": 8.25,
+   "y": 7.8,
+   "rot": 90
+  },
+  {
+   "ref": "A_U17",
+   "value": "TLV62569DBVR",
+   "group": "AUD",
+   "side": "F",
+   "x": 15.55,
+   "y": 17.65,
+   "rot": 90
+  },
+  {
+   "ref": "A_C58",
+   "value": "100uF",
+   "group": "AUD",
+   "side": "F",
+   "x": 16.4,
+   "y": 14.35,
+   "rot": 0
+  },
+  {
+   "ref": "A_C64",
+   "value": "100uF",
+   "group": "AUD",
+   "side": "F",
+   "x": 18.45,
+   "y": 18.1,
+   "rot": 90
+  },
+  {
+   "ref": "R_U3",
+   "value": "W25Q128JVSIQ",
+   "group": "RP",
+   "side": "F",
+   "x": 22.4,
+   "y": 6.95,
+   "rot": 90
+  },
+  {
+   "ref": "R_Y1",
+   "value": "12MHz ABM8-272-T3",
+   "group": "RP",
+   "side": "F",
+   "x": 27.25,
+   "y": 7.0,
+   "rot": 90
+  },
+  {
+   "ref": "P_Y1",
+   "value": "40MHz 10ppm",
+   "group": "P4",
+   "side": "F",
+   "x": 38.0,
+   "y": 19.25,
+   "rot": 0
+  },
+  {
+   "ref": "P_U7",
+   "value": "APX803-29SAG",
+   "group": "P4",
+   "side": "F",
+   "x": 38.03,
+   "y": 2.8,
+   "rot": 0
+  },
+  {
+   "ref": "P_U5",
+   "value": "TLV62569DBVR",
+   "group": "P4",
+   "side": "F",
+   "x": 42.15,
+   "y": 18.95,
+   "rot": 0
+  },
+  {
+   "ref": "P_L1",
+   "value": "2.2uH 2A",
+   "group": "P4",
+   "side": "F",
+   "x": 33.85,
+   "y": 3.05,
+   "rot": 0
+  },
+  {
+   "ref": "V_U6",
+   "value": "TLV62569DBVR",
+   "group": "PWR",
+   "side": "F",
+   "x": 50.75,
+   "y": 10.95,
+   "rot": 90
+  },
+  {
+   "ref": "V_L2",
+   "value": "2.2uH 2A",
+   "group": "PWR",
+   "side": "F",
+   "x": 47.65,
+   "y": 11.05,
+   "rot": 90
+  },
+  {
+   "ref": "A_FB1",
+   "value": "600R 1.5A",
+   "group": "AMP",
+   "side": "B",
+   "x": 9.0,
+   "y": 6.08,
+   "rot": 0
+  },
+  {
+   "ref": "A_FB2",
+   "value": "600R 1.5A",
+   "group": "AMP",
+   "side": "B",
+   "x": 13.47,
+   "y": 3.0,
+   "rot": 90
+  },
+  {
+   "ref": "A_C73",
+   "value": "10uF",
+   "group": "AUD",
+   "side": "F",
+   "x": 20.88,
+   "y": 17.7,
+   "rot": 90
+  },
+  {
+   "ref": "A_C77",
+   "value": "10uF",
+   "group": "AUD",
+   "side": "F",
+   "x": 20.6,
+   "y": 14.38,
+   "rot": 0
+  },
+  {
+   "ref": "A_C65",
+   "value": "4.7uF",
+   "group": "AUD",
+   "side": "F",
+   "x": 10.58,
+   "y": 13.33,
+   "rot": 0
+  },
+  {
+   "ref": "A_C75",
+   "value": "10uF",
+   "group": "AUD",
+   "side": "F",
+   "x": 6.03,
+   "y": 17.68,
+   "rot": 90
+  },
+  {
+   "ref": "A_C54",
+   "value": "10uF",
+   "group": "AUD",
+   "side": "F",
+   "x": 7.38,
+   "y": 13.32,
+   "rot": 0
+  },
+  {
+   "ref": "A_C74",
+   "value": "10uF",
+   "group": "AUD",
+   "side": "F",
+   "x": 15.57,
+   "y": 20.52,
+   "rot": 0
+  },
+  {
+   "ref": "A_C79",
+   "value": "10uF",
+   "group": "AUD",
+   "side": "F",
+   "x": 21.37,
+   "y": 20.52,
+   "rot": 0
+  },
+  {
+   "ref": "A_C81",
+   "value": "10uF",
+   "group": "AUD",
+   "side": "F",
+   "x": 22.82,
+   "y": 17.67,
+   "rot": 90
+  },
+  {
+   "ref": "A_R48",
+   "value": "2.2k",
+   "group": "AUD",
+   "side": "B",
+   "x": 12.57,
+   "y": 17.53,
+   "rot": 90
+  },
+  {
+   "ref": "A_R49",
+   "value": "22R",
+   "group": "AUD",
+   "side": "F",
+   "x": 22.97,
+   "y": 14.93,
+   "rot": 90
+  },
+  {
+   "ref": "A_R50",
+   "value": "22R",
+   "group": "AUD",
+   "side": "F",
+   "x": 23.43,
+   "y": 13.07,
+   "rot": 0
+  },
+  {
+   "ref": "A_R51",
+   "value": "2.2k",
+   "group": "AUD",
+   "side": "B",
+   "x": 8.37,
+   "y": 17.53,
+   "rot": 90
+  },
+  {
+   "ref": "A_R52",
+   "value": "2.2k",
+   "group": "AUD",
+   "side": "B",
+   "x": 10.43,
+   "y": 19.87,
+   "rot": 0
+  },
+  {
+   "ref": "A_R53",
+   "value": "100k",
+   "group": "AUD",
+   "side": "B",
+   "x": 10.43,
+   "y": 15.27,
+   "rot": 0
+  },
+  {
+   "ref": "A_R55",
+   "value": "100k",
+   "group": "AUD",
+   "side": "B",
+   "x": 12.57,
+   "y": 19.73,
+   "rot": 90
+  },
+  {
+   "ref": "A_R56",
+   "value": "100k",
+   "group": "AUD",
+   "side": "B",
+   "x": 8.37,
+   "y": 19.73,
+   "rot": 90
+  },
+  {
+   "ref": "A_R57",
+   "value": "4.7k",
+   "group": "AUD",
+   "side": "B",
+   "x": 12.57,
+   "y": 15.33,
+   "rot": 90
+  },
+  {
+   "ref": "A_R58",
+   "value": "4.7k",
+   "group": "AUD",
+   "side": "B",
+   "x": 8.37,
+   "y": 15.33,
+   "rot": 90
+  },
+  {
+   "ref": "A_R59",
+   "value": "100k",
+   "group": "AUD",
+   "side": "B",
+   "x": 13.77,
+   "y": 17.53,
+   "rot": 90
+  },
+  {
+   "ref": "A_R60",
+   "value": "100k",
+   "group": "AUD",
+   "side": "B",
+   "x": 7.17,
+   "y": 17.53,
+   "rot": 90
+  },
+  {
+   "ref": "A_R61",
+   "value": "100k",
+   "group": "AUD",
+   "side": "B",
+   "x": 10.43,
+   "y": 13.87,
+   "rot": 0
+  },
+  {
+   "ref": "A_R62",
+   "value": "33R",
+   "group": "AUD",
+   "side": "B",
+   "x": 13.77,
+   "y": 19.73,
+   "rot": 90
+  },
+  {
+   "ref": "A_R63",
+   "value": "33R",
+   "group": "AUD",
+   "side": "B",
+   "x": 7.17,
+   "y": 19.73,
+   "rot": 90
+  },
+  {
+   "ref": "A_R64",
+   "value": "33R",
+   "group": "AUD",
+   "side": "B",
+   "x": 13.77,
+   "y": 15.33,
+   "rot": 90
+  },
+  {
+   "ref": "A_R65",
+   "value": "33R",
+   "group": "AUD",
+   "side": "B",
+   "x": 7.17,
+   "y": 15.33,
+   "rot": 90
+  },
+  {
+   "ref": "A_R66",
+   "value": "33R",
+   "group": "AUD",
+   "side": "B",
+   "x": 14.97,
+   "y": 17.53,
+   "rot": 90
+  },
+  {
+   "ref": "A_C55",
+   "value": "1uF",
+   "group": "AUD",
+   "side": "B",
+   "x": 5.96,
+   "y": 17.51,
+   "rot": 90
+  },
+  {
+   "ref": "A_C56",
+   "value": "1uF",
+   "group": "AUD",
+   "side": "B",
+   "x": 12.61,
+   "y": 13.46,
+   "rot": 0
+  },
+  {
+   "ref": "A_C57",
+   "value": "1uF",
+   "group": "AUD",
+   "side": "B",
+   "x": 8.21,
+   "y": 13.46,
+   "rot": 0
+  },
+  {
+   "ref": "A_C69",
+   "value": "1uF",
+   "group": "AUD",
+   "side": "B",
+   "x": 14.96,
+   "y": 19.71,
+   "rot": 90
+  },
+  {
+   "ref": "A_C70",
+   "value": "100nF",
+   "group": "AUD",
+   "side": "B",
+   "x": 5.96,
+   "y": 19.71,
+   "rot": 90
+  },
+  {
+   "ref": "A_C71",
+   "value": "100nF",
+   "group": "AUD",
+   "side": "B",
+   "x": 14.96,
+   "y": 15.31,
+   "rot": 90
+  },
+  {
+   "ref": "A_C72",
+   "value": "100nF",
+   "group": "AUD",
+   "side": "B",
+   "x": 5.96,
+   "y": 15.31,
+   "rot": 90
+  },
+  {
+   "ref": "A_C76",
+   "value": "100nF",
+   "group": "AUD",
+   "side": "B",
+   "x": 16.16,
+   "y": 17.51,
+   "rot": 90
+  },
+  {
+   "ref": "A_C78",
+   "value": "100nF",
+   "group": "AUD",
+   "side": "B",
+   "x": 14.81,
+   "y": 13.46,
+   "rot": 0
+  },
+  {
+   "ref": "A_C80",
+   "value": "100nF",
+   "group": "AUD",
+   "side": "B",
+   "x": 16.16,
+   "y": 19.71,
+   "rot": 90
+  },
+  {
+   "ref": "A_C82",
+   "value": "100nF",
+   "group": "AUD",
+   "side": "B",
+   "x": 16.16,
+   "y": 15.31,
+   "rot": 90
+  },
+  {
+   "ref": "A_C83",
+   "value": "100nF",
+   "group": "AUD",
+   "side": "B",
+   "x": 6.01,
+   "y": 13.46,
+   "rot": 0
+  },
+  {
+   "ref": "A_C84",
+   "value": "1uF",
+   "group": "AUD",
+   "side": "B",
+   "x": 17.36,
+   "y": 17.51,
+   "rot": 90
+  },
+  {
+   "ref": "A_C172",
+   "value": "1uF",
+   "group": "AUD",
+   "side": "B",
+   "x": 17.36,
+   "y": 19.71,
+   "rot": 90
+  },
+  {
+   "ref": "A_C173",
+   "value": "1uF",
+   "group": "AUD",
+   "side": "B",
+   "x": 17.36,
+   "y": 15.31,
+   "rot": 90
+  },
+  {
+   "ref": "R_C1",
+   "value": "10uF",
+   "group": "RP",
+   "side": "F",
+   "x": 7.8,
+   "y": 11.28,
+   "rot": 0
+  },
+  {
+   "ref": "R_L1",
+   "value": "3.3uH",
+   "group": "RP",
+   "side": "F",
+   "x": 5.98,
+   "y": 6.98,
+   "rot": 90
+  },
+  {
+   "ref": "R_R1",
+   "value": "33R",
+   "group": "RP",
+   "side": "B",
+   "x": 16.97,
+   "y": 7.03,
+   "rot": 90
+  },
+  {
+   "ref": "R_R10",
+   "value": "10k",
+   "group": "RP",
+   "side": "B",
+   "x": 11.97,
+   "y": 7.03,
+   "rot": 90
+  },
+  {
+   "ref": "R_R2",
+   "value": "1k",
+   "group": "RP",
+   "side": "B",
+   "x": 14.43,
+   "y": 9.57,
+   "rot": 0
+  },
+  {
+   "ref": "R_R22",
+   "value": "22R",
+   "group": "RP",
+   "side": "F",
+   "x": 14.43,
+   "y": 1.37,
+   "rot": 0
+  },
+  {
+   "ref": "R_R23",
+   "value": "22R",
+   "group": "RP",
+   "side": "F",
+   "x": 16.63,
+   "y": 1.37,
+   "rot": 0
+  },
+  {
+   "ref": "R_R24",
+   "value": "22R",
+   "group": "RP",
+   "side": "F",
+   "x": 12.23,
+   "y": 1.37,
+   "rot": 0
+  },
+  {
+   "ref": "R_R25",
+   "value": "22R",
+   "group": "RP",
+   "side": "F",
+   "x": 18.83,
+   "y": 1.37,
+   "rot": 0
+  },
+  {
+   "ref": "R_R26",
+   "value": "22R",
+   "group": "RP",
+   "side": "F",
+   "x": 19.83,
+   "y": 12.57,
+   "rot": 0
+  },
+  {
+   "ref": "R_R27",
+   "value": "22R",
+   "group": "RP",
+   "side": "F",
+   "x": 6.37,
+   "y": 4.63,
+   "rot": 90
+  },
+  {
+   "ref": "R_R28",
+   "value": "22R",
+   "group": "RP",
+   "side": "F",
+   "x": 21.03,
+   "y": 1.57,
+   "rot": 0
+  },
+  {
+   "ref": "R_R29",
+   "value": "22R",
+   "group": "RP",
+   "side": "F",
+   "x": 6.37,
+   "y": 2.43,
+   "rot": 90
+  },
+  {
+   "ref": "R_R3",
+   "value": "10k",
+   "group": "RP",
+   "side": "B",
+   "x": 15.63,
+   "y": 4.37,
+   "rot": 0
+  },
+  {
+   "ref": "R_R30",
+   "value": "22R",
+   "group": "RP",
+   "side": "F",
+   "x": 23.23,
+   "y": 1.57,
+   "rot": 0
+  },
+  {
+   "ref": "R_R31",
+   "value": "22R",
+   "group": "RP",
+   "side": "F",
+   "x": 25.97,
+   "y": 10.23,
+   "rot": 90
+  },
+  {
+   "ref": "R_R4",
+   "value": "10k",
+   "group": "RP",
+   "side": "B",
+   "x": 16.97,
+   "y": 9.23,
+   "rot": 90
+  },
+  {
+   "ref": "R_R5",
+   "value": "10k",
+   "group": "RP",
+   "side": "B",
+   "x": 11.97,
+   "y": 9.23,
+   "rot": 90
+  },
+  {
+   "ref": "R_R6",
+   "value": "1k",
+   "group": "RP",
+   "side": "B",
+   "x": 17.37,
+   "y": 4.83,
+   "rot": 90
+  },
+  {
+   "ref": "R_R7",
+   "value": "27R",
+   "group": "RP",
+   "side": "F",
+   "x": 25.97,
+   "y": 3.63,
+   "rot": 90
+  },
+  {
+   "ref": "R_R8",
+   "value": "27R",
+   "group": "RP",
+   "side": "F",
+   "x": 25.43,
+   "y": 1.57,
+   "rot": 0
+  },
+  {
+   "ref": "R_R9",
+   "value": "10k",
+   "group": "RP",
+   "side": "B",
+   "x": 18.17,
+   "y": 7.03,
+   "rot": 90
+  },
+  {
+   "ref": "R_RX1",
+   "value": "100k",
+   "group": "RP",
+   "side": "B",
+   "x": 14.43,
+   "y": 10.77,
+   "rot": 0
+  },
+  {
+   "ref": "R_RX2",
+   "value": "100k",
+   "group": "RP",
+   "side": "B",
+   "x": 10.77,
+   "y": 8.23,
+   "rot": 90
+  },
+  {
+   "ref": "R_RX3",
+   "value": "100k",
+   "group": "RP",
+   "side": "B",
+   "x": 15.63,
+   "y": 3.17,
+   "rot": 0
+  },
+  {
+   "ref": "R_RX4",
+   "value": "100k",
+   "group": "RP",
+   "side": "B",
+   "x": 18.17,
+   "y": 9.23,
+   "rot": 90
+  },
+  {
+   "ref": "R_RX5",
+   "value": "100k",
+   "group": "RP",
+   "side": "B",
+   "x": 16.63,
+   "y": 10.97,
+   "rot": 0
+  },
+  {
+   "ref": "R_C10",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 12.21,
+   "y": 10.96,
+   "rot": 0
+  },
+  {
+   "ref": "R_C11",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 18.56,
+   "y": 4.81,
+   "rot": 90
+  },
+  {
+   "ref": "R_C12",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 19.36,
+   "y": 7.01,
+   "rot": 90
+  },
+  {
+   "ref": "R_C14",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 14.41,
+   "y": 11.96,
+   "rot": 0
+  },
+  {
+   "ref": "R_C15",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 17.81,
+   "y": 3.16,
+   "rot": 0
+  },
+  {
+   "ref": "R_C16",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 9.56,
+   "y": 8.21,
+   "rot": 90
+  },
+  {
+   "ref": "R_C18",
+   "value": "4.7uF",
+   "group": "RP",
+   "side": "B",
+   "x": 15.61,
+   "y": 1.96,
+   "rot": 0
+  },
+  {
+   "ref": "R_C19",
+   "value": "15pF",
+   "group": "RP",
+   "side": "F",
+   "x": 25.61,
+   "y": 12.36,
+   "rot": 0
+  },
+  {
+   "ref": "R_C2",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 10.56,
+   "y": 10.41,
+   "rot": 90
+  },
+  {
+   "ref": "R_C20",
+   "value": "15pF",
+   "group": "RP",
+   "side": "F",
+   "x": 27.16,
+   "y": 10.21,
+   "rot": 90
+  },
+  {
+   "ref": "R_C21",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 19.36,
+   "y": 9.21,
+   "rot": 90
+  },
+  {
+   "ref": "R_C22",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 16.61,
+   "y": 12.16,
+   "rot": 0
+  },
+  {
+   "ref": "R_C3",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 12.21,
+   "y": 12.16,
+   "rot": 0
+  },
+  {
+   "ref": "R_C4",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 19.76,
+   "y": 4.81,
+   "rot": 90
+  },
+  {
+   "ref": "R_C5",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 18.81,
+   "y": 10.96,
+   "rot": 0
+  },
+  {
+   "ref": "R_C6",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 17.81,
+   "y": 1.96,
+   "rot": 0
+  },
+  {
+   "ref": "R_C7",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 20.56,
+   "y": 7.01,
+   "rot": 90
+  },
+  {
+   "ref": "R_C8",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 9.36,
+   "y": 10.41,
+   "rot": 90
+  },
+  {
+   "ref": "R_C9",
+   "value": "100nF",
+   "group": "RP",
+   "side": "B",
+   "x": 8.36,
+   "y": 8.21,
+   "rot": 90
+  },
+  {
+   "ref": "R_C13",
+   "value": "4.7uF",
+   "group": "RP",
+   "side": "F",
+   "x": 14.45,
+   "y": 12.37,
+   "rot": 0
+  },
+  {
+   "ref": "R_C17",
+   "value": "4.7uF",
+   "group": "RP",
+   "side": "F",
+   "x": 16.25,
+   "y": 12.37,
+   "rot": 0
+  },
+  {
+   "ref": "P_C39",
+   "value": "22uF",
+   "group": "P4",
+   "side": "F",
+   "x": 30.48,
+   "y": 11.0,
+   "rot": 90
+  },
+  {
+   "ref": "P_C1",
+   "value": "10uF",
+   "group": "P4",
+   "side": "B",
+   "x": 37.98,
+   "y": 15.23,
+   "rot": 0
+  },
+  {
+   "ref": "P_C11",
+   "value": "10uF",
+   "group": "P4",
+   "side": "B",
+   "x": 42.23,
+   "y": 10.98,
+   "rot": 90
+  },
+  {
+   "ref": "P_C13",
+   "value": "10uF",
+   "group": "P4",
+   "side": "B",
+   "x": 33.63,
+   "y": 10.98,
+   "rot": 90
+  },
+  {
+   "ref": "P_C17",
+   "value": "4.7uF",
+   "group": "P4",
+   "side": "B",
+   "x": 37.98,
+   "y": 6.63,
+   "rot": 0
+  },
+  {
+   "ref": "P_C18",
+   "value": "10uF",
+   "group": "P4",
+   "side": "B",
+   "x": 41.18,
+   "y": 15.23,
+   "rot": 0
+  },
+  {
+   "ref": "P_C2",
+   "value": "10uF",
+   "group": "P4",
+   "side": "B",
+   "x": 34.78,
+   "y": 15.23,
+   "rot": 0
+  },
+  {
+   "ref": "P_C38",
+   "value": "4.7uF",
+   "group": "P4",
+   "side": "B",
+   "x": 42.23,
+   "y": 7.78,
+   "rot": 90
+  },
+  {
+   "ref": "P_C9",
+   "value": "10uF",
+   "group": "P4",
+   "side": "B",
+   "x": 34.78,
+   "y": 6.63,
+   "rot": 0
+  },
+  {
+   "ref": "P_R1",
+   "value": "0R",
+   "group": "P4",
+   "side": "B",
+   "x": 42.43,
+   "y": 13.17,
+   "rot": 0
+  },
+  {
+   "ref": "P_R10",
+   "value": "33R",
+   "group": "P4",
+   "side": "B",
+   "x": 33.43,
+   "y": 13.17,
+   "rot": 0
+  },
+  {
+   "ref": "P_R11",
+   "value": "33R",
+   "group": "P4",
+   "side": "B",
+   "x": 40.17,
+   "y": 6.43,
+   "rot": 90
+  },
+  {
+   "ref": "P_R16",
+   "value": "10k",
+   "group": "P4",
+   "side": "B",
+   "x": 33.43,
+   "y": 8.77,
+   "rot": 0
+  },
+  {
+   "ref": "P_R17",
+   "value": "10k",
+   "group": "P4",
+   "side": "B",
+   "x": 38.03,
+   "y": 16.77,
+   "rot": 0
+  },
+  {
+   "ref": "P_R2",
+   "value": "0R",
+   "group": "P4",
+   "side": "B",
+   "x": 43.77,
+   "y": 11.03,
+   "rot": 90
+  },
+  {
+   "ref": "P_R3",
+   "value": "0R",
+   "group": "P4",
+   "side": "B",
+   "x": 38.03,
+   "y": 5.17,
+   "rot": 0
+  },
+  {
+   "ref": "P_R4",
+   "value": "10k",
+   "group": "P4",
+   "side": "B",
+   "x": 32.17,
+   "y": 11.03,
+   "rot": 90
+  },
+  {
+   "ref": "P_R5",
+   "value": "499k",
+   "group": "P4",
+   "side": "B",
+   "x": 35.83,
+   "y": 16.77,
+   "rot": 0
+  },
+  {
+   "ref": "P_R6",
+   "value": "499k",
+   "group": "P4",
+   "side": "B",
+   "x": 43.77,
+   "y": 8.83,
+   "rot": 90
+  },
+  {
+   "ref": "P_R7",
+   "value": "10k",
+   "group": "P4",
+   "side": "B",
+   "x": 40.23,
+   "y": 16.77,
+   "rot": 0
+  },
+  {
+   "ref": "P_R8",
+   "value": "10k",
+   "group": "P4",
+   "side": "B",
+   "x": 35.83,
+   "y": 5.17,
+   "rot": 0
+  },
+  {
+   "ref": "P_R9",
+   "value": "10k",
+   "group": "P4",
+   "side": "B",
+   "x": 44.17,
+   "y": 13.23,
+   "rot": 90
+  },
+  {
+   "ref": "P_C10",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 31.76,
+   "y": 8.81,
+   "rot": 90
+  },
+  {
+   "ref": "P_C12",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 31.76,
+   "y": 13.21,
+   "rot": 90
+  },
+  {
+   "ref": "P_C14",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 40.21,
+   "y": 4.76,
+   "rot": 0
+  },
+  {
+   "ref": "P_C15",
+   "value": "10nF",
+   "group": "P4",
+   "side": "B",
+   "x": 43.36,
+   "y": 15.41,
+   "rot": 90
+  },
+  {
+   "ref": "P_C16",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 38.01,
+   "y": 17.96,
+   "rot": 0
+  },
+  {
+   "ref": "P_C19",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 44.96,
+   "y": 11.01,
+   "rot": 90
+  },
+  {
+   "ref": "P_C20",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 32.56,
+   "y": 6.61,
+   "rot": 90
+  },
+  {
+   "ref": "P_C21",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 32.56,
+   "y": 15.41,
+   "rot": 90
+  },
+  {
+   "ref": "P_C22",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 42.41,
+   "y": 5.56,
+   "rot": 0
+  },
+  {
+   "ref": "P_C23",
+   "value": "1uF",
+   "group": "P4",
+   "side": "B",
+   "x": 38.01,
+   "y": 3.96,
+   "rot": 0
+  },
+  {
+   "ref": "P_C24",
+   "value": "1uF",
+   "group": "P4",
+   "side": "B",
+   "x": 30.96,
+   "y": 11.01,
+   "rot": 90
+  },
+  {
+   "ref": "P_C25",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 35.81,
+   "y": 17.96,
+   "rot": 0
+  },
+  {
+   "ref": "P_C26",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 44.96,
+   "y": 8.81,
+   "rot": 90
+  },
+  {
+   "ref": "P_C27",
+   "value": "1uF",
+   "group": "P4",
+   "side": "B",
+   "x": 34.16,
+   "y": 17.21,
+   "rot": 90
+  },
+  {
+   "ref": "P_C28",
+   "value": "1uF",
+   "group": "P4",
+   "side": "B",
+   "x": 44.21,
+   "y": 7.16,
+   "rot": 0
+  },
+  {
+   "ref": "P_C29",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 40.21,
+   "y": 17.96,
+   "rot": 0
+  },
+  {
+   "ref": "P_C3",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 41.96,
+   "y": 17.21,
+   "rot": 90
+  },
+  {
+   "ref": "P_C32",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 35.81,
+   "y": 3.96,
+   "rot": 0
+  },
+  {
+   "ref": "P_C33",
+   "value": "1uF",
+   "group": "P4",
+   "side": "B",
+   "x": 34.16,
+   "y": 4.61,
+   "rot": 90
+  },
+  {
+   "ref": "P_C34",
+   "value": "1uF",
+   "group": "P4",
+   "side": "B",
+   "x": 45.36,
+   "y": 13.21,
+   "rot": 90
+  },
+  {
+   "ref": "P_C35",
+   "value": "22pF",
+   "group": "P4",
+   "side": "F",
+   "x": 44.96,
+   "y": 11.01,
+   "rot": 90
+  },
+  {
+   "ref": "P_C36",
+   "value": "22pF",
+   "group": "P4",
+   "side": "F",
+   "x": 44.96,
+   "y": 8.81,
+   "rot": 90
+  },
+  {
+   "ref": "P_C37",
+   "value": "22pF",
+   "group": "P4",
+   "side": "F",
+   "x": 44.96,
+   "y": 13.21,
+   "rot": 90
+  },
+  {
+   "ref": "P_C4",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 30.56,
+   "y": 8.81,
+   "rot": 90
+  },
+  {
+   "ref": "P_C40",
+   "value": "1uF",
+   "group": "P4",
+   "side": "B",
+   "x": 30.56,
+   "y": 13.21,
+   "rot": 90
+  },
+  {
+   "ref": "P_C5",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 40.21,
+   "y": 3.56,
+   "rot": 0
+  },
+  {
+   "ref": "P_C6",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 44.56,
+   "y": 15.41,
+   "rot": 90
+  },
+  {
+   "ref": "P_C7",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 31.36,
+   "y": 6.61,
+   "rot": 90
+  },
+  {
+   "ref": "P_C8",
+   "value": "100nF",
+   "group": "P4",
+   "side": "B",
+   "x": 31.36,
+   "y": 15.41,
+   "rot": 90
+  },
+  {
+   "ref": "V_C49",
+   "value": "10uF",
+   "group": "PWR",
+   "side": "F",
+   "x": 53.48,
+   "y": 11.0,
+   "rot": 90
+  },
+  {
+   "ref": "V_C52",
+   "value": "22uF",
+   "group": "PWR",
+   "side": "F",
+   "x": 51.0,
+   "y": 14.08,
+   "rot": 0
+  },
+  {
+   "ref": "V_C53",
+   "value": "22uF",
+   "group": "PWR",
+   "side": "F",
+   "x": 50.8,
+   "y": 7.88,
+   "rot": 0
+  },
+  {
+   "ref": "V_R46",
+   "value": "453k",
+   "group": "PWR",
+   "side": "B",
+   "x": 50.77,
+   "y": 11.03,
+   "rot": 90
+  },
+  {
+   "ref": "V_R47",
+   "value": "100k",
+   "group": "PWR",
+   "side": "B",
+   "x": 49.57,
+   "y": 11.03,
+   "rot": 90
+  },
+  {
+   "ref": "V_C46",
+   "value": "100nF",
+   "group": "PWR",
+   "side": "B",
+   "x": 51.96,
+   "y": 11.01,
+   "rot": 90
+  },
+  {
+   "ref": "V_C50",
+   "value": "6.8pF",
+   "group": "PWR",
+   "side": "B",
+   "x": 50.81,
+   "y": 9.36,
+   "rot": 0
+  }
+ ]
+}
