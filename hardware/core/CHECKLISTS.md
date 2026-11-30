@@ -1,0 +1,185 @@
+# The makers' checklists, gone through against the card
+
+Done 2026-11-30, on the board of commit a83c4bb. **This is not the person's review.** It is the homework for
+it: every rule the two chip makers give, with what the card does and a number where one can be measured.
+
+## In short
+
+| | Rules looked at | Met | Differs | Not checked | Not used here |
+|---|---|---|---|---|---|
+| RP2350 (Raspberry Pi) | 22 | 17 | 4 | 1 | 0 |
+| ESP32-P4, the circuit (Espressif) | 32 | 24 | 5 | 0 | 3 |
+| ESP32-P4, the layout (Espressif) | 22 | 10 | 10 | 1 | 1 |
+| **Together** | **76** | **51** | **19** | **2** | **4** |
+
+- I found nothing that should stop the card from starting up. That is my reading, from drawings only. Nothing
+  has been built or measured.
+- The RP2350's regulator, the part Raspberry Pi warn about most, matches their own board to within 0.11 mm.
+- The 19 differences come from **8 causes**. They are listed next, the ones I would act on first.
+- One of them costs nothing to fix (a capacitor's value). I have **not** changed it: it is your call.
+
+## What differs, by cause
+
+"Layer 2" is the ground layer. "Layer 3" is the supply layer under it. A track's **return path** is the copper
+right next to it that carries its current back: for the top face that is layer 2, for the underside it is layer 3.
+
+| # | What | The maker's rule | The card | What I would do |
+|---|---|---|---|---|
+| 1 | **One capacitor's value** at the RP2350's pin 23 (C9) | Raspberry Pi's datasheet: the 1.1 V pin furthest from the regulator gets 4.7 uF, "for best performance" | 100 nF, 1.27 mm from the pin. Raspberry Pi's own minimal board also has 100 nF there, so the card copies their board, not their datasheet | **Change C9 to 4.7 uF.** Same size of part, same pads: no copper moves |
+| 2 | **A start-up pin left open** on the P4: GPIO34 (pin 65) | Espressif's datasheet: the pin has no pull resistor inside and must not be left floating. It chooses where the debug port appears | Joined to nothing. megacondenser v5 held it high. By Espressif's table 3-7 its level is ignored as the chip is delivered (it only counts after a one-time setting, `EFUSE_JTAG_SEL_ENABLE`, is burnt) | Leave the copper: the space round the pin is full (pictures looked at, not scanned). Write it into the firmware's rules, below. A reviewer may prefer a 10k pull-up |
+| 3 | **The memory-card lines** (six lines, P4 to contacts 52 to 66) | A series resistor place on every line and a capacitor place on the clock. Lines within 1.27 mm of the clock's length. Under 50.8 mm in all. Unbroken copper beneath, ground for choice. Ground beside the clock. No change of face | A resistor on the clock only. Data lines within -0.85 to +0.29 mm of the clock: fine. Command line 1.57 mm longer: just over. The card's part alone is 48.6 to 51.0 mm, and the face board adds its own. One via each, at the chip. Beneath them is layer 3, not ground, and it changes: the four data lines run 31 to 34 mm over the 5 V strip, clock and command mostly over 3.3 V, and every line crosses two to four 0.2 mm gaps between copper areas. Ground on layer 2 is whole under them | Nothing now. It will very likely work at the card's ordinary speed. If cards misbehave, the firmware runs them slower. A re-route over one unbroken area would be a big job |
+| 4 | **No ground copper on the two outer faces** | Espressif ask for ground copper beside supply tracks, the clock lines, USB and the card clock | Ground is on layer 2 only, plus two small patches under the chips. Already in the README's open points | For the reviewer. A ground fill on both faces is a job of its own |
+| 5 | **What lies under the two USB pairs** | Raspberry Pi: solid ground straight under the pair, all the way. Espressif: unbroken layer beneath, equal lengths, ground beside | RP2350's pair (underside, 27.4 and 28.4 mm): over 3.3 V for 21.4 mm; for the last 6 mm before the contacts one line has no copper on layer 3 and the other runs over the amp's 5 V area. The P4's pair (to test pads): 30.5 and 25.5 mm, so 5 mm unequal; over 3.3 V, then over the 1.1 V area for the last 1.6 mm | Nothing now. Both are slow USB (12 Mbit/s), which forgives this. The reviewer should know one USB line passes 5.5 mm over the audio supply's copper |
+| 6 | **The P4 clock's neighbours** | Supply vias as far from the clock lines as possible; ground on both sides; ground vias along them | A 3.3 V via 0.90 mm away and a 3.3 V track 0.18 mm away; the spare line IO54 0.20 mm away; two ground vias within 1 mm. No ground copper beside the lines (cause 4) | For the reviewer. Already in the README's open points in part |
+| 7 | **Two parts stand by the wrong chip** (RP2350's flash) | The flash's 100 nF at the flash. The select line's two resistors "close to the flash" | The 100 nF (C15) is 5.57 mm from the flash and 0.4 mm from the RP2350's pins (theirs: 2.54 mm). The resistors are 0.6 and 1.7 mm from the RP2350, 6 to 7 mm from the flash. The branch they hang on is 1.3 mm long, which is what the rule is for | The capacitor is already in the README's open points. The resistors are fine as they are |
+| 8 | **Small ones** on the P4 | (a) Reset line as short as possible. (b) Places for 0 ohm resistors in the flash lines. (c) Supply tracks 0.25 to 0.64 mm wide | (a) 60 mm of track: it runs to its test pad at the far end. The 1 uF that guards it is 2.0 mm from the pin. (b) None; the lines are 5.9 to 11.1 mm. (c) Each supply pin has 0.6 to 1.2 mm of 0.2 mm track to its via (the pin itself is 0.2 mm wide), then a whole copper area. The 1.1 V area has a 0.45 mm neck at pin 91 (in the README) | Nothing |
+
+## What was read
+
+| Document | Version | How |
+|---|---|---|
+| Raspberry Pi, "Hardware design with RP2350" | Release 3, built 20 Aug 2026 | Text copy saved 2026-11-28 |
+| Raspberry Pi, "RP2350 Datasheet", sections 6.1 and 6.3.8 | Release 9, built 19 Nov 2026 | Text copy saved 2026-11-28 |
+| Raspberry Pi's "RP2350A minimal" KiCad board | R4-S1 | **Measured**, with the same script as the card |
+| Espressif, "ESP Hardware Design Guidelines", ESP32-P4: "Schematic Checklist" and "PCB Layout Design" | "latest" on 2026-11-28 | Text copies saved 2026-11-28. On 2026-11-30 the addresses I tried gave "not found", so they were **not read again** |
+| Espressif, "ESP32-P4 Series Datasheet" | v0.7, 2026-07-14, still marked preliminary | Text copy saved 2026-11-28 |
+
+## How it was checked
+
+- The circuit: against `circuit.py`, which KiCad has confirmed equal to the board and to the drawing.
+- The layout: by `../tools/core/checklists.py`. It reads the board and prints every number used here. Its print-out
+  is `checklists_measured.txt`. Run it again after any change to the board:
+
+      PY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3
+      $PY hardware/tools/core/checklists.py [Raspberry Pi's board file] > hardware/core/checklists_measured.txt
+
+- Distances are straight lines between pad middles, in mm, unless a row says otherwise.
+- **Met** = the card does what the rule says. **Differs** = it does not, or not fully; the row says how.
+  **Not checked** = I could not settle it. **Not used** = the rule is about a feature the card leaves out.
+
+## RP2350, rule by rule
+
+"Theirs" is Raspberry Pi's minimal board, measured the same way.
+
+| # | Rule | The card | Verdict |
+|---|---|---|---|
+| R1 | Regulator parts: 4.7 uF in, 4.7 uF out, 33 ohm and 4.7 uF filter, their own coil (AOTA-B201610S3R3-101-T) | The same values, the same coil | Met |
+| R2 | Follow their layout as closely as possible | Every pad of the five parts is within 0.11 mm of the same pad on theirs. The switch track has the shape of their copper strip | Met |
+| R3 | The coil the right way round | Their footprint, the same turn, marked pad to 1.1 V as theirs | Met on the board. At assembly the dot must be looked at (below) |
+| R4 | Input capacitor, coil and output capacitor on the chip's own face | All on top | Met |
+| R5 | Power ground joins main ground at one point, through two vias side by side | Two vias, at the same two places as theirs | Met |
+| R6 | The filter capacitor has a ground via of its own | One via, at the same place as theirs | Met |
+| R7 | Feedback taken from the output capacitor, not run under the coil | Runs up beside the capacitors and joins the output copper below the coil | Met |
+| R8 | On a 4-layer board, no copper on layer 2 under the switch node | Cut out under the switch track and the coil's switch pad. The cut-out starts 0.35 mm from the chip's pin. Layer 3 is not cut | Met |
+| R9 | 4.7 uF at the 1.1 V pin furthest from the regulator (pin 23) | 100 nF | **Differs** (cause 1) |
+| R10 | 100 nF close to every other 3.3 V and 1.1 V pin | 0.4 to 1.6 mm, underneath (theirs: 2.2 to 4.1 mm) | Met |
+| R11 | 100 nF at the ADC supply pin and at the USB supply pin | Each shares one with its neighbour pin, as on theirs: 1.29 mm and 0.41 mm | Met |
+| R12 | Flash: W25Q128JV, lines direct and short | 2.3 to 14.0 mm, top face, no vias except one on the select line (theirs: 8.7 to 21.5 mm) | Met |
+| R13 | Select line: a pull-up, and 1k to the BOOT button, close to the flash | Both fitted. They stand by the RP2350 | Values met. Place **differs** (cause 7) |
+| R14 | 100 nF at the flash | 5.57 mm from it | **Differs** (cause 7) |
+| R15 | Crystal ABM8-272-T3, two 15 pF, 1k in series | The same | Met |
+| R16 | Crystal lines as short as possible | Crystal 2.6 mm from its pin (theirs: 9.8). Lines 3.4 mm, and 9.0 + 1.3 mm through the resistor. No vias | Met |
+| R17 | 27 ohm in each USB line, close to the chip | 2.2 and 3.2 mm away, underneath, one via each (theirs: 4.5 and 4.7 mm) | Met |
+| R18 | The USB pair made for 90 ohm | 0.15 mm wide, 0.20 mm apart, 0.1 mm above layer 3. A textbook formula gives about 93 ohm | Not checked (below) |
+| R19 | Solid ground straight under the pair, all the way | Layer 3 is under it, and not all the way | **Differs** (cause 5) |
+| R20 | Plenty of ground pins in the connector | 17 of the 67 contacts are ground | Met |
+| R21 | Debug, reset and boot can be reached | On contacts 16 to 22. No buttons on the card: they are the face board's | Met |
+| R22 | The chip's middle pad to ground | 5 vias to layer 2 | Met |
+
+## ESP32-P4, the circuit, rule by rule
+
+A **strapping pin** is one the chip reads once, as it starts, to decide how to start.
+
+| # | Rule | The card | Verdict |
+|---|---|---|---|
+| P1 | Use the circuit for chip revision 3: pin 54 is a supply pin; two 499k and 22 pF at the converter | Pin 54 fed through 0 ohm with its own 100 nF. Both resistors and the capacitor fitted | Met |
+| P2 | 3.3 V supply good for 380 mA and more | The card's converter is a 2 A part. The whole card's current was not added up again today | Met |
+| P3 | 10 uF where each supply comes in | 5 V: 10 uF at the contacts and 10 uF at the converter. 3.3 V: 2 x 22 uF at the converter | Met |
+| P4 | 100 nF at pins 9, 21, 62, 85, 96 | 1.25 to 1.42 mm | Met |
+| P5 | USB supply pin 51: 10 nF, 100 nF and 4.7 uF | All three, within 1.7 mm | Met |
+| P6 | Flash-pin supply (pin 30) fed from the chip's own output (pin 71), with 100 nF and 1 uF | Yes: 1.25 and 1.61 mm | Met |
+| P7 | Memory supply pins 59 and 67 fed from pin 72, with 100 nF and 1 uF | Pin 59 has both. Pin 67 has 100 nF; the nearest 1 uF is 2.2 mm away | Met, on one reading of their sentence |
+| P8 | Pin 101: 100 nF. Pin 102: 100 nF and 10 uF, never left open | 1.33 mm; 1.26 and 2.76 mm; on 3.3 V | Met |
+| P9 | 1.1 V: 10 uF at the source, 100 nF at each of the four pins | 22 uF and 10 uF at the converter; 100 nF at 1.25 to 1.32 mm | Met |
+| P10 | Pins 75 and 77: 10 uF and 100 nF each | 100 nF at 1.7 and 1.4 mm. The 10 uF are 3.6 and 3.5 mm away | Met. "Close" is 3.5 mm here |
+| P11 | 1 uF on each of the chip's four regulator outputs (pins 71 to 74) | 1.25 to 1.30 mm; pin 74's is 3.25 mm away. Pins 73 and 74 feed nothing here | Met |
+| P12 | With a 3.3 V flash the chip's supply must stay above the flash's lowest voltage plus the drop in the chip's switch | 3.3 V against 2.7 V + 25 mA x 3 ohm = 2.78 V | Met. The flash's two figures are from memory of Winbond's sheet |
+| P13 | The 1.1 V converter is one of six named parts; its enable and feedback go to the chip; its input is the chip's own 3.3 V | TLV62569DBVR, on the list. Both wired. Same 3.3 V | Met. That the shop's part is exactly that one: not re-checked |
+| P14 | Reset pin never open; 10k and 1 uF to delay it; a reset chip if the supply is slow | 10k and 1 uF (10 ms; 0.05 ms is asked). A reset chip with a 2.93 V threshold as well | Met |
+| P15 | Reset counts as low below a quarter of the supply (0.83 V) | The RP2350 pulls it down through 1k against the 10k: 0.30 V | Met |
+| P16 | Reset line as short as possible | 60 mm | **Differs** (cause 8) |
+| P17 | Flash wired pin for pin as their table | All six lines agree | Met |
+| P18 | Pull-up on the flash's select line; 100 nF at the flash | 0.51 mm and 0.48 mm from the flash | Met |
+| P19 | Places for 0 ohm resistors in the flash lines | None | **Differs** (cause 8) |
+| P20 | 40 MHz crystal, within 10 ppm, load capacitors to suit | 40 MHz, 10 ppm, 15 pF asked; 2 x 22 pF gives 11 pF plus the board's few pF. Espressif say to trim after testing | Met as recorded (below) |
+| P21 | Serial port 0 on GPIO37 and 38 | Yes: the link to the RP2350, and two test pads | Met |
+| P22 | GPIO35 (boot): a pull-up, and no big capacitor | 10k, 0.50 mm from the pin. No capacitor | Met |
+| P23 | GPIO36: high, for loading firmware | 10k pull-up, 0.53 mm from the pin | Met |
+| P24 | GPIO34: must not float | Open | **Differs** (cause 2) |
+| P25 | Memory card on its fixed pins (GPIO39 to 44) | Yes | Met |
+| P26 | A pull-up on every card line | Not on the card: on the face board, by the socket | **Differs** in place. The README already tells the face board |
+| P27 | A series resistor place on every card line; a capacitor place on the clock | 33 ohm on the clock only | **Differs** (cause 3) |
+| P28 | Card pins' supply switchable to 1.8 V for fast cards | Fixed at 3.3 V: its pins also carry audio lines. Decided earlier | Not used |
+| P29 | USB on GPIO24 and 25, with 22 or 33 ohm close to the chip | 33 ohm, 1.6 and 2.6 mm away | Met |
+| P30 | Protection diodes at the USB socket | The P4's USB ends on two test pads: no socket | Not used |
+| P31 | Camera, display and fast-USB pins may stay open if unused | All open | Met |
+| P32 | Rules for ADC, touch, Ethernet, extra SPI, the 32 kHz crystal | None of these is on the card | Not used |
+
+The P4's pin numbers themselves were compared too: every supply pin, the flash pins, the crystal pins and all 24
+GPIOs the card uses agree with Espressif's tables.
+
+## ESP32-P4, the layout, rule by rule
+
+| # | Rule | The card | Verdict |
+|---|---|---|---|
+| L1 | Four layers: parts, ground, supply, parts | Yes | Met |
+| L2 | No tracks on the ground layer | None on layer 2, none on layer 3 | Met |
+| L3 | Supplies on an inner layer, up to the pins through vias | Yes. Each supply pin's via is 0.6 to 1.2 mm from it | Met |
+| L4 | Supply tracks 0.25 mm wide or more; 0.5 mm for 1.1 V and pins 75, 77; 0.64 mm for 3.3 V | Whole copper areas, except the last 0.6 to 1.2 mm to each pin (0.2 mm) and the neck at pin 91 | **Differs** (cause 8) |
+| L5 | Ground copper beside the supply tracks | None on the outer faces | **Differs** (cause 4) |
+| L6 | The 1.1 V converter close to the chip, its loops short | 4.6 mm from the nearest pin, coil 3.8 mm. Feedback line 10.1 mm with two vias; its three parts within 2.8 mm of the converter | Met |
+| L7 | Crystal at least 4.5 mm from the clock pins | 4.56 mm, copper edge to copper edge. The script refuses to build with less | Met |
+| L8 | No vias in the clock lines | None | Met |
+| L9 | Series parts at the chip's end | 2.0 and 3.0 mm from the pins | Met |
+| L10 | Load capacitors one each side of the crystal | Yes, 1.64 mm from its pads | Met |
+| L11 | Whole ground under crystal and chip; nothing routed under the crystal | Ground on layer 2 under all of the crystal's outline. No track, via or part under it on the underside | Met |
+| L12 | Ground copper both sides of the clock lines, ground vias along them | No ground copper. Two ground vias within 1 mm | **Differs** (causes 4, 6) |
+| L13 | Supply vias as far from the clock lines as possible | Nearest: 0.90 mm | **Differs** (cause 6) |
+| L14 | No coils near the crystal | Nearest coil 17 mm | Met |
+| L15 | USB pair: 90 ohm, side by side, equal length | Side by side for 22 mm at 0.15 / 0.20 mm. 5 mm unequal | **Differs** (cause 5) |
+| L16 | USB pair: few vias, unbroken layer beneath, ground beside | Two vias a line. The layer beneath changes once. No ground beside | **Differs** (causes 4, 5) |
+| L17 | Card lines within 1.27 mm of the clock's length | Data -0.85 to +0.29 mm. Command +1.57 mm | **Differs** for one line (cause 3) |
+| L18 | Card lines 50 ohm | 0.15 mm wide, 0.1 mm above layer 3. A textbook formula gives about 50 ohm | Not checked (below) |
+| L19 | Card lines under 50.8 mm in all | 48.6 to 51.0 mm on the card alone | **Differs** (cause 3) |
+| L20 | Card lines: no change of face; unbroken copper beneath | One via each, at the chip. The copper beneath changes two to four times | **Differs** (cause 3) |
+| L21 | Ground beside the card clock | None. Command and data line 3 run 0.25 mm either side of it for 35 mm | **Differs** (causes 3, 4) |
+| L22 | Rules for touch pads and the camera and display lines | Not on the card | Not used |
+
+## Not checked
+
+- **The pictures in Espressif's pages.** My copies are text only. The reference circuit, the crystal's layout
+  picture and the converter's circuit were not seen. Part values were compared with their text and with
+  megacondenser v5, which was drawn from that reference.
+- **Whether Espressif's pages changed after 2026-11-28.**
+- **The fine print of five parts**, against the shop's own pages: the 4.7 uF capacitors at the RP2350's regulator
+  (Raspberry Pi ask for 20 % and low resistance); the 40 MHz crystal's 10 ppm and 15 pF; that the shop's
+  TLV62569DBVR is exactly that part and not a look-alike that drains its output; the flash's lowest voltage and
+  current.
+- **Track impedance.** Only by a textbook formula, for 0.1 mm between the outer layer and the next: about 93 ohm
+  for the pairs, about 50 ohm for a single line. JLCPCB's own calculator was not used. The figure holds only if
+  the board is ordered on the JLC04081H-3313 build the README names.
+- **Which way round the assembly machine puts the RP2350's coil.** The board has it right. JLCPCB's placement
+  preview must be looked at before an order, with the dot at the 1.1 V end.
+- **The audio parts.** They are not in these two makers' checklists.
+- **Anything electrical.** No card exists yet.
+
+## Rules the checklists leave to the firmware
+
+| Chip | The firmware must | Why |
+|---|---|---|
+| P4 | Switch on GPIO34's pull-up as soon as it runs, and never burn `EFUSE_JTAG_SEL_ENABLE` on this card | The pin is open on the board (cause 2) |
+| P4 | Give its unused pins a pull-up or pull-down | Espressif: open inputs waste current |
+| P4 | Leave the flash voltage setting at 3.3 V (as delivered) | The flash is a 3.3 V part |
+| P4 | Run the memory card at its ordinary speed first; try the fast mode only once that is proven | Cause 3 |
+| RP2350 | Hold the P4's reset low for at least 1 ms | Espressif's reset timing |
+| RP2350 | To load the P4: hold its BOOT line low until at least 3 ms after letting reset go | Espressif's strapping-pin timing |

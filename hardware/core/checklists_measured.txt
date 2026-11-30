@@ -1,0 +1,171 @@
+Measured on hardware/core/core.kicad_pcb by hardware/tools/core/checklists.py. Read with CHECKLISTS.md.
+Raspberry Pi's reference board measured beside it: yes
+============================== RP2350 (U1)
+regulator parts, pad places from the chip's middle (x right, y down):
+  coil              L1   top   pad 1 (1.3, -7.2)  pad 2 (2.7, -7.2)   | Raspberry Pi's L1 top: (1.3, -7.2)  (2.7, -7.2); furthest pad apart 0.00 mm
+  filter capacitor  C13  top   pad 1 (4.2, -5.56)  pad 2 (4.2, -4.6)   | Raspberry Pi's C9 top: (4.2, -5.53)  (4.2, -4.58); furthest pad apart 0.03 mm
+  filter resistor   R1   top   pad 1 (4.2, -7.49)  pad 2 (4.2, -6.47)   | Raspberry Pi's R3 top: (4.2, -7.38)  (4.2, -6.42); furthest pad apart 0.11 mm
+  input capacitor   C11  top   pad 1 (1.52, -4.63)  pad 2 (2.48, -4.63)   | Raspberry Pi's C6 top: (1.48, -4.61)  (2.52, -4.61); furthest pad apart 0.04 mm
+  output capacitor  C12  top   pad 1 (1.52, -5.6)  pad 2 (2.48, -5.6)   | Raspberry Pi's C7 top: (1.48, -5.55)  (2.52, -5.55); furthest pad apart 0.06 mm
+  largest difference between a pad on the card and the same pad on Raspberry Pi's board: 0.11 mm
+  ground vias within 1 mm of the output capacitor's ground pad, card: [(3.1, -5.5), (3.1, -4.9)]
+  ground vias within 1 mm of the output capacitor's ground pad, theirs: [(3.1, -5.5), (3.1, -4.9)]
+  ground vias within 1 mm of the filter capacitor's ground pad, card: [(3.85, -3.85)]
+  ground vias within 1 mm of the filter capacitor's ground pad, theirs: [(3.85, -3.85)]
+  under the coil's switch pad: layer 2 no copper, layer 3 ['+3V3']
+  under the chip's switch pin 48: layer 2 ['GND'], layer 3 ['+3V3']
+  switch node: 3.50 mm (top 3.50), 0 vias, width 0.18-0.30
+supply pins, nearest capacitors on the same net:
+  pin  1 +3V3          C1 100nF under 1.27, C2 100nF under 3.26
+  pin  6 RP_1V1        C8 100nF under 1.27, C9 100nF under 4.56
+  pin 11 +3V3          C2 100nF under 1.62, C3 100nF under 2.45
+  pin 20 +3V3          C3 100nF under 1.27, C2 100nF under 3.39
+  pin 23 RP_1V1        C9 100nF under 1.27, C8 100nF under 4.78
+  pin 30 +3V3          C4 100nF under 1.27, C5 100nF under 3.51
+  pin 38 +3V3          C5 100nF under 1.27, C4 100nF under 2.27
+  pin 39 RP_1V1        C10 100nF under 1.43, C9 100nF under 4.31
+  pin 44 +3V3          C6 100nF under 1.29, C14 10uF top 2.29
+  pin 45 +3V3          C6 100nF under 1.29, C14 10uF top 2.18
+  pin 46 RP_VREG_AVDD  C13 4.7uF top 2.53
+  pin 49 +3V3          C6 100nF under 1.03, C11 4.7uF top 1.18
+  pin 50 RP_1V1        C12 4.7uF top 2.17, C10 100nF under 2.59
+  pin 53 +3V3          C15 100nF under 0.41, C7 100nF under 1.29
+  pin 54 +3V3          C15 100nF under 0.39, C7 100nF under 1.29
+ground vias in the centre pad: 5
+flash (U2):
+  RP_QSPI_SS    13.97 mm (top 12.68, under 1.29), 1 via, width 0.12-0.15
+  RP_QSPI_SCLK  4.02 mm (top 4.02), 0 vias, width 0.15-0.15
+  RP_QSPI_SD0   2.34 mm (top 2.34), 0 vias, width 0.15-0.15
+  RP_QSPI_SD1   11.07 mm (top 11.07), 0 vias, width 0.12-0.12
+  RP_QSPI_SD2   9.80 mm (top 9.80), 0 vias, width 0.12-0.12
+  RP_QSPI_SD3   5.69 mm (top 5.69), 0 vias, width 0.15-0.15
+  the flash's supply pin 8, nearest capacitors: C15 100nF under 5.57, C11 4.7uF top 5.74
+  R3 1k (under): 5.97 mm from the flash's select pin, 1.68 mm from the RP2350's
+  R2 10k (under): 6.78 mm from the flash's select pin, 0.58 mm from the RP2350's
+crystal (Y1):
+  pad 1 RP_XIN    2.55 mm from pin 21, 2.75 mm from pin 22; load capacitor: C16 15pF top 1.89
+  pad 3 RP_XTAL_O 5.19 mm from pin 21, 5.45 mm from pin 22; load capacitor: C17 15pF top 1.64
+  RP_XIN    3.44 mm (top 3.44), 0 vias, width 0.15-0.15
+  RP_XTAL_O 9.02 mm (top 9.02), 0 vias, width 0.15-0.15
+  RP_XOUT   1.30 mm (top 1.30), 0 vias, width 0.15-0.15
+  series R4 1k: 1.23 mm from pin 22
+USB:
+  series R5 27R (under): 3.17 mm from pin 52; chip to resistor: 3.91 mm (top 1.42, under 2.50), 1 via, width 0.15-0.15
+  series R6 27R (under): 2.21 mm from pin 51; chip to resistor: 2.57 mm (top 1.84, under 0.73), 1 via, width 0.15-0.15
+  USB_DP 27.41 mm (under 27.41), 0 vias, width 0.15-0.15
+  USB_DM 28.39 mm (under 28.39), 0 vias, width 0.15-0.15
+  the pair: side by side for 27.0 mm; gap between edges 0.20 mm for 70% of that
+  USB_DP: layer 3 under the underside tracks: +3V3 21.4 mm, no copper 6.0 mm; no ground on layer 2: under face 1.1 mm
+  USB_DM: layer 3 under the underside tracks: +3V3 21.4 mm, +5VA 5.5 mm, no copper 1.5 mm; no ground on layer 2: under face 1.1 mm
+============================== ESP32-P4 (U3)
+supply pins: nearest capacitors; the track on the pin and how far its first via is:
+  pin   9 VDD_LP       +3V3          C19 100nF under 1.25, C18 10uF under 1.25            track [0.2] mm, via at 0.72
+  pin  21 VDD_IO_0     +3V3          C20 100nF under 1.30, C19 100nF under 4.38           track [0.2] mm, via at 0.68
+  pin  26 VDD_HP_0     P4_VDD_HP     C34 100nF under 1.31, C36 100nF under 9.46           track [0.2] mm, via at 1.24
+  pin  30 VDD_FLASHIO  P4_VDDO_FLASH C40 100nF under 1.25, C39 1uF under 1.61             track [0.2] mm, via at 0.72
+  pin  51 VDD_USBPHY   +3V3          C33 4.7uF under 1.25, C32 100nF under 1.25           track [0.2] mm, via at 0.72
+  pin  54 VDD_HP_1     P4_VDD_HP1    C37 100nF under 1.30                                 track [0.2] mm, via at 0.68
+  pin  59 VDD_PSRAM_0  P4_VDDO_PSRAM C43 100nF under 1.30, C42 1uF under 1.62             track [0.2] mm, via at 0.75
+  pin  62 VDD_IO_4     +3V3          C21 100nF under 1.25, C32 100nF under 2.60           track [0.2] mm, via at 0.72
+  pin  67 VDD_PSRAM_1  P4_VDDO_PSRAM C44 100nF under 1.25, C42 1uF under 2.24             track [0.2] mm, via at 0.72
+  pin  71 VDDO_FLASH   P4_VDDO_FLASH C38 1uF under 1.25, C39 1uF under 9.07               track [0.2] mm, via at 0.72
+  pin  72 VDDO_PSRAM   P4_VDDO_PSRAM C41 1uF under 1.30, C44 100nF under 2.17             track [0.2] mm, via at 0.62
+  pin  73 VDDO_3       P4_VDDO_3     C45 1uF under 1.28                                   track [0.2] mm, via at 0.72
+  pin  74 VDDO_4       P4_VDDO_4     C46 1uF under 3.25                                   track [0.2] mm, via at 0.62
+  pin  75 VDD_LDO      +3V3          C28 100nF under 1.68, C30 100nF under 2.45           track [0.2] mm, via at 0.81
+  pin  76 VDD_HP_2     P4_VDD_HP     C35 100nF under 1.32, C50 22pF under 3.53            track [0.2] mm, via at 0.62
+  pin  77 VDD_DCDCC    +3V3          C28 100nF under 1.35, C30 100nF under 1.89           track [0.2] mm, via at 0.81
+  pin  85 VDD_IO_5     +3V3          C22 100nF under 1.42, C28 100nF under 3.92           track [0.2] mm, via at 0.72
+  pin  91 VDD_HP_3     P4_VDD_HP     C36 100nF under 1.25, C35 100nF under 6.17           track [0.2] mm, via at 0.68
+  pin  96 VDD_IO_6     +3V3          C23 100nF under 1.25, C24 100nF under 1.78           track [0.2] mm, via at 0.72
+  pin 101 VDD_ANA      +3V3          C24 100nF under 1.33, C26 100nF under 1.35           track [0.2] mm, via at 0.75
+  pin 102 VDD_BAT      +3V3          C26 100nF under 1.26, C24 100nF under 1.49           track [0.2] mm, via at 0.75
+bigger capacitors Espressif asks for:
+  pin   9 VDD_LP     nearest 10uF  C18 10uF under 1.25
+  pin  75 VDD_LDO    nearest 10uF  C27 10uF under 3.61
+  pin  77 VDD_DCDCC  nearest 10uF  C27 10uF under 3.47
+  pin 102 VDD_BAT    nearest 10uF  C25 10uF under 2.76
+  pin  51 VDD_USBPHY nearest 4.7uF C33 4.7uF under 1.25
+  pin  76 VDD_HP_2   nearest 10uF  C49 10uF under 3.99
+  pin  76 VDD_HP_2   nearest 22uF  C48 22uF top 5.29
+pins left open: 34 DSI_REXT, 41 VDD_MIPI_DPHY, 48 CSI_REXT, 49 USB_DM, 50 USB_DP, 63 GPIO32, 64 GPIO33, 65 GPIO34
+ground vias in the centre pad (all nine squares): 9
+1.1 V converter (U5, coil L2):
+  U5 (top): nearest P4 pin 4.58 mm from its middle
+  L2 (top): nearest P4 pin 3.83 mm from its middle
+  P4_FB_DCDC  10.05 mm (top 1.88, under 8.17), 2 vias, width 0.15-0.15
+  P4_EN_DCDC  4.67 mm (top 1.91, under 2.76), 2 vias, width 0.15-0.15
+  P4_DCDC_SW  1.94 mm (top 1.94), 0 vias, width 0.30-0.30
+  on the feedback line: R28 499k, 2.76 mm from the converter's pin 5
+  on the feedback line: C50 22pF, 1.27 mm from the converter's pin 5
+  on the feedback line: R27 499k, 0.70 mm from the converter's pin 5
+  the 1.1 V area on layer 3: 77.6 mm2
+reset (CHIP_PU, pin 103): 60.13 mm (top 48.89, under 11.24), 1 via, width 0.15-0.15
+  TP8 P4 EN (top): 33.72 mm from the pin
+  U7 APX803-29SAG (top): 5.14 mm from the pin
+  R23 1k (under): 8.63 mm from the pin
+  C54 1uF (under): 2.00 mm from the pin
+  R32 10k (under): 1.66 mm from the pin
+start-up pins:
+  P4_BOOT    49.90 mm (top 16.13, under 33.77), 3 vias, width 0.15-0.20
+    R33 10k (under): 0.50 mm from pin 66
+    R24 1k (under): 14.36 mm from pin 66
+  P4_STRAP36 2.00 mm (top 0.86, under 1.14), 1 via, width 0.15-0.15
+    R34 10k (under): 0.53 mm from pin 68
+flash (U4):
+  P4_FLASH_CS   6.25 mm (top 5.44, under 0.80), 1 via, width 0.15-0.15
+  P4_FLASH_CK   9.54 mm (top 9.54), 0 vias, width 0.15-0.15
+  P4_FLASH_D    11.06 mm (top 11.06), 0 vias, width 0.15-0.15
+  P4_FLASH_Q    5.90 mm (top 5.90), 0 vias, width 0.12-0.12
+  P4_FLASH_WP   7.46 mm (top 7.46), 0 vias, width 0.12-0.12
+  P4_FLASH_HOLD 8.01 mm (top 8.01), 0 vias, width 0.15-0.15
+  the flash's supply pin 8, nearest capacitors: C51 100nF under 0.48, C39 1uF under 5.03
+  pull-up R29 10k (under): 0.51 mm from the flash's select pin
+crystal (Y2):
+  smallest gap, any crystal pad to clock pin 99 or 100, copper edge to copper edge: 4.56 mm
+  P4_XTAL_XI 7.55 mm (top 7.55), 0 vias, width 0.15-0.20
+  P4_XTAL_XO 4.83 mm (top 4.83), 0 vias, width 0.15-0.20
+  P4_XTAL_P  2.00 mm (top 2.00), 0 vias, width 0.15-0.15
+  P4_XTAL_N  3.24 mm (top 3.24), 0 vias, width 0.15-0.15
+  series R30 0R: 2.00 mm from pin 100
+  series R31 0R: 3.00 mm from pin 99
+  pad 1 load capacitor: C52 22pF top 1.64
+  pad 3 load capacitor: C53 22pF top 1.64
+  inside the crystal's outline: tracks [('GND', 'top'), ('P4_XTAL_XI', 'top'), ('P4_XTAL_XO', 'top')]; vias 0; parts underneath []
+  ground on layer 2 under the crystal's outline: 100%
+  vias within 1.5 mm of a clock track's middle: GND 0.60, GND 0.65, P4_GPIO54 0.76, +3V3 0.90, CHIP_PU 1.05, +3V3 1.08, +3V3 1.28
+  other top-face tracks closer than 0.5 mm to a clock track (edge to edge): +3V3 0.18, P4_GPIO54 0.20, AUD_SDA 0.30, GND 0.40
+  coils and beads, distance from the crystal's middle: L1 17.3, L2 17.8, L3 31.6, FB1 29.8, FB2 29.4, FB3 27.7
+the P4's own USB pair (to test pads):
+  series R36 33R (under): 1.63 mm from pin 53
+  series R37 33R (under): 2.62 mm from pin 52
+  P4_USB_DP_T 30.53 mm (top 1.05, under 29.48), 1 via, width 0.15-0.20
+  P4_USB_DM_T 25.51 mm (top 1.05, under 24.46), 1 via, width 0.15-0.20
+  the pair: side by side for 22.2 mm; gap between edges 0.20 mm for 91% of that
+   layer 3 under the underside tracks: +3V3 51.2 mm, P4_VDD_HP 1.6 mm, no copper 1.2 mm; no ground on layer 2: top face 1.0 mm, under face 1.0 mm
+card lines (chip to edge contact; the face board's part comes on top):
+  clock, both sides of its resistor: 49.44 mm; P4_SD_CLK 8.83 mm (top 3.04, under 5.79), 1 via, width 0.15-0.15; SD_CLK 40.61 mm (under 40.61), 0 vias, width 0.15-0.15
+  SD_D0  48.60 mm (top 1.08, under 47.52), 1 via, width 0.15-0.15; against the clock -0.85 mm (-33 mil)
+          layer 3 under the underside tracks: +5V 34.3 mm, +3V3 10.3 mm, no copper 2.2 mm, P4_VDD_HP 0.7 mm; no ground on layer 2: top face 0.5 mm, under face 1.7 mm
+  SD_D1  48.99 mm (top 1.57, under 47.42), 1 via, width 0.15-0.15; against the clock -0.45 mm (-18 mil)
+          layer 3 under the underside tracks: +5V 33.1 mm, +3V3 11.8 mm, no copper 2.2 mm, P4_VDD_HP 0.2 mm; no ground on layer 2: top face 0.4 mm, under face 1.6 mm
+  SD_D2  49.38 mm (top 2.06, under 47.32), 1 via, width 0.15-0.15; against the clock -0.06 mm (-2 mil)
+          layer 3 under the underside tracks: +5V 32.1 mm, +3V3 13.1 mm, no copper 2.1 mm; no ground on layer 2: top face 0.5 mm, under face 1.7 mm
+  SD_D3  49.74 mm (top 2.54, under 47.20), 1 via, width 0.15-0.15; against the clock +0.29 mm (+12 mil)
+          layer 3 under the underside tracks: +5V 30.7 mm, +3V3 14.5 mm, no copper 2.0 mm; no ground on layer 2: top face 0.6 mm, under face 1.6 mm
+  SD_CMD 51.01 mm (top 3.39, under 47.62), 1 via, width 0.15-0.15; against the clock +1.57 mm (+62 mil)
+          layer 3 under the underside tracks: +3V3 43.3 mm, +5V 2.2 mm, no copper 2.1 mm; no ground on layer 2: top face 0.5 mm, under face 2.5 mm
+   clock: layer 3 under the underside tracks: +3V3 41.3 mm, +5V 3.1 mm, no copper 2.0 mm; no ground on layer 2: top face 0.5 mm, under face 2.5 mm
+  series R35 33R (under): 6.52 mm from pin 84
+  clock beside command: side by side for 34.8 mm; gap between edges 0.25 mm for 79% of that
+============================== the whole card
+track pieces per layer: {'F.Cu': 754, 'B.Cu': 576} (layers 2 and 3 carry none)
+  copper area GND          on B.Cu   10.5 mm2, x 24.4 to 27.6, y 8.7 to 11.9
+  copper area GND          on B.Cu   31.1 mm2, x 43.4 to 49.6, y 8.0 to 14.0
+  copper area GND          on In1.Cu 1522.0 mm2, x 2.6 to 80.5, y -0.5 to 22.5
+  copper area +5V          on In2.Cu 173.0 mm2, x 2.6 to 72.5, y -0.5 to 10.0
+  copper area P4_VDD_HP    on In2.Cu 77.6 mm2, x 39.4 to 54.0, y 1.9 to 17.6
+  copper area +3V3A        on In2.Cu 20.9 mm2, x 6.3 to 13.3, y 15.0 to 18.1
+  copper area GND          on In2.Cu 57.2 mm2, x 2.6 to 15.3, y 14.7 to 22.5
+  copper area +3V3         on In2.Cu 1086.7 mm2, x 2.6 to 80.5, y -0.5 to 22.5
+  copper area +5VA         on In2.Cu 58.4 mm2, x 2.6 to 15.6, y 9.2 to 14.5

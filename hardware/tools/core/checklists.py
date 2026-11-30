@@ -1,0 +1,360 @@
+"""Measures the card for the makers' checklists. Every number in hardware/core/CHECKLISTS.md comes from here.
+
+    PY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3
+    $PY hardware/tools/core/checklists.py [REFERENCE.kicad_pcb] > hardware/core/checklists_measured.txt
+
+It only reads the board. REFERENCE is optional: Raspberry Pi's own "RP2350A minimal" board (the file
+RPI-RP2350A-MINIMAL_R4-S1.kicad_pcb from their KiCad download). With it, the RP2350's regulator is measured on
+both boards and the two are printed side by side.
+
+Distances are straight lines between pad middles, in mm. "Card frame" means x from the connector end, y from the
+long side by contact 75, as everywhere else in this project.
+"""
+import collections
+import math
+import os
+import sys
+
+import pcbnew
+
+MM = 1e6
+HERE = os.path.dirname(os.path.abspath(__file__))
+CARD = os.path.join(HERE, "..", "..", "core", "core.kicad_pcb")
+
+
+class Board:
+    def __init__(self, path):
+        self.b = pcbnew.LoadBoard(path)
+        self.fps = {f.GetReference(): f for f in self.b.GetFootprints()}
+        self.tracks = [t for t in self.b.GetTracks() if t.Type() != pcbnew.PCB_VIA_T]
+        self.vias = [t for t in self.b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
+
+    def pad(self, ref, num):
+        return [p for p in self.fps[ref].Pads() if p.GetNumber() == str(num)][0]
+
+    def xy(self, o):
+        p = o.GetPosition()
+        return (p.x / MM, p.y / MM)
+
+    def dist(self, a, b):
+        return math.hypot(self.xy(a)[0] - self.xy(b)[0], self.xy(a)[1] - self.xy(b)[1])
+
+    def side(self, ref):
+        return "under" if self.fps[ref].IsFlipped() else "top"
+
+    def value(self, ref):
+        return self.fps[ref].GetValue()
+
+    def pads_on(self, net):
+        return [(r, p) for r, f in self.fps.items() for p in f.Pads() if p.GetNetname() == net]
+
+    def caps(self, pad, value=None, k=2):
+        """the nearest capacitors on this pad's net: 'C12 4.7uF top 2.17'"""
+        got = sorted((self.dist(pad, p), r) for r, p in self.pads_on(pad.GetNetname())
+                     if r.startswith("C") and (value is None or self.value(r) == value))
+        return ", ".join("%s %s %s %.2f" % (r, self.value(r), self.side(r), d) for d, r in got[:k]) or "none"
+
+    def net(self, name):
+        """'13.97 mm (top 12.68, under 1.29), 1 via, widths 0.12-0.15'"""
+        per = collections.Counter()
+        ws = set()
+        for t in self.tracks:
+            if t.GetNetname() == name:
+                per["top" if t.GetLayer() == pcbnew.F_Cu else "under" if t.GetLayer() == pcbnew.B_Cu else t.GetLayerName()] += t.GetLength() / MM
+                ws.add(round(t.GetWidth() / MM, 2))
+        nv = sum(1 for v in self.vias if v.GetNetname() == name)
+        return "%.2f mm (%s), %d via%s, width %s" % (sum(per.values()), ", ".join("%s %.2f" % kv for kv in sorted(per.items())), nv,
+                                                     "" if nv == 1 else "s", "-".join("%.2f" % w for w in (min(ws), max(ws))) if ws else "-")
+
+    def length(self, name):
+        return sum(t.GetLength() for t in self.tracks if t.GetNetname() == name) / MM
+
+    def box(self, pads):
+        xs, ys = [], []
+        for p in pads:
+            bb = p.GetBoundingBox()
+            xs += [bb.GetLeft() / MM, bb.GetRight() / MM]
+            ys += [bb.GetTop() / MM, bb.GetBottom() / MM]
+        return min(xs), min(ys), max(xs), max(ys)
+
+    def vias_in(self, box, net=None):
+        return [v for v in self.vias if (net is None or v.GetNetname() == net)
+                and box[0] <= self.xy(v)[0] <= box[2] and box[1] <= self.xy(v)[1] <= box[3]]
+
+    def filled(self, layer, x, y):
+        """nets of the zones whose filled copper covers the spot on that layer"""
+        pt = pcbnew.VECTOR2I(int(x * MM), int(y * MM))
+        return [z.GetNetname() for z in self.b.Zones()
+                if not z.GetIsRuleArea() and z.IsOnLayer(layer) and z.HitTestFilledArea(layer, pt, 0)]
+
+    def points(self, t, step=0.1):
+        s, e = t.GetStart(), t.GetEnd()
+        n = max(1, int(t.GetLength() / MM / step))
+        for i in range(n + 1):
+            yield (s.x + (e.x - s.x) * i / n) / MM, (s.y + (e.y - s.y) * i / n) / MM
+
+    def beneath(self, nets):
+        """for tracks of these nets on the underside: mm over each kind of copper on layer 3, and mm with no ground
+        on layer 2. For tracks on the top face: mm with no ground on layer 2."""
+        l3 = collections.Counter()
+        nog = collections.Counter()
+        for t in self.tracks:
+            if t.GetNetname() not in nets:
+                continue
+            pts = list(self.points(t))
+            each = t.GetLength() / MM / len(pts)
+            face = "top" if t.GetLayer() == pcbnew.F_Cu else "under"
+            for x, y in pts:
+                if "GND" not in self.filled(pcbnew.In1_Cu, x, y):
+                    nog[face] += each
+                if face == "under":
+                    l3["/".join(self.filled(pcbnew.In2_Cu, x, y)) or "no copper"] += each
+        return ("layer 3 under the underside tracks: %s; no ground on layer 2: %s" % (
+            ", ".join("%s %.1f mm" % kv for kv in l3.most_common()) or "-",
+            ", ".join("%s face %.1f mm" % kv for kv in sorted(nog.items())) or "nowhere"))
+
+    def pair(self, a, b):
+        """side-by-side run of two nets on the same face: length, usual gap between their edges"""
+        A = [(x, y, t.GetLayer(), t.GetWidth() / MM) for t in self.tracks if t.GetNetname() == a for x, y in self.points(t, 0.05)]
+        Bp = [(x, y, t.GetLayer(), t.GetWidth() / MM) for t in self.tracks if t.GetNetname() == b for x, y in self.points(t, 0.05)]
+        gaps = collections.Counter()
+        for x, y, l, w in A:
+            ds = [(math.hypot(x - u, y - v), w2) for u, v, l2, w2 in Bp if l2 == l]
+            if ds and min(ds)[0] < 0.6:
+                dd, w2 = min(ds)
+                gaps[round(dd - (w + w2) / 2, 2)] += 1
+        n = sum(gaps.values())
+        return "side by side for %.1f mm; gap between edges %.2f mm for %d%% of that" % (
+            n * 0.05, gaps.most_common(1)[0][0], 100 * gaps.most_common(1)[0][1] / n) if n else "never side by side"
+
+
+def regulator(b, nets, cx, cy):
+    """the pads of the regulator's parts, from the chip's middle: {role: [(pad, net, x, y)]}"""
+    out = {}
+    def rel(p):
+        return (round(b.xy(p)[0] - cx, 2), round(b.xy(p)[1] - cy, 2))
+    for r, f in b.fps.items():
+        ns = {p.GetNetname() for p in f.Pads()}
+        role = None
+        if r.startswith("L") and nets["lx"] in ns:
+            role = "coil"
+        elif r.startswith("R") and nets["avdd"] in ns:
+            role = "filter resistor"
+        elif r.startswith("C") and nets["avdd"] in ns:
+            role = "filter capacitor"
+        elif r.startswith("C") and nets["v11"] in ns and b.value(r).lower().startswith("4.7u"):
+            role = "output capacitor"
+        elif r.startswith("C") and nets["v33"] in ns and b.value(r).lower().startswith("4.7u") and \
+                math.hypot(*rel(f)) < 7:
+            role = "input capacitor"
+        if role:
+            out[role] = (r, b.side(r), sorted((p.GetNumber(), p.GetNetname(), rel(p)) for p in f.Pads()))
+    return out
+
+
+def rp(b, ref_path):
+    print("=" * 30, "RP2350 (U1)")
+    cx, cy = b.xy(b.fps["U1"])
+    mine = regulator(b, dict(lx="RP_VREG_LX", avdd="RP_VREG_AVDD", v11="RP_1V1", v33="+3V3"), cx, cy)
+    theirs = None
+    if ref_path:
+        r = Board(ref_path)
+        rx, ry = r.xy(r.fps["U1"])
+        theirs = regulator(r, dict(lx="/VREG_LX", avdd="/VREG_AVDD", v11="+1V1", v33="+3V3"), rx, ry)
+    print("regulator parts, pad places from the chip's middle (x right, y down):")
+    worst = 0
+    for role, (ref, side, pads) in sorted(mine.items()):
+        line = "  %-17s %-4s %-5s %s" % (role, ref, side, "  ".join("pad %s %s" % (n, xy) for n, _, xy in pads))
+        if theirs:
+            tref, tside, tpads = theirs[role]
+            dmax = max(math.hypot(a[2][0] - c[2][0], a[2][1] - c[2][1]) for a, c in zip(pads, tpads))
+            worst = max(worst, dmax)
+            line += "   | Raspberry Pi's %s %s: %s; furthest pad apart %.2f mm" % (tref, tside, "  ".join(str(xy) for _, _, xy in tpads), dmax)
+        print(line)
+    if theirs:
+        print("  largest difference between a pad on the card and the same pad on Raspberry Pi's board: %.2f mm" % worst)
+        for role in ("output capacitor", "filter capacitor"):
+            for bb, who, (ox, oy), reg in ((b, "card", (cx, cy), mine), (r, "theirs", (rx, ry), theirs)):
+                g = [p for p in bb.fps[reg[role][0]].Pads() if p.GetNetname() == "GND"][0]
+                near = sorted((round(bb.xy(v)[0] - ox, 2), round(bb.xy(v)[1] - oy, 2)) for v in bb.vias
+                              if v.GetNetname() == "GND" and bb.dist(v, g) < 1.0)
+                print("  ground vias within 1 mm of the %s's ground pad, %s: %s" % (role, who, near))
+    coil = b.fps[mine["coil"][0]]
+    lxpad = [p for p in coil.Pads() if p.GetNetname() == "RP_VREG_LX"][0]
+    for label, p in (("the coil's switch pad", lxpad), ("the chip's switch pin 48", b.pad("U1", 48))):
+        x, y = b.xy(p)
+        print("  under %s: layer 2 %s, layer 3 %s" % (label, b.filled(pcbnew.In1_Cu, x, y) or "no copper", b.filled(pcbnew.In2_Cu, x, y) or "no copper"))
+    print("  switch node:", b.net("RP_VREG_LX"))
+    print("supply pins, nearest capacitors on the same net:")
+    for n in (1, 6, 11, 20, 23, 30, 38, 39, 44, 45, 46, 49, 50, 53, 54):
+        p = b.pad("U1", n)
+        print("  pin %2d %-13s %s" % (n, p.GetNetname(), b.caps(p)))
+    print("ground vias in the centre pad:", len(b.vias_in(b.box([b.pad("U1", 61)]), "GND")))
+    print("flash (U2):")
+    for n in ("RP_QSPI_SS", "RP_QSPI_SCLK", "RP_QSPI_SD0", "RP_QSPI_SD1", "RP_QSPI_SD2", "RP_QSPI_SD3"):
+        print("  %-13s %s" % (n, b.net(n)))
+    print("  the flash's supply pin 8, nearest capacitors:", b.caps(b.pad("U2", 8)))
+    for r_, p in b.pads_on("RP_QSPI_SS"):
+        if r_.startswith("R"):
+            print("  %s %s (%s): %.2f mm from the flash's select pin, %.2f mm from the RP2350's" % (
+                r_, b.value(r_), b.side(r_), b.dist(p, b.pad("U2", 1)), b.dist(p, b.pad("U1", 60))))
+    print("crystal (Y1):")
+    for p in b.fps["Y1"].Pads():
+        if p.GetNetname() != "GND":
+            print("  pad %s %-9s %.2f mm from pin 21, %.2f mm from pin 22; load capacitor: %s" % (
+                p.GetNumber(), p.GetNetname(), b.dist(p, b.pad("U1", 21)), b.dist(p, b.pad("U1", 22)), b.caps(p, k=1)))
+    for n in ("RP_XIN", "RP_XTAL_O", "RP_XOUT"):
+        print("  %-9s %s" % (n, b.net(n)))
+    for r_, p in b.pads_on("RP_XOUT"):
+        if r_.startswith("R"):
+            print("  series %s %s: %.2f mm from pin 22" % (r_, b.value(r_), b.dist(p, b.pad("U1", 22))))
+    print("USB:")
+    for n, pin in (("RP_USB_DP", 52), ("RP_USB_DM", 51)):
+        for r_, p in b.pads_on(n):
+            if r_.startswith("R"):
+                print("  series %s %s (%s): %.2f mm from pin %d; chip to resistor: %s" % (r_, b.value(r_), b.side(r_), b.dist(p, b.pad("U1", pin)), pin, b.net(n)))
+    for n in ("USB_DP", "USB_DM"):
+        print("  %-6s %s" % (n, b.net(n)))
+    print("  the pair:", b.pair("USB_DP", "USB_DM"))
+    for n in ("USB_DP", "USB_DM"):
+        print("  %s: %s" % (n, b.beneath((n,))))
+
+
+def p4(b):
+    print("=" * 30, "ESP32-P4 (U3)")
+    U = "U3"
+    names = {9: "VDD_LP", 21: "VDD_IO_0", 26: "VDD_HP_0", 30: "VDD_FLASHIO", 51: "VDD_USBPHY", 54: "VDD_HP_1", 59: "VDD_PSRAM_0",
+             62: "VDD_IO_4", 67: "VDD_PSRAM_1", 71: "VDDO_FLASH", 72: "VDDO_PSRAM", 73: "VDDO_3", 74: "VDDO_4", 75: "VDD_LDO",
+             76: "VDD_HP_2", 77: "VDD_DCDCC", 85: "VDD_IO_5", 91: "VDD_HP_3", 96: "VDD_IO_6", 101: "VDD_ANA", 102: "VDD_BAT"}
+    print("supply pins: nearest capacitors; the track on the pin and how far its first via is:")
+    for n in sorted(names):
+        p = b.pad(U, n)
+        box = b.box([p])
+        ws = sorted({round(t.GetWidth() / MM, 2) for t in b.tracks if t.GetNetname() == p.GetNetname() and any(
+            box[0] - 0.01 <= e.x / MM <= box[2] + 0.01 and box[1] - 0.01 <= e.y / MM <= box[3] + 0.01 for e in (t.GetStart(), t.GetEnd()))})
+        via = min(b.dist(p, v) for v in b.vias if v.GetNetname() == p.GetNetname())
+        print("  pin %3d %-12s %-13s %-52s track %s mm, via at %.2f" % (n, names[n], p.GetNetname(), b.caps(p, k=2), ws, via))
+    print("bigger capacitors Espressif asks for:")
+    for n, val in ((9, "10uF"), (75, "10uF"), (77, "10uF"), (102, "10uF"), (51, "4.7uF"), (76, "10uF"), (76, "22uF")):
+        print("  pin %3d %-10s nearest %-5s %s" % (n, names[n], val, b.caps(b.pad(U, n), val, k=1)))
+    print("pins left open:", ", ".join("%d %s" % (n, b.pad(U, n).GetNetname().split("-")[2]) for n in (34, 41, 48, 49, 50, 63, 64, 65)))
+    print("ground vias in the centre pad (all nine squares):", len(b.vias_in(b.box([p for p in b.fps[U].Pads() if p.GetNumber() == "105"]), "GND")))
+    print("1.1 V converter (U5, coil L2):")
+    for r_ in ("U5", "L2"):
+        print("  %s (%s): nearest P4 pin %.2f mm from its middle" % (r_, b.side(r_), min(b.dist(b.fps[r_], p) for p in b.fps[U].Pads())))
+    for n in ("P4_FB_DCDC", "P4_EN_DCDC", "P4_DCDC_SW"):
+        print("  %-11s %s" % (n, b.net(n)))
+    for r_, p in b.pads_on("P4_FB_DCDC"):
+        if r_ not in (U, "U5"):
+            print("  on the feedback line: %s %s, %.2f mm from the converter's pin 5" % (r_, b.value(r_), b.dist(p, b.pad("U5", 5))))
+    print("  the 1.1 V area on layer 3: %.1f mm2" % sum(z.GetFilledArea() / MM / MM for z in b.b.Zones() if z.GetNetname() == "P4_VDD_HP"))
+    print("reset (CHIP_PU, pin 103):", b.net("CHIP_PU"))
+    for r_, p in b.pads_on("CHIP_PU"):
+        if r_ != U:
+            print("  %s %s (%s): %.2f mm from the pin" % (r_, b.value(r_), b.side(r_), b.dist(p, b.pad(U, 103))))
+    print("start-up pins:")
+    for n, pin in (("P4_BOOT", 66), ("P4_STRAP36", 68)):
+        print("  %-10s %s" % (n, b.net(n)))
+        for r_, p in b.pads_on(n):
+            if r_.startswith("R"):
+                print("    %s %s (%s): %.2f mm from pin %d" % (r_, b.value(r_), b.side(r_), b.dist(p, b.pad(U, pin)), pin))
+    print("flash (U4):")
+    for n in ("P4_FLASH_CS", "P4_FLASH_CK", "P4_FLASH_D", "P4_FLASH_Q", "P4_FLASH_WP", "P4_FLASH_HOLD"):
+        print("  %-13s %s" % (n, b.net(n)))
+    print("  the flash's supply pin 8, nearest capacitors:", b.caps(b.pad("U4", 8)))
+    for r_, p in b.pads_on("P4_FLASH_CS"):
+        if r_.startswith("R"):
+            print("  pull-up %s %s (%s): %.2f mm from the flash's select pin" % (r_, b.value(r_), b.side(r_), b.dist(p, b.pad("U4", 1))))
+    print("crystal (Y2):")
+    y = b.fps["Y2"]
+    def edge_gap(p, q):
+        a, c = b.box([p]), b.box([q])
+        return math.hypot(max(0, max(a[0], c[0]) - min(a[2], c[2])), max(0, max(a[1], c[1]) - min(a[3], c[3])))
+    print("  smallest gap, any crystal pad to clock pin 99 or 100, copper edge to copper edge: %.2f mm" % min(
+        edge_gap(q, b.pad(U, k)) for q in y.Pads() for k in (99, 100)))
+    clock = ("P4_XTAL_XI", "P4_XTAL_XO", "P4_XTAL_P", "P4_XTAL_N")
+    for n in clock:
+        print("  %-10s %s" % (n, b.net(n)))
+    for n, pin in (("P4_XTAL_P", 100), ("P4_XTAL_N", 99)):
+        for r_, p in b.pads_on(n):
+            if r_.startswith("R"):
+                print("  series %s %s: %.2f mm from pin %d" % (r_, b.value(r_), b.dist(p, b.pad(U, pin)), pin))
+    for p in y.Pads():
+        if p.GetNetname() != "GND":
+            print("  pad %s load capacitor: %s" % (p.GetNumber(), b.caps(p, k=1)))
+    box = b.box(list(y.Pads()))
+    inside = collections.Counter()
+    for t in b.tracks:
+        if any(box[0] <= x <= box[2] and box[1] <= yy <= box[3] for x, yy in b.points(t, 0.05)):
+            inside[(t.GetNetname(), "top" if t.GetLayer() == pcbnew.F_Cu else "under")] += 1
+    print("  inside the crystal's outline: tracks %s; vias %d; parts underneath %s" % (
+        sorted(inside), len(b.vias_in(box)),
+        [r_ for r_, f in b.fps.items() if f.IsFlipped() and any(box[0] <= b.xy(p)[0] <= box[2] and box[1] <= b.xy(p)[1] <= box[3] for p in f.Pads())]))
+    tot = hit = 0
+    gx = box[0]
+    while gx <= box[2]:
+        gy = box[1]
+        while gy <= box[3]:
+            tot += 1
+            hit += "GND" in b.filled(pcbnew.In1_Cu, gx, gy)
+            gy += 0.1
+        gx += 0.1
+    print("  ground on layer 2 under the crystal's outline: %.0f%%" % (100.0 * hit / tot))
+    cl = [(x, yy) for t in b.tracks if t.GetNetname() in clock for x, yy in b.points(t, 0.02)]
+    def to_clock(x, yy):
+        return min(math.hypot(x - u, yy - v) for u, v in cl)
+    near = sorted((to_clock(*b.xy(v)), v.GetNetname()) for v in b.vias)
+    print("  vias within 1.5 mm of a clock track's middle:", ", ".join("%s %.2f" % (n, d) for d, n in near if d <= 1.5))
+    tr = {}
+    for t in b.tracks:
+        if t.GetLayer() == pcbnew.F_Cu and t.GetNetname() not in clock:
+            for x, yy in b.points(t, 0.05):
+                if abs(x - b.xy(y)[0]) < 9 and abs(yy - b.xy(y)[1]) < 9:
+                    g = to_clock(x, yy) - t.GetWidth() / MM / 2 - 0.075
+                    if g < 0.5:
+                        tr[t.GetNetname()] = min(tr.get(t.GetNetname(), 9), g)
+    print("  other top-face tracks closer than 0.5 mm to a clock track (edge to edge):", ", ".join("%s %.2f" % kv for kv in sorted(tr.items(), key=lambda kv: kv[1])))
+    print("  coils and beads, distance from the crystal's middle:", ", ".join("%s %.1f" % (r_, b.dist(b.fps[r_], y)) for r_ in ("L1", "L2", "L3", "FB1", "FB2", "FB3")))
+    print("the P4's own USB pair (to test pads):")
+    for n, pin in (("P4_USB_DP", 53), ("P4_USB_DM", 52)):
+        for r_, p in b.pads_on(n):
+            if r_.startswith("R"):
+                print("  series %s %s (%s): %.2f mm from pin %d" % (r_, b.value(r_), b.side(r_), b.dist(p, b.pad(U, pin)), pin))
+    for n in ("P4_USB_DP_T", "P4_USB_DM_T"):
+        print("  %-11s %s" % (n, b.net(n)))
+    print("  the pair:", b.pair("P4_USB_DP_T", "P4_USB_DM_T"))
+    print("  ", b.beneath(("P4_USB_DP_T", "P4_USB_DM_T")))
+    print("card lines (chip to edge contact; the face board's part comes on top):")
+    clk = b.length("P4_SD_CLK") + b.length("SD_CLK")
+    print("  clock, both sides of its resistor: %.2f mm; P4_SD_CLK %s; SD_CLK %s" % (clk, b.net("P4_SD_CLK"), b.net("SD_CLK")))
+    for n in ("SD_D0", "SD_D1", "SD_D2", "SD_D3", "SD_CMD"):
+        print("  %-6s %s; against the clock %+.2f mm (%+.0f mil)" % (n, b.net(n), b.length(n) - clk, (b.length(n) - clk) / 0.0254))
+        print("         ", b.beneath((n,)))
+    print("   clock:", b.beneath(("P4_SD_CLK", "SD_CLK")))
+    for r_, p in b.pads_on("P4_SD_CLK"):
+        if r_.startswith("R"):
+            print("  series %s %s (%s): %.2f mm from pin 84" % (r_, b.value(r_), b.side(r_), b.dist(p, b.pad(U, 84))))
+    print("  clock beside command:", b.pair("SD_CLK", "SD_CMD"))
+
+
+def whole(b):
+    print("=" * 30, "the whole card")
+    per = collections.Counter(t.GetLayerName() for t in b.tracks)
+    print("track pieces per layer:", dict(per), "(layers 2 and 3 carry none)" if set(per) <= {"F.Cu", "B.Cu"} else "TRACKS ON AN INNER LAYER")
+    for z in b.b.Zones():
+        if not z.GetIsRuleArea():
+            bb = z.GetBoundingBox()
+            print("  copper area %-12s on %-6s %.1f mm2, x %.1f to %.1f, y %.1f to %.1f" % (
+                z.GetNetname(), "/".join(b.b.GetLayerName(l) for l in z.GetLayerSet().Seq()), z.GetFilledArea() / MM / MM,
+                bb.GetLeft() / MM - 100, bb.GetRight() / MM - 100, bb.GetTop() / MM - 100, bb.GetBottom() / MM - 100))
+
+
+if __name__ == "__main__":
+    card = Board(CARD)
+    print("Measured on hardware/core/core.kicad_pcb by hardware/tools/core/checklists.py. Read with CHECKLISTS.md.")
+    print("Raspberry Pi's reference board measured beside it:", "yes" if len(sys.argv) > 1 else "no (not given)")
+    rp(card, sys.argv[1] if len(sys.argv) > 1 else None)
+    p4(card)
+    whole(card)
+    sys.stdout.flush()
+    os._exit(0)
