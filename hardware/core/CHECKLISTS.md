@@ -11,9 +11,9 @@ the card **after** that change.
 | | Rules looked at | Met | Differs | Not checked | Not used here |
 |---|---|---|---|---|---|
 | RP2350 (Raspberry Pi) | 22 | 18 | 3 | 1 | 0 |
-| ESP32-P4, the circuit (Espressif) | 33 | 24 | 6 | 0 | 3 |
+| ESP32-P4, the circuit (Espressif) | 33 | 25 | 5 | 0 | 3 |
 | ESP32-P4, the layout (Espressif) | 22 | 10 | 10 | 1 | 1 |
-| **Together** | **77** | **52** | **19** | **2** | **4** |
+| **Together** | **77** | **53** | **18** | **2** | **4** |
 
 - I found nothing that should stop the card from starting up. That is my reading, from drawings only. Nothing
   has been built or measured.
@@ -21,8 +21,10 @@ the card **after** that change.
 - The first pass found 19 differences, from **8 causes**. They are listed next, the ones I would act on first.
 - Cause 1 cost nothing to fix (a capacitor's value) and **is fixed** (2026-11-30, decided by David).
 - Reading the parts' own datasheets the same day (see "The parts' fine print") settled four "not checked"
-  points and found **one more difference**: cause 9, a capacitor at the 1.1 V converter. That leaves 19
-  differences from 8 causes.
+  points and raised one more: cause 9, a capacitor at the 1.1 V converter.
+- **Espressif's own drawings were then fetched and looked at** (see "Espressif's drawings, compared"). They
+  show cause 9 is no difference after all: the card has exactly Espressif's capacitors there. That leaves
+  **18 differences from 7 causes.**
 
 ## What differs, by cause
 
@@ -40,7 +42,7 @@ right next to it that carries its current back: for the top face that is layer 2
 | 7 | **Two parts stand by the wrong chip** (RP2350's flash) | The flash's 100 nF at the flash. The select line's two resistors "close to the flash" | The 100 nF (C15) is 5.57 mm from the flash and 0.4 mm from the RP2350's pins (theirs: 2.54 mm). The resistors are 0.6 and 1.7 mm from the RP2350, 6 to 7 mm from the flash. The branch they hang on is 1.3 mm long, which is what the rule is for | The capacitor is already in the README's open points. The resistors are fine as they are |
 | 8 | **Small ones** on the P4 | (a) Reset line as short as possible. (b) Places for 0 ohm resistors in the flash lines. (c) Supply tracks 0.25 to 0.64 mm wide | (a) 60 mm of track: it runs to its test pad at the far end. The 1 uF that guards it is 2.0 mm from the pin. (b) None; the lines are 5.9 to 11.1 mm. (c) Each supply pin has 0.6 to 1.2 mm of 0.2 mm track to its via (the pin itself is 0.2 mm wide), then a whole copper area. The 1.1 V area has a 0.45 mm neck at pin 91 (in the README) | Nothing |
 
-| 9 | **The 1.1 V converter's output capacitors** (found in the converter's own datasheet) | Espressif: follow the converter maker's datasheet for coil and capacitors. Texas Instruments' table: for outputs under 1.2 V, a 2.2 uH coil with 2 x 22 uF is the proven combination | 2.2 uH with 22 uF + 10 uF (32 uF), as megacondenser v5 has | For the reviewer. Changing C49 from 10 uF to 22 uF in the same 0603 size would match the table and move no copper. Not done |
+| 9 | ~~**The 1.1 V converter's output capacitors**~~ **No difference after all** | Espressif: follow the converter maker's datasheet for coil and capacitors. Texas Instruments' table: for outputs under 1.2 V, a 2.2 uH coil with 2 x 22 uF is the proven combination | 2.2 uH with 22 uF + 10 uF. **Espressif's own drawing of this converter, seen 2026-11-30, has 22 uF, and their main drawing adds 10 uF on the same supply: exactly the card's parts.** TI's table is more cautious than Espressif's own proven circuit | Leave it. Nothing changed |
 
 ## The memory card's speed
 
@@ -129,6 +131,7 @@ or via moved.
 | Samsung, characteristic sheet for CL05A475MP5NRNC | One page of graphs, "typical data" | Fetched 2026-11-30 (a distributor's copy); values read off the graphs by eye |
 | LCSC's and JLCPCB's pages for six part numbers | As on 2026-11-30 | Through a web search and a page reader, not seen directly |
 | Espressif, ESP-IDF "SDMMC Host Driver" page for the ESP32-P4 | "latest" on 2026-11-30 | Through a page reader, not seen directly |
+| Espressif, six drawings from the two "ESP Hardware Design Guidelines" pages above | "latest" on 2026-11-30 | Fetched and **looked at as pictures** |
 
 ## How it was checked
 
@@ -184,10 +187,10 @@ A **strapping pin** is one the chip reads once, as it starts, to decide how to s
 | P4 | 100 nF at pins 9, 21, 62, 85, 96 | 1.25 to 1.42 mm | Met |
 | P5 | USB supply pin 51: 10 nF, 100 nF and 4.7 uF | All three, within 1.7 mm | Met |
 | P6 | Flash-pin supply (pin 30) fed from the chip's own output (pin 71), with 100 nF and 1 uF | Yes: 1.25 and 1.61 mm | Met |
-| P7 | Memory supply pins 59 and 67 fed from pin 72, with 100 nF and 1 uF | Pin 59 has both. Pin 67 has 100 nF; the nearest 1 uF is 2.2 mm away | Met, on one reading of their sentence |
+| P7 | Memory supply pins 59 and 67 fed from pin 72, with 100 nF and 1 uF | Pin 59 has both. Pin 67 has 100 nF more. Espressif's drawing joins the two pins and gives them one 100 nF and one 1 uF between them | Met |
 | P8 | Pin 101: 100 nF. Pin 102: 100 nF and 10 uF, never left open | 1.33 mm; 1.26 and 2.76 mm; on 3.3 V | Met |
 | P9 | 1.1 V: 10 uF at the source, 100 nF at each of the four pins | 22 uF and 10 uF at the converter; 100 nF at 1.25 to 1.32 mm | Met |
-| P10 | Pins 75 and 77: 10 uF and 100 nF each | 100 nF at 1.7 and 1.4 mm. The 10 uF are 3.6 and 3.5 mm away | Met. "Close" is 3.5 mm here |
+| P10 | Pins 75 and 77: 10 uF and 100 nF each | 100 nF at 1.7 and 1.4 mm. The 10 uF are 3.6 and 3.5 mm away. Espressif's drawing has 100 nF each and one 10 uF for the two | Met. "Close" is 3.5 mm here |
 | P11 | 1 uF on each of the chip's four regulator outputs (pins 71 to 74) | 1.25 to 1.30 mm; pin 74's is 3.25 mm away. Pins 73 and 74 feed nothing here | Met |
 | P12 | With a 3.3 V flash the chip's supply must stay above the flash's lowest voltage plus the drop in the chip's switch | 3.3 V against 2.7 V + 25 mA x 3 ohm = 2.78 V | Met. Checked in Winbond's sheet: at most 25 mA; 2.7 V up to 104 MHz. At 133 MHz the flash wants 3.0 V, which makes 3.08 V: still met |
 | P13 | The 1.1 V converter is one of six named parts; its enable and feedback go to the chip; its input is the chip's own 3.3 V | TLV62569DBVR, on the list. Both wired. Same 3.3 V | Met. The shop's part is exactly TLV62569DBVR, and TI's datasheet has no output-drain function |
@@ -196,7 +199,7 @@ A **strapping pin** is one the chip reads once, as it starts, to decide how to s
 | P16 | Reset line as short as possible | 60 mm | **Differs** (cause 8) |
 | P17 | Flash wired pin for pin as their table | All six lines agree | Met |
 | P18 | Pull-up on the flash's select line; 100 nF at the flash | 0.51 mm and 0.48 mm from the flash | Met |
-| P19 | Places for 0 ohm resistors in the flash lines | None | **Differs** (cause 8) |
+| P19 | Places for 0 ohm resistors in the flash lines | None. Espressif's own drawing has none either | **Differs** from their text (cause 8) |
 | P20 | 40 MHz crystal, within 10 ppm, load capacitors to suit | 40 MHz, 10 ppm, 15 pF asked; 2 x 22 pF gives 11 pF plus the board's few pF. Espressif say to trim after testing | Met, on the shop's page (below) |
 | P21 | Serial port 0 on GPIO37 and 38 | Yes: the link to the RP2350, and two test pads | Met |
 | P22 | GPIO35 (boot): a pull-up, and no big capacitor | 10k, 0.50 mm from the pin. No capacitor | Met |
@@ -206,11 +209,11 @@ A **strapping pin** is one the chip reads once, as it starts, to decide how to s
 | P26 | A pull-up on every card line | Not on the card: on the face board, by the socket | **Differs** in place. The README already tells the face board |
 | P27 | A series resistor place on every card line; a capacitor place on the clock | 33 ohm on the clock only | **Differs** (cause 3) |
 | P28 | Card pins' supply switchable to 1.8 V for fast cards | Fixed at 3.3 V: four audio and control lines share that supply pin. Chosen when the circuit was written; **confirmed by David on 2026-11-30**, when he said about 20 MB/s is enough | Not used |
-| P29 | USB on GPIO24 and 25, with 22 or 33 ohm close to the chip | 33 ohm, 1.6 and 2.6 mm away | Met |
+| P29 | USB on GPIO24 and 25, with 22 or 33 ohm close to the chip | 33 ohm, 1.6 and 2.6 mm away. Their drawing also has two capacitor places to ground, left empty; the card has no such places | Met |
 | P30 | Protection diodes at the USB socket | The P4's USB ends on two test pads: no socket | Not used |
 | P31 | Camera, display and fast-USB pins may stay open if unused | All open | Met |
 | P32 | Rules for ADC, touch, Ethernet, extra SPI, the 32 kHz crystal | None of these is on the card | Not used |
-| P33 | Coil and capacitors of the 1.1 V converter as its maker's datasheet says | Coil 2.2 uH and input 4.7 uF as TI's. Output 22 uF + 10 uF, where TI's table has 2 x 22 uF for outputs under 1.2 V | **Differs** (cause 9) |
+| P33 | Coil and capacitors of the 1.1 V converter as its maker's datasheet says | Coil 2.2 uH, input 4.7 uF, output 22 uF + 10 uF: exactly Espressif's own drawing for this converter. TI's general table would have 2 x 22 uF under 1.2 V | Met (was cause 9) |
 
 The P4's pin numbers themselves were compared too: every supply pin, the flash pins, the crystal pins and all 24
 GPIOs the card uses agree with Espressif's tables.
@@ -227,7 +230,7 @@ GPIOs the card uses agree with Espressif's tables.
 | L6 | The 1.1 V converter close to the chip, its loops short | 4.6 mm from the nearest pin, coil 3.8 mm. Feedback line 10.1 mm with two vias; its three parts within 2.8 mm of the converter | Met |
 | L7 | Crystal at least 4.5 mm from the clock pins | 4.56 mm, copper edge to copper edge. The script refuses to build with less | Met |
 | L8 | No vias in the clock lines | None | Met |
-| L9 | Series parts at the chip's end | 2.0 and 3.0 mm from the pins | Met |
+| L9 | Series parts at the chip's end | 2.0 and 3.0 mm from the pins. In Espressif's layout picture they are about 2 mm away (my estimate, scaled from the pin spacing) | Met |
 | L10 | Load capacitors one each side of the crystal | Yes, 1.64 mm from its pads | Met |
 | L11 | Whole ground under crystal and chip; nothing routed under the crystal | Ground on layer 2 under all of the crystal's outline. No track, via or part under it on the underside | Met |
 | L12 | Ground copper both sides of the clock lines, ground vias along them | No ground copper. Two ground vias within 1 mm | **Differs** (causes 4, 6) |
@@ -241,6 +244,35 @@ GPIOs the card uses agree with Espressif's tables.
 | L20 | Card lines: no change of face; unbroken copper beneath | One via each, at the chip. One piece of 5 V copper beneath for 28 to 34 mm (since 2026-11-30); it changes at each end | **Differs** (cause 3) |
 | L21 | Ground beside the card clock | None. Command and data line 3 run 0.25 mm either side of it for 35 mm | **Differs** (causes 3, 4) |
 | L22 | Rules for touch pads and the camera and display lines | Not on the card | Not used |
+
+## Espressif's drawings, compared (2026-11-30)
+
+The first pass had Espressif's pages as text only. Their drawings were fetched on 2026-11-30 (decided by
+David) from `docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32p4/_images/` and looked
+at as pictures: the reference circuit for chip revision 3, the converter's circuit, the supply diagram, the
+crystal's circuit, the crystal's layout, and the USB lines' circuit. They are Espressif's; they are not copied
+into this repo.
+
+**Result: the card's P4 circuit is Espressif's reference circuit, part for part.** Where it differs, the card
+has a part more, or leaves out an option it does not use.
+
+| In Espressif's drawing | On the card | |
+|---|---|---|
+| Converter: 4.7 uF in, 2.2 uH, 22 uF out, two 499k, 22 pF. Enable and feedback from the chip | The same | Same |
+| 1.1 V supply: 100 nF at each of its four pins, 10 uF drawn at pin 26, pin 54 through 0 ohm | The same parts. The 10 uF stands at the converter, 14.5 mm from pin 26. Their text asks for it "at the main power source", which is where it is | Same parts; one in another place |
+| 3.3 V pins 9, 21, 62, 85, 96 and 101: 100 nF each, and 10 uF more at pin 9 | The same | Same |
+| Pin 102 (the battery supply): 10 uF and 100 nF, fed from 3.3 V through a 0 ohm link, with an empty place for a second link to a battery | 10 uF and 100 nF, joined straight to 3.3 V | Same; the card has no battery option |
+| Pins 75 and 77: 100 nF each, one 10 uF for the two | 100 nF and 10 uF at each | The card has one 10 uF more |
+| Pins 71 to 74 (the chip's four regulator outputs): 1 uF each | The same | Same |
+| Pin 30 (flash-pin supply): 1 uF and 100 nF, from pin 71 | The same | Same |
+| Pins 59 and 67 (memory supply): joined, one 100 nF and one 1 uF for the two | That pair at pin 59, and 100 nF more at pin 67 | The card has one 100 nF more |
+| Pin 51 (USB supply): 10 nF, 100 nF and 4.7 uF, through a 0 ohm link | The same three, joined straight to 3.3 V | Same; no link |
+| Flash: 10k pull-up on its select line, 100 nF, nothing in series with its lines | The same | Same |
+| Crystal: pin 100 through 0 ohm to crystal pin 1, pin 99 through 0 ohm to crystal pin 3, a capacitor from each to ground (value left open), "40 MHz, 10 ppm" | The same, with 22 pF each | Same |
+| USB lines: 22 or 33 ohm each at the chip, and two capacitor places to ground left empty | 33 ohm each. No capacitor places | No capacitor places |
+| Camera and display supply (pin 41) with three capacitors; two 4.02k resistors; resistors in those lines | None of it: the card uses neither | Left out on purpose |
+| The supply diagram: the chip's own regulators feed the flash; the outside converter feeds the 1.1 V pins, switched on and trimmed by the chip | Wired that way | Same |
+| Crystal layout: series parts about 2 mm from the pins and the crystal about 4.7 mm away (my estimates, scaled from the pin spacing); about twenty ground vias round the crystal and the clock tracks; ground copper around them on the top layer | 2.0 and 3.0 mm; 4.56 mm; two ground vias within 1 mm; no ground copper on the top layer | Places alike. Ground vias and ground copper differ (causes 4 and 6) |
 
 ## The parts' fine print (looked up 2026-11-30)
 
@@ -260,10 +292,10 @@ more were looked at on the way.
 
 ## Not checked
 
-- **The pictures in Espressif's pages.** My copies are text only. The reference circuit, the crystal's layout
-  picture and the converter's circuit were not seen. Part values were compared with their text and with
-  megacondenser v5, which was drawn from that reference.
-- **Whether Espressif's pages changed after 2026-11-28.**
+- **Espressif's other pictures.** Six were fetched and looked at (see "Espressif's drawings, compared"). Not
+  fetched: the two timing diagrams, the 1.8 V card supply circuit, and the pictures for parts the card does not
+  use (camera and display lines, touch pads, the older chip revisions, the 32 kHz crystal).
+- **Whether the text of Espressif's two pages changed after 2026-11-28.** The drawings are as of 2026-11-30.
 - **The 40 MHz crystal's own datasheet.** The shop's file would not open. Its figures are the shop's page only.
 - **Raspberry Pi's own 4.7 uF part** (Murata GRM155R60J475ME47D): its curves were not read, only the card's part's.
 - **Track impedance.** Only by a textbook formula, for 0.1 mm between the outer layer and the next: about 93 ohm
