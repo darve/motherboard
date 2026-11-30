@@ -292,6 +292,10 @@ CONTACT_ROWS = [
 # a via. On top, the screen bus runs past at half-millimetre steps and a via does not fit between two of its
 # lines, so the two lines either side of each via step 0.17 mm away from it: contact -> (via x, step).
 CONTACT_GND = {58: (3.0, 6.0), 54: (4.2, 7.0)}              # contact -> its via
+# A ground contact joined to the ground contact next to it on the same face: one short track across the 0.15 mm
+# between the two pads, at their inner ends, where the socket's springs do not reach. Contact 4 has no room for
+# a via of its own (the spare line's track passes its end); contact 2 beside it already has one.
+CONTACT_BRIDGE = {4: 2}
 BUS_STEPS = {59: (3.0, -0.17), 57: (3.0, 0.17), 55: (4.2, -0.17), 53: (4.2, 0.17)}
 
 # ---- supply and ground joins (joins.py): a stub and a via to the plane for every pad on these nets
@@ -1857,6 +1861,12 @@ class Card:
             self.track(B, [(px, py), (vx, vy)], "GND", 0.25)
             self.via(vx, vy, "GND")
             n += 1
+        for c, d in CONTACT_BRIDGE.items():
+            assert circuit.EDGE[c] == "GND" and circuit.EDGE[d] == "GND" and c % 2 == d % 2 and abs(c - d) == 2, (c, d)
+            (px, py), (qx, qy) = self.pad("J1", c), self.pad("J1", d)
+            x = 2.35 if c % 2 == 0 else 1.85                      # 0.15 mm inside the pads' inner ends
+            self.track(B if c % 2 == 0 else F, [(x, py), (x, qy)], "GND", 0.25)
+            n += 1
         return n
 
     def plane_joins(self):
@@ -2122,7 +2132,7 @@ if __name__ == "__main__":
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
-                                                [c for r in CONTACT_ROWS for c in r[1]] + list(CONTACT_GND) + [1, 2, 3, 23])]
+                                                [c for r in CONTACT_ROWS for c in r[1]] + list(CONTACT_GND) + list(CONTACT_BRIDGE) + [1, 2, 3, 23])]
     k.planes()
     k.save(os.path.join(out, name + ".kicad_pcb"))
     if locked:
