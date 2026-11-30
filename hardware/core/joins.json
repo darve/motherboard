@@ -502,29 +502,6 @@
 [
 "GND",
 [
-"Y1.2",
-"C17.2"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"GND",
-[
-"Y1.4",
-"C16.2"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"GND",
-[
-"C83.2"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"GND",
-[
 "J1.4"
 ],
 "left on purpose"

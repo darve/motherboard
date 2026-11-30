@@ -1782,6 +1782,32 @@ class Card:
         V(65.9, 17.4, "P4_VDD_HP")
         T(F, [(65.9, 17.4), (66.94, 17.4)], "P4_VDD_HP", 0.25)
 
+    def loose_grounds(self):
+        """Three ground joins the via finder could not make, because lines run underneath every place it may use.
+
+        The RP2350's crystal: its two ground pads (top left, bottom right) are joined by one track straight
+        through the middle of the crystal, with one ground via at the centre. Each load capacitor's ground end
+        already runs into its ground pad. Raspberry Pi's reference board has a via beside each ground pad
+        instead; here BOOT and amp-enable run underneath beside one pad and the debug lines beside the other.
+        Under the centre nothing runs, on either face. (JOIN_NOT_UNDER keeps the via finder's vias out from
+        under crystals; this one is put there on purpose.)
+        The 5 V capacitor at the connector: the card lines' lanes run under its ground pad. Two vias in the
+        0.8 mm between the card's top edge and the first lane, 0.25 mm from the edge."""
+        F = pcbnew.F_Cu
+        T, V = self.track, self.via
+        c83 = self.find("C", "+5V", "GND", "J1")
+        for ref, pad, x, y in (("Y1", "1", 24.1, 16.05), ("Y1", "2", 21.9, 16.05), ("Y1", "3", 21.9, 17.75), ("Y1", "4", 24.1, 17.75),
+                               (c83, "2", 7.55, 1.55)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        # the crystal: pad to pad through the centre, one via there
+        T(F, [(22.35, 16.25), (23.0, 16.9), (23.65, 17.55)], "GND", 0.25)
+        V(23.0, 16.9, "GND")
+        # the 5 V capacitor: two vias between the top edge and the first lane
+        for x in (7.25, 7.85):
+            T(F, [(x, 1.2), (x, 0.47)], "GND", 0.3)
+            V(x, 0.47, "GND")
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -2069,6 +2095,7 @@ if __name__ == "__main__":
     k.p4_usb()
     k.p4_test_pads()
     k.supply_test_pads()
+    k.loose_grounds()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
