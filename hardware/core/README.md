@@ -26,8 +26,8 @@ advice, for the reviewer. Put right the same day: the capacitor at the RP2350's 
 under the memory-card lines and under the USB pair, ground round the P4's crystal, a capacitor at the RP2350's
 flash, and a pull-up on the P4's open start-up pin. Every part's height is checked against the room under and
 over the card. A ground fill on the outer faces was tried in a copy and left out. **The script's work on the
-board is finished. Still to do: a person's review, and a new shop number for the 2.2 uH coil before any
-order (see "Known open points").**
+board is finished. Still to do: a person's review. Before any order, look at the parts' stock again
+(`check_stock.py`): the P4 chip had none at JLCPCB on 2026-11-30.**
 
 **Supply and ground, 2026-11-29.** The board had 180 supply and ground joins to make. Two went with the two
 supply test pads taken out on 2026-11-30, which leaves 178. David handed them back to
@@ -65,6 +65,7 @@ the board. It is not updated by hand routing.
 | `../tools/core/mksch.py` | **Draws the circuit** as KiCad sheets, straight from `circuit.py`: it adds no connection of its own. With `--check FILE` it compares a netlist KiCad exported from the drawing with `circuit.py`, pin by pin. The writer is adapted from megacondenser's (`hardware/tools/v4/schgen.py`). `pin_names.json` and `sch_symbols.txt` beside it hold the chips' pin names and the few stock symbols the sheets use |
 | `core.kicad_sch`, `core_rp.kicad_sch`, `core_p4.kicad_sch`, `core_audio.kicad_sch`, `core_power.kicad_sch` | **The circuit drawing**: a cover sheet and four sheets. Made by `mksch.py`. Do not edit by hand: change `circuit.py` and run the script |
 | `core_circuit.pdf` | The same drawing as a PDF, five A3 pages, for reading without KiCad |
+| `../tools/core/check_stock.py` | Asks JLCPCB's parts store about every bought part: listed or not, and today's stock. Reads only |
 | `../tools/core/trial_fill.py` | A trial, not part of the build: fills both outer faces of a COPY with ground and measures what the fill reaches. Its result is why the card has no such fill (`CHECKLISTS.md`, cause 4) |
 | `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): every rule from Raspberry Pi and Espressif, each with what the card does and a measured number. 77 rules now: 56 met, 15 differ (6 causes), 2 not checked, 4 not used. The parts' own datasheets were read for it, and Espressif's drawings looked at: the card's P4 circuit is their reference circuit part for part. Homework for the person's review, not the review |
 | `../tools/core/checklists.py`, `checklists_measured.txt` | The script that measures the board for `CHECKLISTS.md` (it only reads), and its print-out. Given Raspberry Pi's own minimal board as well, it measures the RP2350's regulator on both |
@@ -378,8 +379,8 @@ The card leaves these to the board it plugs into:
 5. A person's review, against Raspberry Pi's and Espressif's checklists. The homework is done: `CHECKLISTS.md`
    has every rule, what the card does, and the 15 places where it differs. Six of the first pass's findings were
    put right on 2026-11-30; the rest are left on purpose, each with its reason.
-6. Before any order: a new shop number for the 2.2 uH coil (L2, L3), and a look at the stock of three more
-   parts (`CHECKLISTS.md`, "At the shop"). Then the factory files. Nothing is ordered.
+6. Before any order: the parts' stock again (`check_stock.py`; the P4 chip had none at JLCPCB on 2026-11-30),
+   then the factory files. Nothing is ordered.
 
 ## Known open points
 
@@ -522,8 +523,7 @@ The card leaves these to the board it plugs into:
 - **Part heights: checked 2026-11-30.** Nothing under the card is over 1.45 mm (two 10 uF capacitors and the
   codec's regulator), against the 1.5 mm limit; on top the tallest is 1.8 mm, against 4.2 mm. The tall parts'
   figures are from their makers' sheets. The table is in `CHECKLISTS.md`, "Part heights".
-- **The shop no longer lists the 2.2 uH coil's number (C279858, L2 and L3).** Found 2026-11-30. megacondenser's
-  boards use the same number. A new one is needed before any order: same size, 2.2 uH, 2 A or more. Three
-  other parts were at 0 stock that day: the P4, the RP2350's coil and the codec's regulator. See
-  `CHECKLISTS.md`, "At the shop". **For David.**
+- **Parts at JLCPCB, looked up 2026-11-30** (`check_stock.py`; nothing ordered). All 36 kinds of bought part are
+  listed. One had no stock that day: the P4 itself (ESP32-P4NRW32X). The reset supervisor had 620. See
+  `CHECKLISTS.md`, "At the shop". **For David, before an order.**
 - JLCPCB can only bevel the edge on a panel of 50 x 50 mm or more, at 30 or 45 degrees (the standard says 20).

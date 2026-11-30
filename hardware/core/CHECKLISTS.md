@@ -34,7 +34,7 @@ the card **after** that change.
   **15 differences from 6 causes are left.**
 - **Three more points were closed the same day** (David: "please continue until the board is finished").
   (1) Every part's height was looked up: nothing under the card is over 1.45 mm, against the 1.5 mm the
-  study allows (see "Part heights"). (2) The amp's 5 V copper on layer 3 was cut back at one corner, so the
+  study allows (see "Part heights"). Every part was also looked up in JLCPCB's parts store (see "At the shop"). (2) The amp's 5 V copper on layer 3 was cut back at one corner, so the
   RP2350's USB pair now runs over one piece of 3.3 V copper all the way, and no USB line lies over the audio
   supply (cause 5). The rule itself asks for ground there, so it still counts as a difference. (3) The
   40 MHz crystal's own datasheet was read.
@@ -326,18 +326,24 @@ memory. Now each kind of part has a figure, and `checklists_measured.txt` lists 
 
 ## At the shop (looked 2026-11-30, nothing ordered)
 
-Asking the shop (LCSC) for each part's page turned up four things. They change nothing on the board. They
-matter before an order.
+Every bought part was looked up in **JLCPCB's parts store**, the one the assembly draws from
+(`check_stock.py` asks again whenever it is run). It changes nothing on the board. It matters before an order.
 
-| Part | What the shop says | What it means |
-|---|---|---|
-| **The 2.2 uH coil, L2 and L3** (number C279858, Sunlord WPN252012H2R2MT) | "Part not found". megacondenser v5 and v6 use the same number | **A new number is needed before any order.** Same size (2.5 x 2.0 mm), 2.2 uH, 2 A or more. Not chosen: that is a part choice for David or the reviewer |
-| The P4 itself (C54540373) | Listed, 0 in stock | Wait or buy elsewhere |
-| The RP2350's coil L1 (C42411119) | Listed, 0 in stock | Wait or buy elsewhere. Raspberry Pi name this exact part |
-| The codec's regulator U10 (C80670, LP5907MFX-3.3) | Listed, 0 in stock | Wait or buy elsewhere |
+| | |
+|---|---|
+| Kinds of bought part on the card | 36 |
+| Listed at JLCPCB | All 36 |
+| In stock that day | 35 |
+| **Not in stock** | **The P4 itself** (ESP32-P4NRW32X, number C54540373): 0 |
+| Lowest stock otherwise | The reset supervisor (APX803): 620. Its maker marks it "not for new designs" |
 
-Every other part was listed with stock. Stock is the shop's figure on that day and moves. JLCPCB's own parts
-store was not asked.
+- **The 2.2 uH coil (L2, L3; number C279858) is fine.** The other shop, LCSC, answers "part not found" for that
+  number, which looked like a problem. JLCPCB lists it with 48,154 in stock: Sunlord WPN252012H2R2MTY01, 2.1 A,
+  2.7 A before it saturates, 85 milliohm. An earlier version of this file said a new number was needed. That
+  was wrong.
+- At LCSC three parts showed 0 that day (the P4, the RP2350's coil, the codec's regulator). At JLCPCB only the
+  P4 does.
+- Stock is that day's figure and moves.
 
 ## Not checked
 
