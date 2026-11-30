@@ -18,8 +18,8 @@ stand between the two chips, joined (decided by David, 2026-11-30).**
 **Where it stands, 2026-11-30: every line on the card is drawn, and KiCad's check lists nothing unconnected
 and no errors. Four ground contacts (7, 11, 15, 19) are ground on the face board only and join nothing on
 the card, by decision. Three test pads were taken out along the way and two were moved,
-all decided by David: see "Known open points". Still to do: the printed labels, a circuit drawing, and a
-person's review.**
+all decided by David: see "Known open points". The labels are printed and KiCad's check has no warnings left.
+Still to do: a circuit drawing, and a person's review.**
 
 **Supply and ground, 2026-11-29.** The board had 180 supply and ground joins to make. Two went with the two
 supply test pads taken out on 2026-11-30, which leaves 178. David handed them back to
@@ -67,8 +67,8 @@ the board. It is not updated by hand routing.
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
 KiCad's check on the board (2026-11-30, with the supply and ground joins, the audio corner, the three converters, both flash chips, the P4's supply pins, its crystal, its USB pair, all of its test pads, two supply test pads, the last loose grounds and one of the RP2350's two spare pins): no part
-overlaps another, no clearance errors, no shorts. It lists no unconnected items (260 before the joins). It also lists silkscreen warnings (part
-names overlap; they are not laid out yet). No track is on either inner layer.
+overlaps another, no clearance errors, no shorts. It lists no unconnected items (260 before the joins) and, since the labels were laid out on
+2026-11-30, no warnings of any kind (405 label warnings before). No track is on either inner layer.
 
 ## Audio first: what the placement does about noise
 
@@ -140,6 +140,7 @@ fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be draw
 | **The P4's crystal** (`p4_crystal()`) | Laid out by hand to Espressif's rules for this chip (hardware design guidelines, PCB layout, "Crystal"; read 2026-11-30 from the copy saved earlier): at least 4.5 mm between crystal and clock pins; no vias on the clock lines; the series parts by the chip; the two capacitors on the two sides of the crystal, their ground ends near the crystal's ground pads; nothing routed under the crystal. **The crystal was turned a quarter turn and moved** 0.45 mm left and 1.4 mm down. Turned, its output pad is top left and its input pad bottom right, which is the side each line arrives on, so nothing crosses and nothing runs under it. **Chip to the 0R links**: pin 100 (in) straight to its link, 2 mm; pin 99 (out) steps up over that link's pad to its own, 3.3 mm. **Out**: from its link down-left, along above the crystal to its 22 pF, down into the top left pad: 5 mm. **In**: from its link down the crystal's right-hand side to the bottom right pad, 6.4 mm; its 22 pF hangs below that pad. Each 22 pF's ground end runs straight into one of the crystal's ground pads. Two ground vias: beside the top right pad and beside the lower capacitor. Nothing is on the underside beneath the crystal |
 | **The P4's own USB pair, chip to test pads** (`p4_usb()`) | Full speed only (12 Mbit/s): the port the P4 takes firmware through before the link works. **At the chip**: each pin goes by a short track on top to a via just outside the chip's corner, and underneath into its 33 ohm resistor. D-'s resistor was moved beside D+'s: where the search had put it, no via from its pin could reach it. **The pair**, underneath, 0.15 mm wide and 0.2 mm apart: east past the flash, down the card between the flash and the 3.3 V converter, east again just above the test pads. Each line turns down under the supply test pad above its own and comes up through a via between the two rows of pads. D- is the inner line at both bends, so it reaches its pad first and nothing crosses. About 28 mm (D-) and 33 mm (D+). It runs 1 mm clear of the edge of the 5 V area on layer 3. **Also**: the 4.7 uF of the USB supply pin (51) is joined underneath to that pin's via, 2 mm away |
 | **Five of the P4's test pads: BOOT, READY, IO54, IO0, EN** (`p4_test_pads()`) | All slow lines, 26 to 43 mm each. **BOOT**: underneath, from its pull-up's via inside the chip's pad row: down between two capacitors, east under the chip in the 0.58 mm between its top row of ground vias and the flash's supply track, past the flash, down the card beside the USB pair, up through a via above its pad. **READY**: its lane is the top one of the link's four, so it alone can run on east on the top face: past the chip, down between the flash and the test pads, along the card's lower edge to its pad. No via. **IO54** (pin 98): signals shut it in on the left, so it goes inward to a via inside the pad row, then underneath, out past the chip's lower left corner and along the lower edge, up through a via above its pad. **IO0** (pin 104): straight down the top face, between the pads of the supervisor, along the lower edge to its pad. No via. **EN** (the P4's reset): from the supervisor's output pad along the lower edge, below IO0, round the end of the pad rows to its pad. No via. Three tracks now run side by side along the lower edge on top (READY, IO0, EN), 0.2 mm apart, and one underneath (IO54). **TX and RX** (the P4's serial pair): their pads stand apart from the rest, in the open space between the two chips, right under the link's lanes (see "Known open points" for why). TX: 2 mm straight down from the via where its line comes up to the top face. RX: 1.75 mm straight down from its lane, the lowest of the four. Their two places in the lower row at the far end are left empty |
+| **What is printed on the card** (`labels()`) | **Printed, 28 labels**: a name beside every test pad (5V, 3V3, 1V1, GND, EN; BOOT, D-, D+, RDY, IO54, IO0; TX, RX; GP25), "P4" beside the two groups of pads that are the P4's, the names of the chips and crystals (U1 to U8, U10, Y1, Y2), and the card's name, BOIB CORE R1. Letters are 1.0 mm high with 0.15 mm lines, which is JLCPCB's stated minimum (read on their capabilities page, 2026-11-30); the card's name is 1.2 mm. Each label is put by a search, only where it lies on no pad or pad ring, under no part, on no other label, and inside the card. **Not printed: the parts' own names** (R12, C40 and so on). At 1 mm high they do not fit: 175 parts stand on 17 square centimetres. Each name is on the fabrication layer instead, at its part's centre, and the pictures `img/placement_left.png` and `img/placement_right.png` show every part by name, both faces. JLCPCB places parts from a position file and does not need the names on the card |
 | **The RP2350's spare pin GPIO25, to its test pad (TP16)** (`rp_spare_pad()`) | Top face, no via, 12.5 mm. Out of pin 37 between the vias of the pins above and below it, up past the corner where amp-enable's track turns, east just above that track, then straight up the card between the RP2350's 10 uF and the P4's serial pads, into the pad from below. The other spare pin, GPIO22, has no pad and is left unused: see "Known open points" |
 | **Three loose grounds** (`loose_grounds()`) | Three ground joins the via finder could not make, because lines run underneath every place it is allowed to use. **The RP2350's crystal**: its two ground pads (top left, bottom right) are joined by one track straight through the middle of the crystal, with one ground via at the centre. Each load capacitor's ground end already ran into its ground pad, so both capacitors now reach ground, about 3 mm away. Nothing runs under the centre on either face. **The 5 V capacitor at the connector**: the card lines' lanes run under its ground pad, so it has two vias in the 0.8 mm between the card's top edge and the first lane |
 | **Two supply test pads: 5 V and the P4's 1.1 V** (`supply_test_pads()`) | Each is fed from its own area on layer 3, nearby. **5 V**: one via down to the 5 V area beside the 3.3 V converter, then 9 mm on the top face to the pad. **The P4's 1.1 V**: from the via of pin 26's capacitor, which stands on the 1.1 V area, underneath: below the flash's chip-select via and BOOT's via, along under the lower row of pads, up through a via beside its pad. 17 mm, no current: it is there to be measured. (That capacitor's via is now put by hand, at the place the via finder used to choose) |
@@ -327,16 +328,25 @@ The card leaves these to the board it plugs into:
 
 ## Still to do, in order
 
-1. **Routing**, stages 2 and 3 above.
+1. ~~Routing.~~ Finished 2026-11-30, by the script: see Stage 1.
 2. Small parts round the P4 and the RP2350 that a script placed (pull-ups, the link's resistors, the P4's
    crystal parts, the supervisor) deserve a second look once tracks start to go in.
 3. The schematic drawn from `circuit.py` with megacondenser's schematic writer, so that KiCad can compare board
    and schematic.
-4. Silkscreen: part names, contact numbers at the edge, labels on the test pads.
+4. ~~Silkscreen.~~ Laid out 2026-11-30: names on the test pads, the chips and the card. Part names and
+   contact numbers are not printed (see Stage 1 and "Known open points").
 5. A person's review, against Raspberry Pi's and Espressif's checklists.
 
 ## Known open points
 
+- **Labels**, for the reviewer. (1) The parts' own names are not printed on the card; find a part in the
+  placement pictures. (2) The amp (U9, underneath) has no name beside it: every place round it is on a pad.
+  (3) There are no contact numbers at the connector: no room beside the contacts. Contact n is 20.5 - n/4 mm
+  from the long edge by contact 75, odd numbers on top. (4) The ring printed round each test pad comes from
+  KiCad's own footprint: its line is 0.12 mm and it stands 0.14 mm from the pad, both just under JLCPCB's
+  stated 0.15 mm. (5) One capacitor's printed outline (C70) was removed where it touched the regulator's.
+  (6) The name on the card, BOIB CORE R1, is the script's wording (`CARD_NAME` in `mkboard.py`): one line to
+  change.
 - **Four ground contacts are ground on the face board only: 7, 11, 15 and 19. On the card they join nothing.**
   Decided by David, 2026-11-30; written into the circuit (`EDGE_FACE_GROUND` in `circuit.py`) and the pin list.
   They are on the top face, each between two audio contacts. The audio tracks either side shut each one in,

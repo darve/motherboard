@@ -296,6 +296,7 @@ CONTACT_GND = {58: (3.0, 6.0), 54: (4.2, 7.0)}              # contact -> its via
 # between the two pads, at their inner ends, where the socket's springs do not reach. Contact 4 has no room for
 # a via of its own (the spare line's track passes its end); contact 2 beside it already has one.
 CONTACT_BRIDGE = {4: 2}
+CARD_NAME = "BOIB CORE R1"                                  # printed on the top face
 BUS_STEPS = {59: (3.0, -0.17), 57: (3.0, 0.17), 55: (4.2, -0.17), 53: (4.2, 0.17)}
 
 # ---- supply and ground joins (joins.py): a stub and a via to the plane for every pad on these nets
@@ -1881,6 +1882,145 @@ class Card:
         return j.run()
 
     # ---- output
+    def labels(self):
+        """What is printed on the card (the silkscreen), and what is not.
+
+        Not printed: the parts' own names (R12, C40 ...). At a size that can be read they are a millimetre high,
+        and this card has 175 parts in 17 square centimetres: the names would lie on pads and on each other.
+        Each name goes to the fabrication layer instead, small, at its part's centre, where a drawing shows it
+        but the card does not. The pictures img/placement_left.png and _right.png show every part by name.
+        Printed: a name beside every test pad; the names of the chips and crystals, where a clear place is
+        found beside the part; and the card's own name.
+        Letters are 1.0 mm high with 0.15 mm lines (the card's name 1.2 mm and 0.18 mm).
+        A label is only put where it lies on no pad, under no part, on no other label, and inside the card.
+        Tracks and vias do not matter: they are under the solder mask, and the print goes on top of it."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        for ref, fp in self.fp.items():
+            r = fp.Reference()
+            r.SetLayer(pcbnew.B_Fab if fp.IsFlipped() else pcbnew.F_Fab)
+            r.SetTextSize(pcbnew.VECTOR2I(MM(0.4), MM(0.4)))
+            r.SetTextThickness(MM(0.06))
+            r.SetPosition(fp.GetPosition())
+        # what a label must keep off, per face: bare copper (pads), and the outlines of parts
+        pads, yards = {"F": [], "B": []}, {"F": [], "B": []}
+        for ref, fp in self.fp.items():
+            side = "B" if fp.IsFlipped() else "F"
+            for q in fp.Pads():
+                bb = q.GetBoundingBox()
+                box = (TOMM(bb.GetLeft()) - OX - 0.15, TOMM(bb.GetTop()) - OY - 0.15, TOMM(bb.GetRight()) - OX + 0.15, TOMM(bb.GetBottom()) - OY + 0.15)
+                for sd, layer in (("F", F), ("B", B)):
+                    if q.IsOnLayer(layer):
+                        pads[sd].append(box)
+            if self.c.parts[ref]["group"] == "TP":                    # a test pad: its pad and the ring printed round it
+                for g in fp.GraphicalItems():
+                    if g.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+                        bb = g.GetBoundingBox()
+                        pads[side].append((TOMM(bb.GetLeft()) - OX - 0.06, TOMM(bb.GetTop()) - OY - 0.06,
+                                           TOMM(bb.GetRight()) - OX + 0.06, TOMM(bb.GetBottom()) - OY + 0.06))
+            elif self.c.parts[ref]["group"] != "EDGE":                # the connector: its pads are enough
+                yards[side].append(self.box(ref))
+        placed = {"F": [], "B": []}
+
+        def inside(x0, y0, x1, y1):
+            if x0 < 0.6 or x1 > L - 0.6 or y0 < 0.6 or y1 > W - 0.6:
+                return False
+            if x0 < 4.4 and (y0 < 1.6 or y1 > 20.4 or (y1 > 12.5 and y0 < 14.75)):       # the tongue and its key slot
+                return False
+            return not (x1 > L - 4.0 and y1 > 7.0 and y0 < 15.0)                         # the screw
+
+        def hit(a, boxes, m=0.0):
+            return any(a[0] < q[2] + m and a[2] > q[0] - m and a[1] < q[3] + m and a[3] > q[1] - m for q in boxes)
+
+        def label(text, side, spots, h=1.0, w=0.55, thick=0.15):
+            """Print `text` at the first of `spots` (centres) that is clear. Returns the spot, or None."""
+            for x, y in spots:
+                t = pcbnew.PCB_TEXT(self.board)
+                t.SetText(text)
+                t.SetLayer(pcbnew.F_SilkS if side == "F" else pcbnew.B_SilkS)
+                t.SetTextSize(pcbnew.VECTOR2I(MM(w), MM(h)))
+                t.SetTextThickness(MM(thick))
+                t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER)
+                t.SetVertJustify(pcbnew.GR_TEXT_V_ALIGN_CENTER)
+                t.SetMirrored(side == "B")
+                t.SetPosition(pcbnew.VECTOR2I(MM(OX + x), MM(OY + y)))
+                gw = TOMM(t.GetBoundingBox().GetWidth()) - 0.3            # the letters themselves: KiCad's box has a margin
+                box = (x - gw / 2, y - h / 2, x + gw / 2, y + h / 2)
+                if inside(*box) and not hit(box, pads[side]) and not hit(box, yards[side]) and not hit(box, placed[side], 0.1):
+                    self.board.Add(t)
+                    placed[side].append(box)
+                    return x, y
+                why.append("%s at (%.2f, %.2f): %s" % (text, x, y, "outside the card" if not inside(*box) else "on a pad or its ring (x %.2f to %.2f, y %.2f to %.2f)" % [(q[0], q[2], q[1], q[3]) for q in pads[side] if hit(box, [q])][0] if hit(box, pads[side])
+                                                       else "under a part" if hit(box, yards[side]) else "on another label"))
+            return None
+
+        def width(text, h=1.0, w=0.55, thick=0.15):                       # as label() measures it: same size, same line
+            t = pcbnew.PCB_TEXT(self.board)
+            t.SetText(text)
+            t.SetTextSize(pcbnew.VECTOR2I(MM(w), MM(h)))
+            t.SetTextThickness(MM(thick))
+            t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER)
+            t.SetVertJustify(pcbnew.GR_TEXT_V_ALIGN_CENTER)
+            return TOMM(t.GetBoundingBox().GetWidth()) - 0.3
+
+        done, missed, why = [], [], []
+        # 1. test pads. Upper row at the far end: name above. Lower row: name below. Elsewhere: wherever is clear
+        tp = {}
+        for r, p in self.c.parts.items():
+            if p["group"] == "TP":
+                tp.setdefault(p["value"], []).append(r)
+        names = {"5V": "5V", "3V3": "3V3", "1V1 P4": "1V1", "P4 EN": "EN", "P4 BOOT": "BOOT", "P4 D-": "D-", "P4 D+": "D+",
+                 "READY": "RDY", "P4 IO54": "IO54", "P4 IO0": "IO0", "P4 TX": "TX", "P4 RX": "RX", "GP25": "GP25"}
+        RING = 0.76                                                       # the ring printed round a test pad: its outer radius
+        d = RING + 0.14 + 0.5                                             # pad centre to label centre, above or below
+        for value, text in names.items():
+            x, y = self.pad(tp[value][0], "1")
+            g = RING + 0.16 + width(text) / 2                             # the same, to the left or right
+            up, down, right, left = (x, y - d), (x, y + d), (x + g, y), (x - g, y)
+            order = {17.4: [up, right, left, down], 19.5: [down, left, right, up]}.get(round(y, 1), [down, up, right, left])
+            (done if label(text, "F", order) else missed).append(text)
+        gx = sorted(self.pad(r, "1")[0] for r in tp["GND"])               # the two ground pads stand side by side: one name between them
+        gy = self.pad(tp["GND"][0], "1")[1]
+        (done if label("GND", "F", [((gx[0] + gx[1]) / 2, gy - d), ((gx[0] + gx[1]) / 2, gy + d)]) else missed).append("GND")
+        # whose pads they are: "P4" beside the lower row at the far end, and beside the serial pair
+        x, y = self.pad(tp["P4 BOOT"][0], "1")
+        g = RING + 0.16 + width("P4") / 2
+        (done if label("P4", "F", [(x - g, y), (x - g, y - 1.05), (x - g, y + 0.6)]) else missed).append("P4 (far end)")
+        x, y = self.pad(tp["P4 TX"][0], "1")
+        x2 = self.pad(tp["P4 RX"][0], "1")[0]
+        (done if label("P4", "F", [(x2 + g, y), (x - g, y), ((x + x2) / 2, y - d)]) else missed).append("P4 (serial)")
+        # 2. chips and crystals: the part's own name, beside it
+        for ref in ("U1", "U3", "U2", "U4", "U8", "U5", "U6", "U7", "U9", "U10", "Y1", "Y2"):
+            side = "B" if self.fp[ref].IsFlipped() else "F"
+            x0, y0, x1, y1 = self.box(ref)
+            gw = width(ref, w=0.7)
+            a, bq = gw / 2 + 0.15, 0.5 + 0.15
+            spots = [(x0 + a, y0 - bq), (x1 - a, y0 - bq), (x0 + a, y1 + bq), (x1 - a, y1 + bq), (x0 - a, y0 + bq), (x0 - a, y1 - bq),
+                     (x1 + a, y0 + bq), (x1 + a, y1 - bq), ((x0 + x1) / 2, y0 - bq), ((x0 + x1) / 2, y1 + bq), (x0 - a, (y0 + y1) / 2), (x1 + a, (y0 + y1) / 2)]
+            if ref == "U3":                                           # the P4: not top left, where the converter's own name stands
+                spots = spots[1:] + spots[:1]
+            (done if label(ref, side, spots, w=0.7) else missed).append(ref)
+        # Where two parts stand so close that their printed outlines touch, the resistor's or capacitor's outline
+        # goes: two short lines beside its pads, which say nothing the pads do not
+        shapes = []
+        for ref, fp in self.fp.items():
+            for g in fp.GraphicalItems():
+                if g.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS) and g.GetClass() == "PCB_SHAPE":
+                    bb = g.GetBoundingBox()
+                    shapes.append((ref, fp, g, g.GetLayer(), (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())))
+        gone, removed = set(), []
+        for i, (ra, fa, ga, la, a) in enumerate(shapes):
+            for rb, fb, gb, lb, q in shapes[i + 1:]:
+                if ra != rb and la == lb and a[0] < q[2] and a[2] > q[0] and a[1] < q[3] and a[3] > q[1]:
+                    small = [(r, f, g) for r, f, g in ((ra, fa, ga), (rb, fb, gb)) if r[0] in "RC" and not r.startswith("RP")]
+                    if small and id(small[0][2]) not in gone:
+                        gone.add(id(small[0][2]))
+                        small[0][1].Remove(small[0][2])
+                        removed.append("%s (it touched %s's)" % (small[0][0], rb if small[0][0] == ra else ra))
+        # 3. the card's name
+        (done if label(CARD_NAME, "F", [(x, y) for y in (7.6, 8.2, 7.0, 8.8, 6.4) for x in (56.4, 57.2, 55.6, 58.0)], h=1.2, w=1.0, thick=0.18) else missed).append(CARD_NAME)
+        self.label_notes = why
+        return done, missed, removed
+
     def save(self, path):
         for ref in self.c.parts:
             if ref not in self.where:
@@ -2134,6 +2274,7 @@ if __name__ == "__main__":
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
                                                 [c for r in CONTACT_ROWS for c in r[1]] + list(CONTACT_GND) + list(CONTACT_BRIDGE) + [1, 2, 3, 23])]
     k.planes()
+    printed, not_printed, outlines_removed = k.labels()
     k.save(os.path.join(out, name + ".kicad_pcb"))
     if locked:
         shutil.copyfile(os.path.join(OUT, "core.kicad_pro"), os.path.join(out, name + ".kicad_pro"))   # the same design rules
@@ -2152,6 +2293,14 @@ if __name__ == "__main__":
           "%d ground pins straight to their chip's centre pad" % (len(joined), links, inward))
     for net in JOIN_NETS:
         print("   %-10s %3d" % (net, sum(1 for j in joined if j[0] == net)))
+    print("printed on the card: %d labels (%s)" % (len(printed), ", ".join(printed)))
+    if not_printed:
+        print("   no clear place found for: %s" % ", ".join(not_printed))
+        for n in not_printed:                                     # why: one line each, not one per place tried
+            tried = [w.split(": ", 1)[1].split(" (")[0] for w in k.label_notes if w.startswith(n.split(" (")[0] + " at")]
+            print("      %s: %d places tried; %s" % (n, len(tried), ", ".join("%d %s" % (tried.count(t), t) for t in sorted(set(tried)))))
+    if outlines_removed:
+        print("   printed outline removed: %s" % ", ".join(outlines_removed))
     print("not joined: %d groups of pads" % len(not_joined))
     for net, names, why in not_joined:
         if names[0].split(".")[0] != "J1":
