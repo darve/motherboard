@@ -1658,7 +1658,7 @@ class Card:
         for ref, pad, x, y in (("U3", "52", 51.375, 6.625), ("U3", "53", 50.875, 6.125), (r36, "1", 52.475, 5.84),
                                (r36, "2", 52.475, 4.82), (r37, "1", 53.87, 5.75), (r37, "2", 54.83, 5.75),
                                (r26, "2", 51.525, 5.235), (c33, "1", 52.625, 7.0), (tp["P4 D-"], "1", 66.94, 19.5),
-                               (tp["P4 D+"], "1", 69.02, 19.5), (tp["1V1 P4"], "1", 66.94, 17.4), (tp["1V1 RP"], "1", 69.02, 17.4)):
+                               (tp["P4 D+"], "1", 69.02, 19.5), (tp["1V1 P4"], "1", 66.94, 17.4)):
             px, py = self.pad(ref, pad)
             assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
         # chip to its resistors: a via each, just outside the chip's corner
@@ -1752,9 +1752,9 @@ class Card:
         T(F, [(40.69, 20.08), (40.69, 21.2), (40.89, 21.4), (76.1, 21.4), (76.3, 21.2), (76.3, 17.6), (76.1, 17.4), (75.26, 17.4)], "CHIP_PU", 0.15)
 
     def supply_test_pads(self):
-        """Two of the four supply test pads at the far end: 5 V and the P4's 1.1 V. Each is fed from its own
-        area on layer 3, nearby. (The other two, the codec's 3.3 V and the RP2350's 1.1 V, are not drawn: their
-        supplies live at the other end of the card. See the README.)
+        """Two supply test pads at the far end: 5 V and the P4's 1.1 V. Each is fed from its own area on
+        layer 3, nearby. (There were two more, the codec's 3.3 V and the RP2350's 1.1 V. Their supplies live at
+        the other end of the card, and the pads were taken out: see circuit.py.)
 
         5 V: one via down to the 5 V area by the 3.3 V converter, then 9 mm on the top face to the pad.
         The P4's 1.1 V: from the via of pin 26's capacitor, which stands on the 1.1 V area's foot, underneath:
@@ -2029,7 +2029,10 @@ def build():
     # places in the lower row stay empty, so that every other pad keeps its place.
     between = {"P4 TX": (33.7, 6.8), "P4 RX": (35.78, 6.8)}
     rest = [r for r in c.parts if c.parts[r]["group"] == "TP" and c.parts[r]["value"] not in near_rp]
-    for i, ref in enumerate(rest):
+    for ref in rest:
+        n = int(ref[2:])
+        i = n - 1 if n < 15 else n - 3      # a pad's place in the rows goes by its number (TP15 and TP16 are the
+                                            # RP2350's, above): a pad that is taken out leaves a gap, and no other moves
         if c.parts[ref]["value"] in between:
             k.put(ref, between[c.parts[ref]["value"]][0], between[c.parts[ref]["value"]][1], 0, "F")
         else:

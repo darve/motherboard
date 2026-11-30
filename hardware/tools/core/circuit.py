@@ -307,11 +307,18 @@ def build():
     # ============================================================ NEW: test pads
     # None for RESET, BOOT or the debug pair: those four lines are on contacts 16 to 22, and pads for them would
     # have stood on the far side of the RP2350 from where the lines leave it. (Decided by David, 2026-11-29.)
-    for net, label in (("+5V", "5V"), ("+3V3", "3V3"), ("+3V3A", "3V3A"), ("P4_VDD_HP", "1V1 P4"), ("RP_1V1", "1V1 RP"),
+    # Two more were taken out on 2026-11-30 (decided by David): the codec's 3.3 V (was TP3) and the RP2350's 1.1 V
+    # (was TP5). Each supply lives at the other end of the card from the pads' rows, and a track that long would
+    # hang an aerial on a supply that must stay quiet. Measure them on C59 and on the marked end of L1 instead.
+    # Their two numbers are skipped, not used again, so every other pad keeps the name it has had all along.
+    for net, label in (("+5V", "5V"), ("+3V3", "3V3"), (None, "was 3V3A"), ("P4_VDD_HP", "1V1 P4"), (None, "was 1V1 RP"),
                        (GND, "GND"), (GND, "GND"), ("CHIP_PU", "P4 EN"), ("P4_BOOT", "P4 BOOT"), ("P4_U0TXD", "P4 TX"),
                        ("P4_U0RXD", "P4 RX"), ("P4_USB_DM_T", "P4 D-"), ("P4_USB_DP_T", "P4 D+"), ("P4_READY", "READY"),
                        ("RP_GPIO22", "GP22"), ("RP_GPIO25", "GP25"), ("P4_GPIO54", "P4 IO54"), ("P4_GPIO0", "P4 IO0")):
-        tp(net, label, "TP")
+        if net is None:
+            c._n["TP"] += 1                     # a pad that was taken out: its number stays unused
+        else:
+            tp(net, label, "TP")
     return c
 
 

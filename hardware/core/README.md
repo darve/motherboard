@@ -15,10 +15,11 @@ last supply pins (2026-11-30): its memory supply and two 1.1 V pins. So is the P
 (2026-11-30). The P4's serial pair's two pads (TX, RX) had no way through in the rows at the far end. They now
 stand between the two chips, joined (decided by David, 2026-11-30).**
 
-**Supply and ground, 2026-11-29.** The board has 180 supply and ground joins to make. David handed them back to
+**Supply and ground, 2026-11-29.** The board had 180 supply and ground joins to make. Two went with the two
+supply test pads taken out on 2026-11-30, which leaves 178. David handed them back to
 the script the same day. 170 are drawn: a short stub and a via to its plane for each small part, 18 of the
 connector's 23 supply and ground contacts, the audio corner, all three converters, both flash supplies and the
-P4's own supplies laid out by hand. 10 are left, each for a reason: see "Supply and ground: what is left".
+P4's own supplies laid out by hand. 8 are left, each for a reason: see "Supply and ground: what is left".
 
 **The lock is off.** The board was locked for routing by hand earlier the same day. David lifted the lock for
 these joins, with KiCad closed and nothing saved by hand, so `core.kicad_pcb` is the script's board again and
@@ -38,7 +39,7 @@ the board. It is not updated by hand routing.
 
 | File | What it is |
 |---|---|
-| `../tools/core/circuit.py` | **The circuit**: 178 parts, 144 nets, as plain data. The one place a net or a pin is decided |
+| `../tools/core/circuit.py` | **The circuit**: 176 parts, 144 nets, as plain data. The one place a net or a pin is decided |
 | `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 30 meant, 0 unexplained |
 | `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, and copies of three footprints megacondenser uses |
 | `../tools/core/mkboard.py` | Builds the board (outline, parts, nets, planes, and the tracks listed under Stage 1) and the pictures in `img/`. While `HAND_ROUTING.md` exists it leaves `core.kicad_pcb` alone and writes its board into `script_board/` instead |
@@ -59,7 +60,7 @@ the board. It is not updated by hand routing.
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
 KiCad's check on the board (2026-11-30, with the supply and ground joins, the audio corner, the three converters, both flash chips, the P4's supply pins, its crystal, its USB pair, all of its test pads and two supply test pads): no part
-overlaps another, no clearance errors, no shorts. It lists 12 unconnected items (260 before the joins) and silkscreen warnings (part
+overlaps another, no clearance errors, no shorts. It lists 10 unconnected items (260 before the joins) and silkscreen warnings (part
 names overlap; they are not laid out yet). No track is on either inner layer.
 
 ## Audio first: what the placement does about noise
@@ -156,17 +157,16 @@ script, each with David's go-ahead:
   between the audio contacts: see the table below.
 - ~~The codec's tracks.~~ Drawn 2026-11-29 (`audio_corner()`, `speaker_amp()`).
 
-### Supply and ground: what is left (10 of 180)
+### Supply and ground: what is left (8 of 178)
 
 | What | Pads | Why it is left |
 |---|---|---|
 | Ground contacts between the audio contacts: 4, 7, 11, 15, 19 | 5 | **Cannot be joined as the card stands.** Each lies between two audio lines, so on top it can only reach ground through a via of its own, and underneath the quiet lines run past half a millimetre apart: no via fits. See "Known open points" |
 | Pads with lanes underneath and no way through: the RP2350 crystal's two ground pads with their capacitors, and the ground end of the 5 V capacitor at the connector | 5 | Each needs a longer track round something, drawn deliberately |
-| The codec's 3.3 V test pad | 1 | Its supply lives at the other end of the card, 52 mm away. Not drawn on purpose: see "Known open points". (The 5 V pad and the P4's 1.1 V pad are drawn) |
-| The RP2350's 1.1 V test pad | 1 | Its supply is at the RP2350, 41 mm away. Not drawn on purpose: see "Known open points". (The RP2350's 1.1 V itself, both flash supplies, the P4's memory supply and its second 1.1 V are drawn) |
 
-KiCad counts the 10 as joins still to make between pads; the table counts pads, so its numbers do not add up to
-10 exactly.
+KiCad counts the 8 as joins still to make between pads; the table counts pads, so its numbers do not add up to
+8 exactly. Everything else on a supply is drawn: every test pad that is left, both flash supplies, the P4's memory
+supply and both of its 1.1 V nets, the RP2350's 1.1 V.
 
 The exact list is printed by `mkboard.py` every time it runs.
 
@@ -225,8 +225,9 @@ Lock everything from stages 1 and 2 first. Then the buses and slow lines:
 - ~~the two flash chips' buses~~. Drawn by the script on 2026-11-30 (see Stage 1);
 - **the test pads**. The P4's and the supplies' are at the far end of the card, past the P4's flash and the
   3.3 V converter, which are both drawn now. Drawn (2026-11-30): the two USB pads (D-, D+), BOOT, READY, IO54, IO0, EN, and TX and RX at their
-  new place between the chips, and two supplies' (5 V, the P4's 1.1 V). **Not drawn on purpose: the codec's
-  3.3 V pad and the RP2350's 1.1 V pad** (see "Known open points"). The two for the
+  new place between the chips, and two supplies' (5 V, the P4's 1.1 V). Two supply pads were taken out
+  (the codec's 3.3 V, the RP2350's 1.1 V: see "Known open points"). Every test pad at the far end and between
+  the chips is now joined. The two for the
   RP2350's spare pins (GPIO22, 25) stand above the chip; their pins are between the link's vias and have no
   easy way out.
 
@@ -258,8 +259,9 @@ by contact 1 (22). Top face = the face away from the face board (4.2 mm of room)
       analogue contacts
 ```
 
-The test pads at the far end are in two rows along the lower edge (x 60 to 76). Two more, the P4's serial pair
-(TX, RX), stand between the two chips, at the top of the "link" box. The RP2350's two are above it.
+The test pads at the far end are in two rows along the lower edge (x 60 to 76), with four empty places: two in
+the upper row (pads taken out) and two in the lower row (pads moved). Those two, the P4's serial pair (TX, RX),
+stand between the two chips, at the top of the "link" box. The RP2350's two are above it.
 
 Why each thing is where it is:
 
@@ -364,15 +366,15 @@ The card leaves these to the board it plugs into:
   from the clock input for 2 mm, and crosses under both 0R links on the underside, with the ground layer
   between. (5) The input line is the longer of the two (2 + 6.4 mm against 3.3 + 5 mm). Turning the crystal
   the other way would shorten it, but then, by my sketch, the output runs 0.45 mm from that I2C line.
-- **Two supply test pads are not joined, on purpose: the codec's 3.3 V (TP3) and the RP2350's 1.1 V (TP5).**
-  Both stand in the row at the far end, and each one's supply lives at the other end of the card: 52 mm and
-  41 mm away. A track that long would hang an aerial on a supply that has to be quiet (the codec's) or on the
-  output of a switching regulator that Raspberry Pi say to keep compact (the RP2350's). The audio corner
-  has no room for a pad. By the RP2350's regulator I found no clean place either; I did not search every
-  spot. Both supplies can be measured without a test pad, on pads nearly as large: the codec's 3.3 V on its
+- **Two supply test pads were taken out: the codec's 3.3 V (was TP3) and the RP2350's 1.1 V (was TP5).** Decided
+  by David, 2026-11-30. Both stood in the row at the far end, and each one's supply lives at the other end of
+  the card: 52 mm and 41 mm away. A track that long would hang an aerial on a supply that has to be quiet (the
+  codec's) or on the output of a switching regulator that Raspberry Pi say to keep compact (the RP2350's). The
+  audio corner has no room for a pad; by the RP2350's regulator no clean place was found (not every spot was
+  tried). **Measure them here instead**, on pads nearly as large as a test pad: the codec's 3.3 V on its
   10 uF capacitor (C59, top face, 0.9 x 0.95 mm), the RP2350's 1.1 V on the marked end of its coil (L1, top
-  face, 0.7 x 1.7 mm). **A choice for David**: (a) take the two pads out;
-  (b) leave them unjoined; (c) join them anyway with long tracks. KiCad lists them as unconnected until then.
+  face, 0.7 x 1.7 mm). The numbers TP3 and TP5 are not used again, and their two places in the upper row are
+  empty, so every other pad kept its name and its place.
 - **The P4's serial test pads, TX and RX (TP10, TP11), stand between the two chips, not in the rows at the
   far end.** Decided by David, 2026-11-30. In the rows no line could reach them: their two lines are the
   middle two of the link's four lanes. At the chip a line can only leave the lanes by going on east (only

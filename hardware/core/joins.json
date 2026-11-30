@@ -556,13 +556,6 @@
 "J1.19"
 ],
 "left on purpose"
-],
-[
-"+3V3A",
-[
-"TP3.1"
-],
-"no room for a via over its plane within 1.0 mm"
 ]
 ]
 }
