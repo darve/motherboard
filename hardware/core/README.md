@@ -22,8 +22,12 @@ all decided by David: see "Known open points". The labels are printed and KiCad'
 The circuit drawing is made (2026-11-30): `core_circuit.pdf`. KiCad finds the drawing and the board equal,
 part by part and pad by pad. The two chip makers' checklists have been gone through against the card
 (2026-11-30): `CHECKLISTS.md`. Nothing found that should stop it starting up; 15 places differ from the makers'
-advice, for the reviewer. One more was put right the same day: the capacitor at the RP2350's pin 23 is
-4.7 uF now, not 100 nF. Still to do: a person's review.**
+advice, for the reviewer. Put right the same day: the capacitor at the RP2350's pin 23 (4.7 uF), the copper
+under the memory-card lines and under the USB pair, ground round the P4's crystal, a capacitor at the RP2350's
+flash, and a pull-up on the P4's open start-up pin. Every part's height is checked against the room under and
+over the card. A ground fill on the outer faces was tried in a copy and left out. **The script's work on the
+board is finished. Still to do: a person's review, and a new shop number for the 2.2 uH coil before any
+order (see "Known open points").**
 
 **Supply and ground, 2026-11-29.** The board had 180 supply and ground joins to make. Two went with the two
 supply test pads taken out on 2026-11-30, which leaves 178. David handed them back to
@@ -61,6 +65,7 @@ the board. It is not updated by hand routing.
 | `../tools/core/mksch.py` | **Draws the circuit** as KiCad sheets, straight from `circuit.py`: it adds no connection of its own. With `--check FILE` it compares a netlist KiCad exported from the drawing with `circuit.py`, pin by pin. The writer is adapted from megacondenser's (`hardware/tools/v4/schgen.py`). `pin_names.json` and `sch_symbols.txt` beside it hold the chips' pin names and the few stock symbols the sheets use |
 | `core.kicad_sch`, `core_rp.kicad_sch`, `core_p4.kicad_sch`, `core_audio.kicad_sch`, `core_power.kicad_sch` | **The circuit drawing**: a cover sheet and four sheets. Made by `mksch.py`. Do not edit by hand: change `circuit.py` and run the script |
 | `core_circuit.pdf` | The same drawing as a PDF, five A3 pages, for reading without KiCad |
+| `../tools/core/trial_fill.py` | A trial, not part of the build: fills both outer faces of a COPY with ground and measures what the fill reaches. Its result is why the card has no such fill (`CHECKLISTS.md`, cause 4) |
 | `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): every rule from Raspberry Pi and Espressif, each with what the card does and a measured number. 77 rules now: 56 met, 15 differ (6 causes), 2 not checked, 4 not used. The parts' own datasheets were read for it, and Espressif's drawings looked at: the card's P4 circuit is their reference circuit part for part. Homework for the person's review, not the review |
 | `../tools/core/checklists.py`, `checklists_measured.txt` | The script that measures the board for `CHECKLISTS.md` (it only reads), and its print-out. Given Raspberry Pi's own minimal board as well, it measures the RP2350's regulator on both |
 | `lib/core.kicad_sym`, `sym-lib-table`, `fp-lib-table` | The card's own symbols (written by `mksch.py`), and the two tables that tell KiCad where the card's symbols and footprints are, so the project opens with no library setup |
@@ -350,6 +355,7 @@ The card leaves these to the board it plugs into:
 | What | Why |
 |---|---|
 | 47k pull-ups on the card socket's command line and four data lines, beside the socket | There is no room for them at the P4's pins. This is where megacondenser v5 had them |
+| A resistor place in series in each of those same five lines, beside the socket. Fit 0 ohm to start | Espressif ask for a place in every card line. The card has one in the clock only (33 ohm); there is no room for the others at the P4. At the socket they sit at the right end for reading the card |
 | Ground on contacts 7, 11, 15 and 19 (as on every ground contact) | The card does not join these four to anything: they are ground on the face board only. They lie between the audio contacts and screen them from each other |
 | 5V_AUDIO joined to 5 V at the USB socket, not at the card | So amp current returns to the source without passing the logic's supply. A bead or small resistor in that feed is welcome |
 | Bulk capacitance on both 5 V feeds | The card has 10 uF on logic 5 V and 2 x 100 uF + 10 uF on audio 5 V |
@@ -370,8 +376,10 @@ The card leaves these to the board it plugs into:
 4. ~~Silkscreen.~~ Laid out 2026-11-30: names on the test pads, the chips and the card. Part names and
    contact numbers are not printed (see Stage 1 and "Known open points").
 5. A person's review, against Raspberry Pi's and Espressif's checklists. The homework is done: `CHECKLISTS.md`
-   has every rule, what the card does, and the 15 places where it differs. The one that was free to fix (4.7 uF
-   instead of 100 nF at the RP2350's pin 23) was done on 2026-11-30.
+   has every rule, what the card does, and the 15 places where it differs. Six of the first pass's findings were
+   put right on 2026-11-30; the rest are left on purpose, each with its reason.
+6. Before any order: a new shop number for the 2.2 uH coil (L2, L3), and a look at the stock of three more
+   parts (`CHECKLISTS.md`, "At the shop"). Then the factory files. Nothing is ordered.
 
 ## Known open points
 
@@ -381,8 +389,9 @@ The card leaves these to the board it plugs into:
   Two things were done for it that day. (1) The 5 V strip on layer 3 had its edge right along data line 3, with
   the clock 0.2 mm beside it, for 28 mm. It is now deep enough that all six lines run over one piece of copper
   (`img/card_lines_layer3.png`). (2) C84, 100 nF from 5 V to ground, was added on the top face where the lines
-  leave that strip towards the P4: the strip had no capacitor nearer than 30 mm. Still open: resistor places
-  for the five lines other than the clock, and nothing is proven until a card is built. All of it, with the
+  leave that strip towards the P4: the strip had no capacitor nearer than 30 mm. The five lines other than the
+  clock have no resistor place on the card; the face board is asked to have them at the socket (see "What the
+  face board must provide"). Nothing is proven until a card is built. All of it, with the
   table of speeds, is in `CHECKLISTS.md` under "The memory card's speed".
 - **Found by going through the makers' checklists** (`CHECKLISTS.md`, 2026-11-30), for the reviewer. (1) The
   RP2350's pin 23 had 100 nF where Raspberry Pi's datasheet asks for 4.7 uF. **Changed to 4.7 uF on 2026-11-30,

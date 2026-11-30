@@ -36,14 +36,14 @@ ABOUT = {
     "LED_DATA": ("out", "3.3 V", "Level shifter and 10k pull-down on the face board"), "LCD_BL": ("out", "3.3 V", "Backlight brightness"),
     "USB_DM": ("both", "USB", "27 ohm on the card"), "USB_DP": ("both", "USB", ""),
     "UART_RX": ("in", "3.3 V", "Spare serial pair (MIDI one day)"), "UART_TX": ("out", "3.3 V", ""),
-    "SD_CMD": ("both", "3.3 V", "47k pull-up on the FACE board, at the socket"), "SD_CLK": ("out", "3.3 V", "33 ohm on the card. Ground on both sides"),
+    "SD_CMD": ("both", "3.3 V", "47k pull-up and a series resistor place (0 ohm) on the FACE board, at the socket"), "SD_CLK": ("out", "3.3 V", "33 ohm on the card. Ground on both sides"),
     "+3V3": ("power out", "3.3 V, 0.3 A over two contacts", "For the screen, the card socket, the expander"),
     "+5V": ("power in", "4.5 to 5.25 V, 1 A over two contacts", "5 V for the logic"),
 }
 for i in range(8):
     ABOUT["LCD_D%d" % i] = ("out", "3.3 V", "22 ohm in series on the card")
 for i in range(4):
-    ABOUT["SD_D%d" % i] = ("both", "3.3 V", "47k pull-up on the FACE board, at the socket")
+    ABOUT["SD_D%d" % i] = ("both", "3.3 V", "47k pull-up and a series resistor place (0 ohm) on the FACE board, at the socket")
 
 
 def owner(c, net):
