@@ -61,7 +61,7 @@ the board. It is not updated by hand routing.
 | `../tools/core/mksch.py` | **Draws the circuit** as KiCad sheets, straight from `circuit.py`: it adds no connection of its own. With `--check FILE` it compares a netlist KiCad exported from the drawing with `circuit.py`, pin by pin. The writer is adapted from megacondenser's (`hardware/tools/v4/schgen.py`). `pin_names.json` and `sch_symbols.txt` beside it hold the chips' pin names and the few stock symbols the sheets use |
 | `core.kicad_sch`, `core_rp.kicad_sch`, `core_p4.kicad_sch`, `core_audio.kicad_sch`, `core_power.kicad_sch` | **The circuit drawing**: a cover sheet and four sheets. Made by `mksch.py`. Do not edit by hand: change `circuit.py` and run the script |
 | `core_circuit.pdf` | The same drawing as a PDF, five A3 pages, for reading without KiCad |
-| `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): 76 rules from Raspberry Pi and Espressif, each with what the card does and a measured number. 77 rules now: 52 met, 19 differ (8 causes), 2 not checked, 4 not used. The parts' own datasheets were read for it too. Homework for the person's review, not the review |
+| `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): every rule from Raspberry Pi and Espressif, each with what the card does and a measured number. 77 rules now: 52 met, 19 differ (8 causes), 2 not checked, 4 not used. The parts' own datasheets were read for it too. Homework for the person's review, not the review |
 | `../tools/core/checklists.py`, `checklists_measured.txt` | The script that measures the board for `CHECKLISTS.md` (it only reads), and its print-out. Given Raspberry Pi's own minimal board as well, it measures the RP2350's regulator on both |
 | `lib/core.kicad_sym`, `sym-lib-table`, `fp-lib-table` | The card's own symbols (written by `mksch.py`), and the two tables that tell KiCad where the card's symbols and footprints are, so the project opens with no library setup |
 | `../tools/core/kept_places.json` | Where the placement search put each small part that has no place written in `mkboard.py`. The tracks are drawn round those places, so the script reads this file and puts each part back where it was. Without it, taking one part away lets its neighbours shuffle along. To have a part searched for again, delete its line |
@@ -123,7 +123,7 @@ goes, and keeping the I2S clock away from the reference capacitors on its way in
 |---|---|
 | 1, top | Parts and tracks |
 | 2 | Ground, whole. **No tracks here, ever** |
-| 3 | 3.3 V, with islands: logic 5 V along the top edge to the converter; audio 5 V under the amp; ground under the codec's analogue half; the codec's quiet 3.3 V; the P4's 1.1 V as a band round three sides of the chip, reaching in under its left-hand pins to pin 91 |
+| 3 | 3.3 V, with islands: logic 5 V along the top edge to the converter (2.6 mm deep from x = 9 to 35.7, so that all six memory-card lines run over it: see `CHECKLISTS.md`); audio 5 V under the amp; ground under the codec's analogue half; the codec's quiet 3.3 V; the P4's 1.1 V as a band round three sides of the chip, reaching in under its left-hand pins to pin 91 |
 | 4, underside | Parts and tracks |
 
 The chips' centre pads already have their ground vias. Order the board on JLCPCB's JLC04081H-3313 stackup: it puts
@@ -369,6 +369,13 @@ The card leaves these to the board it plugs into:
 
 ## Known open points
 
+- **The memory card's speed.** David, 2026-11-30: the card is an important part and high speeds should be possible.
+  As the circuit stands the card can use the two 3.3 V modes: 20 MHz, and "high speed" at 40 MHz (20 MB/s at
+  most). The faster 1.8 V modes are shut off, because four audio and control lines share the P4's card supply
+  pin; that was the circuit's choice and has not been put to David. One layout weakness was found and fixed the
+  same day: the 5 V strip's edge on layer 3 ran along data line 3, with the clock 0.2 mm beside it, for 28 mm.
+  The strip is now deep enough that all six lines run over one piece of copper (`img/card_lines_layer3.png`).
+  What is still open, and the table of speeds, are in `CHECKLISTS.md` under "The memory card's speed".
 - **Found by going through the makers' checklists** (`CHECKLISTS.md`, 2026-11-30), for the reviewer. (1) The
   RP2350's pin 23 had 100 nF where Raspberry Pi's datasheet asks for 4.7 uF. **Changed to 4.7 uF on 2026-11-30,
   decided by David** (C9; the same pads, and no track, via or part moved). (2) The P4's GPIO34 (pin 65) is joined to nothing.
