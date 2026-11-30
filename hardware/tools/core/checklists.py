@@ -46,7 +46,8 @@ class Board:
         return self.fps[ref].GetValue()
 
     def pads_on(self, net):
-        return [(r, p) for r, f in self.fps.items() for p in f.Pads() if p.GetNetname() == net]
+        return sorted(((r, p) for r, f in self.fps.items() for p in f.Pads() if p.GetNetname() == net),
+                      key=lambda rp: (rp[0].rstrip("0123456789"), int("0" + rp[0][len(rp[0].rstrip("0123456789")):]), rp[1].GetNumber()))
 
     def caps(self, pad, value=None, k=2):
         """the nearest capacitors on this pad's net: 'C12 4.7uF top 2.17'"""
@@ -142,8 +143,8 @@ def regulator(b, nets, cx, cy):
             role = "filter resistor"
         elif r.startswith("C") and nets["avdd"] in ns:
             role = "filter capacitor"
-        elif r.startswith("C") and nets["v11"] in ns and b.value(r).lower().startswith("4.7u"):
-            role = "output capacitor"
+        elif r.startswith("C") and nets["v11"] in ns and b.value(r).lower().startswith("4.7u") and rel(f)[1] < -3:
+            role = "output capacitor"                    # the one above the chip, not pin 23's below it
         elif r.startswith("C") and nets["v33"] in ns and b.value(r).lower().startswith("4.7u") and \
                 math.hypot(*rel(f)) < 7:
             role = "input capacitor"
@@ -341,7 +342,7 @@ def whole(b):
     print("=" * 30, "the whole card")
     per = collections.Counter(t.GetLayerName() for t in b.tracks)
     print("track pieces per layer:", dict(per), "(layers 2 and 3 carry none)" if set(per) <= {"F.Cu", "B.Cu"} else "TRACKS ON AN INNER LAYER")
-    for z in b.b.Zones():
+    for z in sorted(b.b.Zones(), key=lambda z: (z.GetLayerSet().Seq()[0], z.GetNetname(), z.GetBoundingBox().GetLeft())):
         if not z.GetIsRuleArea():
             bb = z.GetBoundingBox()
             print("  copper area %-12s on %-6s %.1f mm2, x %.1f to %.1f, y %.1f to %.1f" % (

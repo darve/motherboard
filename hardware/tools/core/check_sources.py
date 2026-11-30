@@ -107,6 +107,10 @@ def rp_symbol_pins(name):
 
 
 # (my ref, pin name) -> why the answer differs from the source board on purpose
+# rails whose count of capacitors differs from the source on purpose
+EXPECTED_RAILS = {
+    "RP_1V1": "one of v6's three 100 nF is 4.7 uF here (pin 23), as Raspberry Pi's datasheet asks",
+}
 EXPECTED = {
     ("U8", "LIN2"): "no microphone: input left open",
     ("U8", "CDATA"): "pull-up now to +3V3 (the P4's rail), v4b had it on +3V3A only because of where it stood",
@@ -118,6 +122,8 @@ EXPECTED = {
     ("U1", "QSPI_SD0"): "no PSRAM", ("U1", "QSPI_SD1"): "no PSRAM", ("U1", "QSPI_SD2"): "no PSRAM",
     ("U1", "QSPI_SD3"): "no PSRAM", ("U1", "QSPI_SCLK"): "no PSRAM",
     ("U1", "RUN"): "v6 tied RUN to the P4-era CHIP_PU net with a button; here it is the RESET contact",
+    ("U1", "DVDD"): "pin 23's capacitor is 4.7 uF, not 100 nF: Raspberry Pi's datasheet (6.1.3, 6.3.8.1). Decided 2026-11-30",
+    ("U1", "VREG_FB"): "as DVDD (the same 1.1 V net)",
     ("U1", "SWCLK"): "to the edge (contacts 18, 20), not a header", ("U1", "SWDIO"): "as SWCLK",
     ("U2", "DO"): "no PSRAM sharing the flash's lines", ("U2", "WP"): "no PSRAM", ("U2", "DI"): "no PSRAM",
     ("U2", "CLK"): "no PSRAM", ("U2", "HOLD"): "no PSRAM",
@@ -221,7 +227,9 @@ def main():
         a = collections.Counter(norm(mp[r]["value"]) for r, _ in mine_nets[mnet] if r.startswith("C"))
         b = collections.Counter(norm(nl.parts[r]["value"]) for r, _, _ in nl.nets[snet] if r.startswith("C"))
         if a != b:
-            rows.append("rail %-14s card: %s   source: %s" % (mnet, dict(a), dict(b)))
+            line = "rail %-14s card: %s   source: %s" % (mnet, dict(a), dict(b))
+            why = EXPECTED_RAILS.get(mnet)
+            (meant if why else rows).append(line + ("   <- " + why if why else ""))
 
     print("Pins compared against megacondenser v4b / v5 / v6.")
     print("\nDifferences that are meant (%d):" % len(meant))

@@ -115,7 +115,7 @@ BY_NET = [
     # board (RP2350A minimal design, R4), measured from the chip's middle; ours differ by at most 0.08 mm, where
     # KiCad's part outlines are a little bigger than theirs
     (("C", "+3V3", "GND", "4.7uF#0"), (28.0, 5.67, (0, 5.67), "F")),
-    (("C", "RP_1V1", "GND", "4.7uF#0"), (28.0, 4.70, (0, 4.70), "F")),
+    (("C", "RP_1V1", "GND", ("U1", 50)), (28.0, 4.70, (0, 4.70), "F")),      # by its pin: pin 23 has a 4.7 uF too
     (("C", "RP_VREG_AVDD", "GND", 0), (30.2, 5.22, (30.2, 0), "F")),
     (("R", "+3V3", "RP_VREG_AVDD", 0), (30.2, 3.32, (30.2, 0), "F")),
     # the card clock's series resistor: underneath, in the clock's own column on its way up to the lane
@@ -395,9 +395,14 @@ class Card:
         return TOMM(p.x) - OX, TOMM(p.y) - OY
 
     def find(self, prefix, a, b, which=0):
-        """The two-pin part joining nets a and b. `which`: the nth such part, 'VALUE#n', or the ref it stands near."""
+        """The two-pin part joining nets a and b. `which`: the nth such part, 'VALUE#n', the ref it stands near, or
+        (ref, pin) for the one that stands near that pin."""
         hits = [r for r, p in self.c.parts.items()
                 if r.rstrip("0123456789") == prefix and set(p["pins"].values()) == {a, b}]
+        if isinstance(which, tuple):
+            hits = [r for r in hits if self.c.parts[r]["near"] == which]
+            assert len(hits) == 1, (prefix, a, b, which, hits)
+            return hits[0]
         if isinstance(which, str) and "#" in which:
             value, n = which.split("#")
             hits = [r for r in hits if self.c.parts[r]["value"] == value]
@@ -606,7 +611,7 @@ class Card:
                               caps("U3", inner=lambda ref, p: P4_CAPS.get((int(p["near"][1]), p["value"]), ("", ""))[1] == "i"))
         # the RP2350
         n2 = self.supply_pins("U1", RP_VIA_IN, RP_VIA_R,
-                              caps("U1", inner=lambda ref, p: p["value"] == "100nF" and int(p["near"][1]) in RP_CAPS))
+                              caps("U1", inner=lambda ref, p: int(p["near"][1]) in RP_CAPS))
         # ground under each chip, on the underside: joins the chip's ground vias to its capacitors' ground ends
         self.bzones = []
         for chip, half in (("U3", 3.05), ("U1", 1.62)):
@@ -1409,7 +1414,7 @@ class Card:
         rows, and a ring on the top face round the centre pad, which the chip's three 1.1 V pins tap."""
         F, B = pcbnew.F_Cu, pcbnew.B_Cu
         T, V = self.track, self.via
-        cin, cout = self.find("C", "+3V3", "GND", "4.7uF#0"), self.find("C", "RP_1V1", "GND", "4.7uF#0")
+        cin, cout = self.find("C", "+3V3", "GND", "4.7uF#0"), self.find("C", "RP_1V1", "GND", ("U1", 50))
         cf, rf = self.find("C", "RP_VREG_AVDD", "GND"), self.find("R", "+3V3", "RP_VREG_AVDD")
         c10 = [r for r, p in self.c.parts.items() if r[0] == "C" and p["near"] == ("U1", 39) and "RP_1V1" in p["pins"].values()][0]
         for ref, pad, x, y in ((cin, "1", 27.52, 5.67), (cin, "2", 28.48, 5.67), (cout, "1", 27.52, 4.7), (cout, "2", 28.48, 4.7),
@@ -2183,7 +2188,7 @@ def build():
             k.taken["B"].append((cx_ + dx - 0.4, cy_ + dy - 0.4, cx_ + dx + 0.4, cy_ + dy + 0.4, chip + "-via"))
     rx, ry = k.centre("U1")
     for ref, p in c.parts.items():
-        pad = int(p["near"][1]) if p["near"] and p["near"][0] == "U1" and ref[0] == "C" and p["value"] == "100nF" else None
+        pad = int(p["near"][1]) if p["near"] and p["near"][0] == "U1" and ref[0] == "C" else None   # any value: pin 23's is 4.7 uF
         if pad in RP_CAPS and ref not in k.where:
             side, t = RP_CAPS[pad]
             nx, ny = {"W": (-1, 0), "E": (1, 0), "N": (0, -1), "S": (0, 1)}[side]

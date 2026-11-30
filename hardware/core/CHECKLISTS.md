@@ -3,20 +3,24 @@
 Done 2026-11-30, on the board of commit a83c4bb. **This is not the person's review.** It is the homework for
 it: every rule the two chip makers give, with what the card does and a number where one can be measured.
 
+One finding was put right the same day: the capacitor at the RP2350's pin 23 (cause 1 below). The tables show
+the card **after** that change.
+
 ## In short
 
 | | Rules looked at | Met | Differs | Not checked | Not used here |
 |---|---|---|---|---|---|
-| RP2350 (Raspberry Pi) | 22 | 17 | 4 | 1 | 0 |
+| RP2350 (Raspberry Pi) | 22 | 18 | 3 | 1 | 0 |
 | ESP32-P4, the circuit (Espressif) | 32 | 24 | 5 | 0 | 3 |
 | ESP32-P4, the layout (Espressif) | 22 | 10 | 10 | 1 | 1 |
-| **Together** | **76** | **51** | **19** | **2** | **4** |
+| **Together** | **76** | **52** | **18** | **2** | **4** |
 
 - I found nothing that should stop the card from starting up. That is my reading, from drawings only. Nothing
   has been built or measured.
 - The RP2350's regulator, the part Raspberry Pi warn about most, matches their own board to within 0.11 mm.
-- The 19 differences come from **8 causes**. They are listed next, the ones I would act on first.
-- One of them costs nothing to fix (a capacitor's value). I have **not** changed it: it is your call.
+- There were 19 differences, from **8 causes**. They are listed next, the ones I would act on first.
+- Cause 1 cost nothing to fix (a capacitor's value) and **is fixed** (2026-11-30, decided by David). That leaves
+  18 differences from 7 causes.
 
 ## What differs, by cause
 
@@ -25,7 +29,7 @@ right next to it that carries its current back: for the top face that is layer 2
 
 | # | What | The maker's rule | The card | What I would do |
 |---|---|---|---|---|
-| 1 | **One capacitor's value** at the RP2350's pin 23 (C9) | Raspberry Pi's datasheet: the 1.1 V pin furthest from the regulator gets 4.7 uF, "for best performance" | 100 nF, 1.27 mm from the pin. Raspberry Pi's own minimal board also has 100 nF there, so the card copies their board, not their datasheet | **Change C9 to 4.7 uF.** Same size of part, same pads: no copper moves |
+| 1 | ~~**One capacitor's value** at the RP2350's pin 23 (C9)~~ **Fixed** | Raspberry Pi's datasheet: the 1.1 V pin furthest from the regulator gets 4.7 uF, "for best performance" | It was 100 nF, as on Raspberry Pi's own minimal board. **Now 4.7 uF**, 1.27 mm from the pin | **Done 2026-11-30, decided by David.** Same size of part on the same pads. The board was rebuilt and compared with the one before: no track, via or part moved |
 | 2 | **A start-up pin left open** on the P4: GPIO34 (pin 65) | Espressif's datasheet: the pin has no pull resistor inside and must not be left floating. It chooses where the debug port appears | Joined to nothing. megacondenser v5 held it high. By Espressif's table 3-7 its level is ignored as the chip is delivered (it only counts after a one-time setting, `EFUSE_JTAG_SEL_ENABLE`, is burnt) | Leave the copper: the space round the pin is full (pictures looked at, not scanned). Write it into the firmware's rules, below. A reviewer may prefer a 10k pull-up |
 | 3 | **The memory-card lines** (six lines, P4 to contacts 52 to 66) | A series resistor place on every line and a capacitor place on the clock. Lines within 1.27 mm of the clock's length. Under 50.8 mm in all. Unbroken copper beneath, ground for choice. Ground beside the clock. No change of face | A resistor on the clock only. Data lines within -0.85 to +0.29 mm of the clock: fine. Command line 1.57 mm longer: just over. The card's part alone is 48.6 to 51.0 mm, and the face board adds its own. One via each, at the chip. Beneath them is layer 3, not ground, and it changes: the four data lines run 31 to 34 mm over the 5 V strip, clock and command mostly over 3.3 V, and every line crosses two to four 0.2 mm gaps between copper areas. Ground on layer 2 is whole under them | Nothing now. It will very likely work at the card's ordinary speed. If cards misbehave, the firmware runs them slower. A re-route over one unbroken area would be a big job |
 | 4 | **No ground copper on the two outer faces** | Espressif ask for ground copper beside supply tracks, the clock lines, USB and the card clock | Ground is on layer 2 only, plus two small patches under the chips. Already in the README's open points | For the reviewer. A ground fill on both faces is a job of its own |
@@ -71,7 +75,7 @@ right next to it that carries its current back: for the top face that is layer 2
 | R6 | The filter capacitor has a ground via of its own | One via, at the same place as theirs | Met |
 | R7 | Feedback taken from the output capacitor, not run under the coil | Runs up beside the capacitors and joins the output copper below the coil | Met |
 | R8 | On a 4-layer board, no copper on layer 2 under the switch node | Cut out under the switch track and the coil's switch pad. The cut-out starts 0.35 mm from the chip's pin. Layer 3 is not cut | Met |
-| R9 | 4.7 uF at the 1.1 V pin furthest from the regulator (pin 23) | 100 nF | **Differs** (cause 1) |
+| R9 | 4.7 uF at the 1.1 V pin furthest from the regulator (pin 23) | 4.7 uF (C9), 1.27 mm from the pin, underneath. It was 100 nF until 2026-11-30 | Met (was cause 1) |
 | R10 | 100 nF close to every other 3.3 V and 1.1 V pin | 0.4 to 1.6 mm, underneath (theirs: 2.2 to 4.1 mm) | Met |
 | R11 | 100 nF at the ADC supply pin and at the USB supply pin | Each shares one with its neighbour pin, as on theirs: 1.29 mm and 0.41 mm | Met |
 | R12 | Flash: W25Q128JV, lines direct and short | 2.3 to 14.0 mm, top face, no vias except one on the select line (theirs: 8.7 to 21.5 mm) | Met |
@@ -162,7 +166,7 @@ GPIOs the card uses agree with Espressif's tables.
   megacondenser v5, which was drawn from that reference.
 - **Whether Espressif's pages changed after 2026-11-28.**
 - **The fine print of five parts**, against the shop's own pages: the 4.7 uF capacitors at the RP2350's regulator
-  (Raspberry Pi ask for 20 % and low resistance); the 40 MHz crystal's 10 ppm and 15 pF; that the shop's
+  and at its pin 23, four of one part (Raspberry Pi ask for 20 % and low resistance); the 40 MHz crystal's 10 ppm and 15 pF; that the shop's
   TLV62569DBVR is exactly that part and not a look-alike that drains its output; the flash's lowest voltage and
   current.
 - **Track impedance.** Only by a textbook formula, for 0.1 mm between the outer layer and the next: about 93 ohm

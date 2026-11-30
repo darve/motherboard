@@ -21,8 +21,9 @@ the card, by decision. Three test pads were taken out along the way and two were
 all decided by David: see "Known open points". The labels are printed and KiCad's check has no warnings left.
 The circuit drawing is made (2026-11-30): `core_circuit.pdf`. KiCad finds the drawing and the board equal,
 part by part and pad by pad. The two chip makers' checklists have been gone through against the card
-(2026-11-30): `CHECKLISTS.md`. Nothing found that should stop it starting up; 19 places differ from the makers'
-advice, for the reviewer. Still to do: a person's review.**
+(2026-11-30): `CHECKLISTS.md`. Nothing found that should stop it starting up; 18 places differ from the makers'
+advice, for the reviewer. A nineteenth was put right the same day: the capacitor at the RP2350's pin 23 is
+4.7 uF now, not 100 nF. Still to do: a person's review.**
 
 **Supply and ground, 2026-11-29.** The board had 180 supply and ground joins to make. Two went with the two
 supply test pads taken out on 2026-11-30, which leaves 178. David handed them back to
@@ -60,7 +61,7 @@ the board. It is not updated by hand routing.
 | `../tools/core/mksch.py` | **Draws the circuit** as KiCad sheets, straight from `circuit.py`: it adds no connection of its own. With `--check FILE` it compares a netlist KiCad exported from the drawing with `circuit.py`, pin by pin. The writer is adapted from megacondenser's (`hardware/tools/v4/schgen.py`). `pin_names.json` and `sch_symbols.txt` beside it hold the chips' pin names and the few stock symbols the sheets use |
 | `core.kicad_sch`, `core_rp.kicad_sch`, `core_p4.kicad_sch`, `core_audio.kicad_sch`, `core_power.kicad_sch` | **The circuit drawing**: a cover sheet and four sheets. Made by `mksch.py`. Do not edit by hand: change `circuit.py` and run the script |
 | `core_circuit.pdf` | The same drawing as a PDF, five A3 pages, for reading without KiCad |
-| `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): 76 rules from Raspberry Pi and Espressif, each with what the card does and a measured number. 51 met, 19 differ (8 causes), 2 not checked, 4 not used. Homework for the person's review, not the review |
+| `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): 76 rules from Raspberry Pi and Espressif, each with what the card does and a measured number. 52 met, 18 differ (7 causes), 2 not checked, 4 not used. Homework for the person's review, not the review |
 | `../tools/core/checklists.py`, `checklists_measured.txt` | The script that measures the board for `CHECKLISTS.md` (it only reads), and its print-out. Given Raspberry Pi's own minimal board as well, it measures the RP2350's regulator on both |
 | `lib/core.kicad_sym`, `sym-lib-table`, `fp-lib-table` | The card's own symbols (written by `mksch.py`), and the two tables that tell KiCad where the card's symbols and footprints are, so the project opens with no library setup |
 | `../tools/core/kept_places.json` | Where the placement search put each small part that has no place written in `mkboard.py`. The tracks are drawn round those places, so the script reads this file and puts each part back where it was. Without it, taking one part away lets its neighbours shuffle along. To have a part searched for again, delete its line |
@@ -316,6 +317,8 @@ Why each thing is where it is:
   low through 1k; a READY line), the M.2 edge, the test pads, a bead in front of the codec's regulator.
 - Flash chips in the flat 6 x 5 mm package (W25Q128JVPIQ, 0.8 mm tall), not the SOIC (2.16 mm).
 - No microphone: the codec's second input pair is open.
+- The capacitor at the RP2350's 1.1 V pin 23 (C9) is 4.7 uF, where megacondenser v6 and Raspberry Pi's minimal
+  board have 100 nF. Raspberry Pi's datasheet asks for it (6.1.3, 6.3.8.1). Decided by David, 2026-11-30.
 
 | RP2350A | | ESP32-P4 | |
 |---|---|---|---|
@@ -361,14 +364,14 @@ The card leaves these to the board it plugs into:
 4. ~~Silkscreen.~~ Laid out 2026-11-30: names on the test pads, the chips and the card. Part names and
    contact numbers are not printed (see Stage 1 and "Known open points").
 5. A person's review, against Raspberry Pi's and Espressif's checklists. The homework is done: `CHECKLISTS.md`
-   has every rule, what the card does, and the 19 places where it differs. One of them is free to fix (4.7 uF
-   instead of 100 nF at the RP2350's pin 23) and waits for David's word.
+   has every rule, what the card does, and the 18 places where it differs. The one that was free to fix (4.7 uF
+   instead of 100 nF at the RP2350's pin 23) was done on 2026-11-30.
 
 ## Known open points
 
 - **Found by going through the makers' checklists** (`CHECKLISTS.md`, 2026-11-30), for the reviewer. (1) The
-  RP2350's pin 23 has 100 nF where Raspberry Pi's datasheet asks for 4.7 uF. Their own minimal board has 100 nF
-  too. Changing C9's value moves no copper; not changed yet. (2) The P4's GPIO34 (pin 65) is joined to nothing.
+  RP2350's pin 23 had 100 nF where Raspberry Pi's datasheet asks for 4.7 uF. **Changed to 4.7 uF on 2026-11-30,
+  decided by David** (C9; the same pads, and no track, via or part moved). (2) The P4's GPIO34 (pin 65) is joined to nothing.
   Espressif say this start-up pin must not float. As delivered the chip ignores it, and megacondenser v5 held it
   high. The firmware must switch on its pull-up and must never burn `EFUSE_JTAG_SEL_ENABLE`. (3) The memory-card
   lines run on the underside over layer 3, not over ground: the four data lines 31 to 34 mm over the 5 V strip,
@@ -410,8 +413,8 @@ The card leaves these to the board it plugs into:
   footprint has wider pads than theirs, so the switch track between the capacitors' pads is 0.18 mm wide, not
   0.3 mm, and the capacitors stand up to 0.08 mm from their places. (2) Vias are 0.45 / 0.2 mm, theirs 0.6 / 0.25.
   (3) The 1.1 V ring inside the pad rows is a 0.3 mm track; theirs is a filled area. (4) The two 1.1 V vias are
-  0.17 mm to the right of theirs. (5) The datasheet also recommends a second 4.7 uF at pin 23; the circuit has
-  100 nF there, as their reference board does. An earlier version of this file said "no copper under the coil":
+  0.17 mm to the right of theirs. (5) The datasheet also recommends a second 4.7 uF at pin 23, where their reference board has
+  100 nF. The card had 100 nF too; since 2026-11-30 it has the 4.7 uF. An earlier version of this file said "no copper under the coil":
   that was wrong. Their rule is no copper on layer 2 under the switch node, and no spare copper on top under
   the coil.
 - **The RP2350 flash's 100 nF is not at the flash.** It is underneath beside the chip's flash pins. From the

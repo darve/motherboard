@@ -116,8 +116,12 @@ def build():
     c.add("U1", "RP2350A", "Package_DFN_QFN:QFN-60-1EP_7x7mm_P0.4mm_EP3.4x3.4mm", pins, lcsc="C42411118", group="RP")
     for p in (1, 11, 20, 30, 38, 45, 54):       # 100 nF at the 3.3 V pins, as Raspberry Pi's minimal design: one each,
         cap("100nF", "+3V3", "RP", near=("U1", p))   # with 44 + 45 sharing one and 53 + 54 sharing one
+    # The 1.1 V pins: 100 nF at the two nearest the regulator, 4.7 uF at the one furthest from it (pin 23). That is
+    # what Raspberry Pi's datasheet asks (6.1.3 and 6.3.8.1). Their minimal board, and megacondenser v6 after it,
+    # have 100 nF at all three, and so had this card until 2026-11-30 (changed then; decided by David). The part
+    # has the same 0402 pads, so no copper moved.
     for p in (6, 23, 39):
-        cap("100nF", "RP_1V1", "RP", near=("U1", p))
+        cap("4.7uF/0402" if p == 23 else "100nF", "RP_1V1", "RP", near=("U1", p))
     cap("4.7uF/0402", "+3V3", "RP", near=("U1", 49), note="core supply in", side="F")
     cap("4.7uF/0402", "RP_1V1", "RP", near=("U1", 50), note="core supply out", side="F")
     cap("4.7uF/0402", "RP_VREG_AVDD", "RP", near=("U1", 46), side="F")
