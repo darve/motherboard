@@ -1808,6 +1808,28 @@ class Card:
             T(F, [(x, 1.2), (x, 0.47)], "GND", 0.3)
             V(x, 0.47, "GND")
 
+    def rp_spare_pad(self):
+        """One of the RP2350's two spare pins to its test pad: GPIO25 (pin 37) to TP16. Top face, no via.
+
+        Out of the pin between the vias of the pins above and below it, up past the corner where amp-enable's
+        track turns, east just above that track, then straight up the card between the RP2350's 10 uF and the
+        P4's serial pads, and into the pad from below. 12.5 mm.
+        GPIO22 (pin 34) is not drawn. On the top face it is shut in by the link's vias and amp-enable's
+        track; underneath, a link track or one of two long lines lies under every place a via could stand."""
+        F = pcbnew.F_Cu
+        T = self.track
+        tp = {p["value"]: r for r, p in self.c.parts.items() if p["group"] == "TP"}
+        for ref, pad, x, y in (("U1", "37", 29.45, 10.7), ("U1", "36", 29.45, 11.1), ("U1", "38", 29.45, 10.3),
+                               (tp["GP25"], "1", 33.7, 1.5), (tp["P4 TX"], "1", 33.7, 6.8)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        vias = {(t.GetNetname(), round(pcbnew.ToMM(t.GetPosition().x) - OX, 2), round(pcbnew.ToMM(t.GetPosition().y) - OY, 2))
+                for t in self.board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T}
+        for v in (("P4_READY", 30.5, 11.1), ("SPARE", 30.4, 9.75), ("UART_TX", 31.1, 8.7), ("P4_READY", 33.2, 3.95)):
+            assert v in vias, "the via of %s at (%.2f, %.2f) has moved" % v
+        T(F, [(29.45, 10.7), (29.95, 10.7), (30.03, 10.62), (31.0, 10.62), (31.2, 10.42), (31.2, 9.55), (31.4, 9.35), (32.55, 9.35),
+              (32.75, 9.15), (32.75, 2.45), (33.7, 1.5)], "RP_GPIO25", 0.15)
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -2096,6 +2118,7 @@ if __name__ == "__main__":
     k.p4_test_pads()
     k.supply_test_pads()
     k.loose_grounds()
+    k.rp_spare_pad()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
