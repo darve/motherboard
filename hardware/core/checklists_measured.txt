@@ -144,34 +144,35 @@ the P4's own USB pair (to test pads):
   the pair: side by side for 22.2 mm; gap between edges 0.20 mm for 91% of that
    layer 3 under the underside tracks: +3V3 51.2 mm, P4_VDD_HP 1.6 mm, no copper 1.2 mm; no ground on layer 2: top face 1.0 mm, under face 1.0 mm
 card lines (chip to edge contact; the face board's part comes on top):
-  clock, both sides of its resistor: 49.44 mm; P4_SD_CLK 8.83 mm (top 3.04, under 5.79), 1 via, width 0.15-0.15; SD_CLK 40.61 mm (under 40.61), 0 vias, width 0.15-0.15
-  SD_D0  48.60 mm (top 1.08, under 47.52), 1 via, width 0.15-0.15; against the clock -0.85 mm (-33 mil)
+  clock: 50.46 mm, of which 1.02 mm is across its resistor; P4_SD_CLK 8.83 mm (top 3.04, under 5.79), 1 via, width 0.15-0.15; SD_CLK 40.61 mm (under 40.61), 0 vias, width 0.15-0.15
+  SD_D0  48.60 mm (top 1.08, under 47.52), 1 via, width 0.15-0.15; against the clock -1.87 mm (-73 mil)
           layer 3 under the underside tracks: +5V 34.3 mm, +3V3 10.3 mm, no copper 2.2 mm, P4_VDD_HP 0.7 mm; no ground on layer 2: top face 0.5 mm, under face 1.7 mm
-          closer than 0.25 mm to an edge of the copper beneath it: 6.1 mm
-  SD_D1  48.99 mm (top 1.57, under 47.42), 1 via, width 0.15-0.15; against the clock -0.45 mm (-18 mil)
+          closer than 0.25 mm to an edge of the copper beneath it: 7.1 mm
+  SD_D1  48.99 mm (top 1.57, under 47.42), 1 via, width 0.15-0.15; against the clock -1.47 mm (-58 mil)
           layer 3 under the underside tracks: +5V 33.1 mm, +3V3 11.8 mm, no copper 2.2 mm, P4_VDD_HP 0.2 mm; no ground on layer 2: top face 0.4 mm, under face 1.6 mm
           closer than 0.25 mm to an edge of the copper beneath it: 3.9 mm
-  SD_D2  49.38 mm (top 2.06, under 47.32), 1 via, width 0.15-0.15; against the clock -0.06 mm (-2 mil)
+  SD_D2  49.38 mm (top 2.06, under 47.32), 1 via, width 0.15-0.15; against the clock -1.08 mm (-43 mil)
           layer 3 under the underside tracks: +5V 32.1 mm, +3V3 13.1 mm, no copper 2.1 mm; no ground on layer 2: top face 0.5 mm, under face 1.7 mm
           closer than 0.25 mm to an edge of the copper beneath it: 3.9 mm
-  SD_D3  49.74 mm (top 2.54, under 47.20), 1 via, width 0.15-0.15; against the clock +0.29 mm (+12 mil)
+  SD_D3  49.74 mm (top 2.54, under 47.20), 1 via, width 0.15-0.15; against the clock -0.73 mm (-29 mil)
           layer 3 under the underside tracks: +5V 30.7 mm, +3V3 14.5 mm, no copper 2.0 mm; no ground on layer 2: top face 0.6 mm, under face 1.6 mm
           closer than 0.25 mm to an edge of the copper beneath it: 5.7 mm
-  SD_CMD 51.01 mm (top 3.39, under 47.62), 1 via, width 0.15-0.15; against the clock +1.57 mm (+62 mil)
-          layer 3 under the underside tracks: +5V 28.5 mm, +3V3 17.0 mm, no copper 2.1 mm; no ground on layer 2: top face 0.5 mm, under face 2.5 mm
-          closer than 0.25 mm to an edge of the copper beneath it: 6.8 mm
+  SD_CMD 51.01 mm (top 3.39, under 47.62), 1 via, width 0.15-0.15; against the clock +0.55 mm (+22 mil)
+          layer 3 under the underside tracks: +5V 28.5 mm, +3V3 16.8 mm, no copper 2.3 mm; no ground on layer 2: top face 0.5 mm, under face 2.5 mm
+          closer than 0.25 mm to an edge of the copper beneath it: 7.1 mm
    clock: layer 3 under the underside tracks: +5V 30.3 mm, +3V3 14.1 mm, no copper 2.0 mm; no ground on layer 2: top face 0.5 mm, under face 2.5 mm
           closer than 0.25 mm to an edge of the copper beneath it: 5.8 mm
   series R35 33R (under): 6.52 mm from pin 84
   clock beside command: side by side for 34.8 mm; gap between edges 0.25 mm for 79% of that
+  capacitors from 5 V to ground (the strip the card lines run over), card frame: C79 10uF top at (67.0, 4.8), C83 10uF top at (6.6, 1.5), C84 100nF top at (35.9, 3.3)
 ============================== the whole card
-track pieces per layer: {'F.Cu': 754, 'B.Cu': 576} (layers 2 and 3 carry none)
+track pieces per layer: {'F.Cu': 757, 'B.Cu': 576} (layers 2 and 3 carry none)
   copper area GND          on B.Cu   10.5 mm2, x 24.4 to 27.6, y 8.7 to 11.9
   copper area GND          on B.Cu   31.1 mm2, x 43.4 to 49.6, y 8.0 to 14.0
-  copper area GND          on In1.Cu 1522.0 mm2, x 2.6 to 80.5, y -0.5 to 22.5
-  copper area +3V3         on In2.Cu 1051.8 mm2, x 2.6 to 80.5, y -0.5 to 22.5
+  copper area GND          on In1.Cu 1521.4 mm2, x 2.6 to 80.5, y -0.5 to 22.5
+  copper area +3V3         on In2.Cu 1050.8 mm2, x 2.6 to 80.5, y -0.5 to 22.5
   copper area +3V3A        on In2.Cu 20.9 mm2, x 6.3 to 13.3, y 15.0 to 18.1
-  copper area +5V          on In2.Cu 207.7 mm2, x 2.6 to 72.5, y -0.5 to 10.0
+  copper area +5V          on In2.Cu 208.0 mm2, x 2.6 to 72.5, y -0.5 to 10.0
   copper area +5VA         on In2.Cu 58.4 mm2, x 2.6 to 15.6, y 9.2 to 14.5
   copper area GND          on In2.Cu 57.2 mm2, x 2.6 to 15.3, y 14.7 to 22.5
   copper area P4_VDD_HP    on In2.Cu 77.6 mm2, x 39.4 to 54.0, y 1.9 to 17.6

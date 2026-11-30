@@ -50,7 +50,7 @@ the board. It is not updated by hand routing.
 
 | File | What it is |
 |---|---|
-| `../tools/core/circuit.py` | **The circuit**: 175 parts, 143 nets, as plain data. The one place a net or a pin is decided |
+| `../tools/core/circuit.py` | **The circuit**: 176 parts, 143 nets, as plain data. The one place a net or a pin is decided |
 | `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 30 meant, 0 unexplained |
 | `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, copies of three footprints megacondenser uses, and KiCad's 0402 capacitor without its printed lines |
 | `../tools/core/mkboard.py` | Builds the board (outline, parts, nets, planes, and the tracks listed under Stage 1) and the pictures in `img/`. While `HAND_ROUTING.md` exists it leaves `core.kicad_pcb` alone and writes its board into `script_board/` instead |
@@ -89,7 +89,7 @@ overlaps another, no clearance errors, no shorts. It lists no unconnected items 
 2026-11-30, no warnings of any kind (405 label warnings before). No track is on either inner layer.
 
 The circuit drawing (2026-11-30), three checks, all with nothing to report: KiCad's netlist of the drawing agrees
-with `circuit.py` on every pin of all 175 parts; KiCad's own check of the drawing lists nothing; and KiCad's
+with `circuit.py` on every pin of all 176 parts; KiCad's own check of the drawing lists nothing; and KiCad's
 comparison of board and drawing lists nothing (same parts, same footprints, same net on every pad).
 
 Five of KiCad's board checks are switched off in `core.kicad_pro`, and were before any of this work: missing
@@ -370,12 +370,14 @@ The card leaves these to the board it plugs into:
 ## Known open points
 
 - **The memory card's speed.** David, 2026-11-30: the card is an important part and high speeds should be possible.
-  As the circuit stands the card can use the two 3.3 V modes: 20 MHz, and "high speed" at 40 MHz (20 MB/s at
-  most). The faster 1.8 V modes are shut off, because four audio and control lines share the P4's card supply
-  pin; that was the circuit's choice and has not been put to David. One layout weakness was found and fixed the
-  same day: the 5 V strip's edge on layer 3 ran along data line 3, with the clock 0.2 mm beside it, for 28 mm.
-  The strip is now deep enough that all six lines run over one piece of copper (`img/card_lines_layer3.png`).
-  What is still open, and the table of speeds, are in `CHECKLISTS.md` under "The memory card's speed".
+  **Decided by David the same day: about 20 MB/s is enough.** That is the card's fast 3.3 V mode ("high speed",
+  40 MHz). The faster 1.8 V modes stay shut off: four audio and control lines share the P4's card supply pin.
+  Two things were done for it that day. (1) The 5 V strip on layer 3 had its edge right along data line 3, with
+  the clock 0.2 mm beside it, for 28 mm. It is now deep enough that all six lines run over one piece of copper
+  (`img/card_lines_layer3.png`). (2) C84, 100 nF from 5 V to ground, was added on the top face where the lines
+  leave that strip towards the P4: the strip had no capacitor nearer than 30 mm. Still open: resistor places
+  for the five lines other than the clock, and nothing is proven until a card is built. All of it, with the
+  table of speeds, is in `CHECKLISTS.md` under "The memory card's speed".
 - **Found by going through the makers' checklists** (`CHECKLISTS.md`, 2026-11-30), for the reviewer. (1) The
   RP2350's pin 23 had 100 nF where Raspberry Pi's datasheet asks for 4.7 uF. **Changed to 4.7 uF on 2026-11-30,
   decided by David** (C9; the same pads, and no track, via or part moved). (2) The P4's GPIO34 (pin 65) is joined to nothing.

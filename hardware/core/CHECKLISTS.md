@@ -33,7 +33,7 @@ right next to it that carries its current back: for the top face that is layer 2
 |---|---|---|---|---|
 | 1 | ~~**One capacitor's value** at the RP2350's pin 23 (C9)~~ **Fixed** | Raspberry Pi's datasheet: the 1.1 V pin furthest from the regulator gets 4.7 uF, "for best performance" | It was 100 nF, as on Raspberry Pi's own minimal board. **Now 4.7 uF**, 1.27 mm from the pin | **Done 2026-11-30, decided by David.** Same size of part on the same pads. The board was rebuilt and compared with the one before: no track, via or part moved |
 | 2 | **A start-up pin left open** on the P4: GPIO34 (pin 65) | Espressif's datasheet: the pin has no pull resistor inside and must not be left floating. It chooses where the debug port appears | Joined to nothing. megacondenser v5 held it high. By Espressif's table 3-7 its level is ignored as the chip is delivered (it only counts after a one-time setting, `EFUSE_JTAG_SEL_ENABLE`, is burnt) | Leave the copper: the space round the pin is full (pictures looked at, not scanned). Write it into the firmware's rules, below. A reviewer may prefer a 10k pull-up |
-| 3 | **The memory-card lines** (six lines, P4 to contacts 52 to 66). **Partly fixed**: see "The memory card's speed" | A series resistor place on every line and a capacitor place on the clock. Lines within 1.27 mm of the clock's length. Under 50.8 mm in all. Unbroken copper beneath, ground for choice. Ground beside the clock. No change of face | A resistor on the clock only. Data lines within -0.85 to +0.29 mm of the clock: fine. Command line 1.57 mm longer: just over. The card's part alone is 48.6 to 51.0 mm, and the face board adds its own. One via each, at the chip. Beneath them is layer 3, not ground. **Since 2026-11-30 all six run over one piece of 5 V copper for 28 to 34 mm.** At each end they still pass over to 3.3 V copper, and at the chip to the 1.1 V area. Ground on layer 2 is whole under them | The strip is widened (done). Next, if David wants it: capacitors where the lines change copper, resistor places at the P4, the command line's length |
+| 3 | **The memory-card lines** (six lines, P4 to contacts 52 to 66). **Partly fixed**: see "The memory card's speed" | A series resistor place on every line and a capacitor place on the clock. Lines within 1.27 mm of the clock's length. Under 50.8 mm in all. Unbroken copper beneath, ground for choice. Ground beside the clock. No change of face | A resistor on the clock only. Command 0.55 mm longer than the clock, data lines 0.73 to 1.87 mm shorter: two of them just over the limit, which does not matter at the speed chosen. The card's part alone is 48.6 to 51.0 mm, and the face board adds its own. One via each, at the chip. Beneath them is layer 3, not ground. **Since 2026-11-30 all six run over one piece of 5 V copper for 28 to 34 mm, with a capacitor to ground where they leave it.** At each end they still pass over to 3.3 V copper, and at the chip to the 1.1 V area. Ground on layer 2 is whole under them | Done: the strip widened, the capacitor added. Left: resistor places for the other five lines (a re-route of that corner) |
 | 4 | **No ground copper on the two outer faces** | Espressif ask for ground copper beside supply tracks, the clock lines, USB and the card clock | Ground is on layer 2 only, plus two small patches under the chips. Already in the README's open points | For the reviewer. A ground fill on both faces is a job of its own |
 | 5 | **What lies under the two USB pairs** | Raspberry Pi: solid ground straight under the pair, all the way. Espressif: unbroken layer beneath, equal lengths, ground beside | RP2350's pair (underside, 27.4 and 28.4 mm): over 3.3 V for 21.4 mm; for the last 6 mm before the contacts one line has no copper on layer 3 and the other runs over the amp's 5 V area. The P4's pair (to test pads): 30.5 and 25.5 mm, so 5 mm unequal; over 3.3 V, then over the 1.1 V area for the last 1.6 mm | Nothing now. Both are slow USB (12 Mbit/s), which forgives this. The reviewer should know one USB line passes 5.5 mm over the audio supply's copper |
 | 6 | **The P4 clock's neighbours** | Supply vias as far from the clock lines as possible; ground on both sides; ground vias along them | A 3.3 V via 0.90 mm away and a 3.3 V track 0.18 mm away; the spare line IO54 0.20 mm away; two ground vias within 1 mm. No ground copper beside the lines (cause 4) | For the reviewer. Already in the README's open points in part |
@@ -46,6 +46,9 @@ right next to it that carries its current back: for the top face that is layer 2
 
 **David, 2026-11-30: the card will be quite an important part, and high speeds should be possible if we can
 make sure of it.**
+
+**Decided by David the same day: about 20 MB/s is enough.** That is the card's fast 3.3 V mode ("high speed",
+40 MHz). The circuit stays as it is, and the 1.8 V modes stay shut off.
 
 What "speed" can mean here. The modes and clocks are from Espressif's "SDMMC Host Driver" page for the ESP32-P4
 (ESP-IDF "latest", read 2026-11-30 through a page reader). The megabytes are my arithmetic: four lines, one bit
@@ -75,24 +78,41 @@ clock ran 0.2 mm beside it. A line beside the edge of the copper it runs over ha
 clock is the line that matters most. The strip is now 2.6 mm deep there. No track, via or part moved.
 Picture: `img/card_lines_layer3.png`.
 
-| Line | Run closer than 0.25 mm to an edge of the copper beneath it: before | after |
+| Line | Run closer than 0.25 mm to an edge of the copper beneath it: before | now |
 |---|---|---|
 | Clock | 31.1 mm | 5.8 mm |
 | Data 3 | 31.1 mm | 5.7 mm |
-| Data 0, 1, 2 | 6.1, 3.9, 3.9 mm | the same |
-| Command | 6.4 mm | 6.8 mm |
+| Data 0, 1, 2 | 6.1, 3.9, 3.9 mm | 7.1, 3.9, 3.9 mm |
+| Command | 6.4 mm | 7.1 mm |
 
-**What is still open for the 3.3 V "high speed" mode**, in the order I would do it:
+What is left of those runs is where each line crosses from one copper area to the next, at its two ends.
 
-1. Where the lines pass from 5 V copper to 3.3 V copper (near the connector, and where they turn down to the
-   P4) the return current has to change copper. A 100 nF from each supply to ground right there gives it a short
-   way. The 5 V side has one at the connector end (C83). The other three places have none.
-2. Places for a series resistor in the four data lines and the command line, by the P4. There was no room for
-   pull-ups there, so this needs a search. Without them the firmware can still soften the P4's edges (its pin
-   drive strength is settable).
-3. The command line is 1.57 mm longer than the clock; 1.27 mm is allowed.
-4. The face board's part: short, the six lines the same length, over ground, pull-ups at the socket.
-5. None of this can be proven on paper. The proof is a built card, a fast memory card and a scope on the clock.
+**A capacitor where the lines leave the strip (added 2026-11-30).** At x = 35 to 37 the six lines turn down
+towards the P4 and pass from the 5 V copper to the 3.3 V copper. Their return current has to make the same
+change, by way of ground. The 3.3 V side had a capacitor 2 mm away (C47). The 5 V strip had nothing nearer than
+30 mm. C84, 100 nF from 5 V to ground, now stands there on the top face. Its two vias are in the only two
+places near by that clear both faces (found by scanning the whole corner). One new part; no other part, track
+or via moved.
+
+**What is still open for the 3.3 V "high speed" mode**:
+
+1. **The same change of copper near the connector.** The 5 V side has its capacitor there (C83, 1 to 2 mm
+   away). The 3.3 V side has none nearer than about 17 mm. I looked for a place: the top face there is full of
+   the screen's resistors and lines, and the underside of the card lines themselves. None found without moving
+   the screen's parts. The two copper layers lie face to face over the whole card, which already does part of
+   this job. Left as it is.
+2. **Places for a series resistor in the four data lines and the command line**, by the P4. The lines' columns
+   are 0.3 mm apart there, so five more resistors mean routing that corner again. Not done. The clock, the line
+   that needs it most, has its resistor. For the others the firmware can soften the P4's edges (its pin drive
+   strength is settable).
+3. **Lengths.** An earlier figure here left out the 1.0 mm the clock travels through its own resistor. With it
+   the clock is 50.46 mm. Command is 0.55 mm longer: inside Espressif's 1.27 mm. Data 0 and 1 are 1.87 and
+   1.47 mm shorter: outside it. At 40 MHz this does not matter: 1.9 mm is about 12 millionths of a millionth of
+   a second, against a clock tick of 25,000. The rule is written for the 1.8 V modes.
+4. **The face board's part**: short, the six lines the same length, over ground, pull-ups at the socket, and a
+   3.3 V-to-ground capacitor right at the connector.
+5. **None of this can be proven on paper.** The proof is a built card, a fast memory card and a scope on the
+   clock.
 
 ## What was read
 
@@ -185,7 +205,7 @@ A **strapping pin** is one the chip reads once, as it starts, to decide how to s
 | P25 | Memory card on its fixed pins (GPIO39 to 44) | Yes | Met |
 | P26 | A pull-up on every card line | Not on the card: on the face board, by the socket | **Differs** in place. The README already tells the face board |
 | P27 | A series resistor place on every card line; a capacitor place on the clock | 33 ohm on the clock only | **Differs** (cause 3) |
-| P28 | Card pins' supply switchable to 1.8 V for fast cards | Fixed at 3.3 V: four audio and control lines share that supply pin. This was chosen when the circuit was written, to keep the audio pins facing the codec. **It was not put to David as a decision**: see "The memory card's speed" | Not used |
+| P28 | Card pins' supply switchable to 1.8 V for fast cards | Fixed at 3.3 V: four audio and control lines share that supply pin. Chosen when the circuit was written; **confirmed by David on 2026-11-30**, when he said about 20 MB/s is enough | Not used |
 | P29 | USB on GPIO24 and 25, with 22 or 33 ohm close to the chip | 33 ohm, 1.6 and 2.6 mm away | Met |
 | P30 | Protection diodes at the USB socket | The P4's USB ends on two test pads: no socket | Not used |
 | P31 | Camera, display and fast-USB pins may stay open if unused | All open | Met |
@@ -215,7 +235,7 @@ GPIOs the card uses agree with Espressif's tables.
 | L14 | No coils near the crystal | Nearest coil 17 mm | Met |
 | L15 | USB pair: 90 ohm, side by side, equal length | Side by side for 22 mm at 0.15 / 0.20 mm. 5 mm unequal | **Differs** (cause 5) |
 | L16 | USB pair: few vias, unbroken layer beneath, ground beside | Two vias a line. The layer beneath changes once. No ground beside | **Differs** (causes 4, 5) |
-| L17 | Card lines within 1.27 mm of the clock's length | Data -0.85 to +0.29 mm. Command +1.57 mm | **Differs** for one line (cause 3) |
+| L17 | Card lines within 1.27 mm of the clock's length | Command +0.55 mm. Data -0.73, -1.08, -1.47 and -1.87 mm (the clock's 1.0 mm through its resistor counted) | **Differs** for two lines (cause 3). No matter at 40 MHz |
 | L18 | Card lines 50 ohm | 0.15 mm wide, 0.1 mm above layer 3. A textbook formula gives about 50 ohm | Not checked (below) |
 | L19 | Card lines under 50.8 mm in all | 48.6 to 51.0 mm on the card alone | **Differs** (cause 3) |
 | L20 | Card lines: no change of face; unbroken copper beneath | One via each, at the chip. One piece of 5 V copper beneath for 28 to 34 mm (since 2026-11-30); it changes at each end | **Differs** (cause 3) |

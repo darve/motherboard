@@ -120,6 +120,8 @@ BY_NET = [
     (("R", "+3V3", "RP_VREG_AVDD", 0), (30.2, 3.32, (30.2, 0), "F")),
     # the card clock's series resistor: underneath, in the clock's own column on its way up to the lane
     (("R", "P4_SD_CLK", "SD_CLK", 0), (35.55, 5.5, (35.55, 20), "B")),
+    # the 100 nF between 5 V and ground where the card lines leave the 5 V strip: top face, above their columns
+    (("C", "+5V", "GND", "100nF#0"), (35.9, 3.3, 0, "F")),
     (("R", "P4_LRCK", "I2S_LRCK", 0), (39.9, 10.675, (60, 10.675), "F")),
     (("R", "P4_DSDIN", "I2S_DSDIN", 0), (38.0, 11.175, (60, 11.175), "F")),
     (("R", "P4_SCLK", "I2S_SCLK", 0), (39.9, 11.675, (60, 11.675), "F")),
@@ -258,8 +260,10 @@ ISLANDS = [
     # said the card's speed matters). Now all six run over one piece of copper, the nearest edge 0.4 mm from the
     # command line. No via stands in the added band (looked: none), so no join changes layer. x = 35.7 is between
     # the clock's and data line 3's columns, where the lines turn down towards the P4.
-    ("+5V", [(2.6, -0.5), (72.5, -0.5), (72.5, 10.0), (62.0, 10.0), (62.0, 1.8), (35.7, 1.8), (35.7, 3.1), (9.0, 3.1),
-             (9.0, 2.75), (2.6, 2.75)], 2),
+    # The tab at x = 33.9 to 34.9 (down to y = 3.45) holds the 5 V via of the capacitor that stands there
+    # (card_lines_cap): the one place beside the card lines where a via clears both faces.
+    ("+5V", [(2.6, -0.5), (72.5, -0.5), (72.5, 10.0), (62.0, 10.0), (62.0, 1.8), (35.7, 1.8), (35.7, 3.1), (34.9, 3.1),
+             (34.9, 3.45), (33.9, 3.45), (33.9, 3.1), (9.0, 3.1), (9.0, 2.75), (2.6, 2.75)], 2),
     # audio 5 V: in at contacts 36 / 37, under the amp and its capacitors, and nowhere else
     ("+5VA", [(2.6, 9.2), (15.6, 9.2), (15.6, 14.45), (2.6, 14.45)], 2),
     # under the codec's analogue half the third layer is ground too, not 3.3 V ...
@@ -1862,6 +1866,29 @@ class Card:
         T(F, [(29.45, 10.7), (29.95, 10.7), (30.03, 10.62), (31.0, 10.62), (31.2, 10.42), (31.2, 9.55), (31.4, 9.35), (32.55, 9.35),
               (32.75, 9.15), (32.75, 2.45), (33.7, 1.5)], "RP_GPIO25", 0.15)
 
+    def card_lines_cap(self):
+        """The 100 nF between 5 V and ground at the P4 end of the 5 V strip. Top face.
+
+        The six memory-card lines run along the top edge on the underside, over the 5 V strip on layer 3. At
+        x = 35 to 37 they turn down towards the P4 and pass over to the 3.3 V copper. Their return current has to
+        make the same change, through ground. The 3.3 V side has the 1.1 V converter's input capacitor 2 mm away;
+        the 5 V strip had nothing nearer than 30 mm. This capacitor stands above the lines' columns, where the
+        top face is empty. Its vias are in the only two places near by that clear both faces (found with a scan
+        of the whole corner): 5 V to the west, in the tab of the strip made for it; ground to the east, between
+        data line 0's column and the converter."""
+        F = pcbnew.F_Cu
+        T, V = self.track, self.via
+        c = self.find("C", "+5V", "GND", "100nF#0")
+        r = self.find("R", "P4_SD_CLK", "SD_CLK")
+        for ref, pad, x, y in ((c, "1", 35.42, 3.3), (c, "2", 36.38, 3.3), (r, "2", 35.55, 4.99), ("U3", "84", 41.625, 8.375)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        assert self.c.parts[c]["pins"]["1"] == "+5V"
+        T(F, [(34.4, 3.2), (34.9, 3.3), (35.42, 3.3)], "+5V", 0.25)
+        V(34.4, 3.2, "+5V")
+        T(F, [(36.38, 3.3), (37.4, 3.35)], "GND", 0.25)
+        V(37.4, 3.35, "GND")
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -1913,7 +1940,7 @@ class Card:
         """What is printed on the card (the silkscreen), and what is not.
 
         Not printed: the parts' own names (R12, C40 ...). At a size that can be read they are a millimetre high,
-        and this card has 175 parts in 17 square centimetres: the names would lie on pads and on each other.
+        and this card has 176 parts in 17 square centimetres: the names would lie on pads and on each other.
         Each name goes to the fabrication layer instead, small, at its part's centre, where a drawing shows it
         but the card does not. The pictures img/placement_left.png and _right.png show every part by name.
         Printed: a name beside every test pad; the names of the chips and crystals, where a clear place is
@@ -2290,6 +2317,7 @@ if __name__ == "__main__":
     k.supply_test_pads()
     k.loose_grounds()
     k.rp_spare_pad()
+    k.card_lines_cap()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in

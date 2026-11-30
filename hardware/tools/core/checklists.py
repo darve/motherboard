@@ -342,8 +342,10 @@ def p4(b):
     print("  the pair:", b.pair("P4_USB_DP_T", "P4_USB_DM_T"))
     print("  ", b.beneath(("P4_USB_DP_T", "P4_USB_DM_T")))
     print("card lines (chip to edge contact; the face board's part comes on top):")
-    clk = b.length("P4_SD_CLK") + b.length("SD_CLK")
-    print("  clock, both sides of its resistor: %.2f mm; P4_SD_CLK %s; SD_CLK %s" % (clk, b.net("P4_SD_CLK"), b.net("SD_CLK")))
+    rpads = [p for r_, p in b.pads_on("P4_SD_CLK") + b.pads_on("SD_CLK") if r_.startswith("R")]
+    body = b.dist(rpads[0], rpads[1])                      # the clock also travels through its resistor
+    clk = b.length("P4_SD_CLK") + b.length("SD_CLK") + body
+    print("  clock: %.2f mm, of which %.2f mm is across its resistor; P4_SD_CLK %s; SD_CLK %s" % (clk, body, b.net("P4_SD_CLK"), b.net("SD_CLK")))
     for n in ("SD_D0", "SD_D1", "SD_D2", "SD_D3", "SD_CMD"):
         print("  %-6s %s; against the clock %+.2f mm (%+.0f mil)" % (n, b.net(n), b.length(n) - clk, (b.length(n) - clk) / 0.0254))
         print("         ", b.beneath((n,)))
@@ -354,6 +356,9 @@ def p4(b):
         if r_.startswith("R"):
             print("  series %s %s (%s): %.2f mm from pin 84" % (r_, b.value(r_), b.side(r_), b.dist(p, b.pad(U, 84))))
     print("  clock beside command:", b.pair("SD_CLK", "SD_CMD"))
+    print("  capacitors from 5 V to ground (the strip the card lines run over), card frame:", ", ".join(
+        "%s %s %s at (%.1f, %.1f)" % (r_, b.value(r_), b.side(r_), b.xy(b.fps[r_])[0] - 100, b.xy(b.fps[r_])[1] - 100)
+        for r_, p in b.pads_on("+5V") if r_.startswith("C")))
 
 
 def whole(b):

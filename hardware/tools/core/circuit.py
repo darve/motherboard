@@ -308,6 +308,11 @@ def build():
     res("453k", "BUCK_FB", "+3V3", "PWR", near=("U6", 5)); res("100k", "BUCK_FB", GND, "PWR", near=("U6", 5))
     cap("6.8pF", "BUCK_FB", "PWR", near=("U6", 5), to="+3V3")
     cap("10uF/0805", "+5V", "PWR", near=("J1", 73), note="where 5 V comes onto the card")
+    # NEW, 2026-11-30: 100 nF from 5 V to ground where the six memory-card lines leave the 5 V strip. On the
+    # underside they run along the top edge over that strip (layer 3), which is their return path there; its only
+    # other capacitors are at its two ends, the nearer one 30 mm away. David, the same day: the card's speed
+    # matters. Added last among the capacitors, so no other part's name changes.
+    cap("100nF", "+5V", "PWR", near=("U3", 84), note="return path of the memory-card lines, at the P4 end of the 5 V strip")
 
     # ============================================================ NEW: the M.2 edge (key E, 67 contacts)
     c.add("J1", "M.2 key E", "core:M.2_2280-xx-E", {n: (None if n in EDGE_FACE_GROUND else net) for n, net in EDGE.items()},
