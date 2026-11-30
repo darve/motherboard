@@ -252,7 +252,14 @@ RING = {"U1": (0.95, 1.25), "U3": (1.15, 1.35), "U8": (None, 1.25)}
 P4X, P4Y = 46.5, 11.0
 ISLANDS = [
     # logic 5 V: in at contacts 72 / 73, along the top edge to the 3.3 V converter at the far end
-    ("+5V", [(2.6, -0.5), (72.5, -0.5), (72.5, 10.0), (62.0, 10.0), (62.0, 1.8), (9.0, 1.8), (9.0, 2.75), (2.6, 2.75)], 2),
+    # The 5 V strip is 2.6 mm deep (to y = 3.1) from x = 9 to x = 35.7, not 1.3 mm: the six memory-card lines run
+    # along there on the underside at y = 0.9 to 2.6, and this layer is their return path. With the strip's edge at
+    # y = 1.8, data line 3 ran ON the edge and the clock 0.2 mm beside it for 26 mm (found 2026-11-30, when David
+    # said the card's speed matters). Now all six run over one piece of copper, the nearest edge 0.4 mm from the
+    # command line. No via stands in the added band (looked: none), so no join changes layer. x = 35.7 is between
+    # the clock's and data line 3's columns, where the lines turn down towards the P4.
+    ("+5V", [(2.6, -0.5), (72.5, -0.5), (72.5, 10.0), (62.0, 10.0), (62.0, 1.8), (35.7, 1.8), (35.7, 3.1), (9.0, 3.1),
+             (9.0, 2.75), (2.6, 2.75)], 2),
     # audio 5 V: in at contacts 36 / 37, under the amp and its capacitors, and nowhere else
     ("+5VA", [(2.6, 9.2), (15.6, 9.2), (15.6, 14.45), (2.6, 14.45)], 2),
     # under the codec's analogue half the third layer is ground too, not 3.3 V ...

@@ -114,6 +114,22 @@ class Board:
             ", ".join("%s %.1f mm" % kv for kv in l3.most_common()) or "-",
             ", ".join("%s face %.1f mm" % kv for kv in sorted(nog.items())) or "nowhere"))
 
+    def along_edge(self, nets, margin=0.25):
+        """for tracks of these nets on the underside: how many mm run closer than `margin` to an edge of the copper
+        that lies beneath them on layer 3 (or over none at all). A line beside an edge has a poor return path."""
+        mm = 0.0
+        offs = [(margin * math.cos(k * math.pi / 4), margin * math.sin(k * math.pi / 4)) for k in range(8)]
+        for t in self.tracks:
+            if t.GetNetname() not in nets or t.GetLayer() != pcbnew.B_Cu:
+                continue
+            pts = list(self.points(t))
+            each = t.GetLength() / MM / len(pts)
+            for x, y in pts:
+                here = self.filled(pcbnew.In2_Cu, x, y)
+                if not here or any(self.filled(pcbnew.In2_Cu, x + dx, y + dy) != here for dx, dy in offs):
+                    mm += each
+        return mm
+
     def pair(self, a, b):
         """side-by-side run of two nets on the same face: length, usual gap between their edges"""
         A = [(x, y, t.GetLayer(), t.GetWidth() / MM) for t in self.tracks if t.GetNetname() == a for x, y in self.points(t, 0.05)]
@@ -331,7 +347,9 @@ def p4(b):
     for n in ("SD_D0", "SD_D1", "SD_D2", "SD_D3", "SD_CMD"):
         print("  %-6s %s; against the clock %+.2f mm (%+.0f mil)" % (n, b.net(n), b.length(n) - clk, (b.length(n) - clk) / 0.0254))
         print("         ", b.beneath((n,)))
+        print("          closer than 0.25 mm to an edge of the copper beneath it: %.1f mm" % b.along_edge((n,)))
     print("   clock:", b.beneath(("P4_SD_CLK", "SD_CLK")))
+    print("          closer than 0.25 mm to an edge of the copper beneath it: %.1f mm" % b.along_edge(("P4_SD_CLK", "SD_CLK")))
     for r_, p in b.pads_on("P4_SD_CLK"):
         if r_.startswith("R"):
             print("  series %s %s (%s): %.2f mm from pin 84" % (r_, b.value(r_), b.side(r_), b.dist(p, b.pad(U, 84))))
