@@ -1681,8 +1681,10 @@ class Card:
         T(B, [(50.65, 6.97), (52.625, 6.97)], "+3V3", 0.4)
 
     def p4_test_pads(self):
-        """Five of the P4's test pads at the far end: BOOT, READY, IO54, IO0 and EN (the P4's reset).
-        All five are slow lines; each is 30 to 40 mm long. The serial pair (TX, RX) is not drawn: see the README.
+        """Seven of the P4's test pads. Five at the far end: BOOT, READY, IO54, IO0 and EN (the P4's reset); all
+        slow lines, each 26 to 43 mm long. And the serial pair, TX and RX, whose pads stand between the two
+        chips (see build()): TX straight down from the via where its line comes up to the top face, RX
+        straight down from its lane, which is the lowest of the link's four.
 
         BOOT: from its pull-up's via inside the chip's pad row, underneath: down between two capacitors, east
           under the chip in the 0.58 mm between its top row of ground vias and the flash's supply track, on
@@ -1717,6 +1719,19 @@ class Card:
         for net, x, y in (("P4_VDDO_PSRAM", 46.0, 7.37), ("+3V3", 47.75, 7.37), ("CHIP_PU", 40.75, 16.83), ("CHIP_PU", 40.74, 13.62),
                           ("+3V3", 42.87, 13.85), ("+3V3", 42.9, 17.125)):
             assert near(net, x, y), "no %s pad at (%.2f, %.2f) any more" % (net, x, y)
+        # the serial pair: pads between the chips. The TX line's via and the RX lane come from link()
+        pts = lambda t: [(pcbnew.ToMM(q.x) - OX, pcbnew.ToMM(q.y) - OY) for q in ((t.GetPosition(),) if t.Type() == pcbnew.PCB_VIA_T else (t.GetStart(), t.GetEnd()))]
+        tx_via = any(t.Type() == pcbnew.PCB_VIA_T and t.GetNetname() == "P4_U0TXD" and abs(pts(t)[0][0] - 34.0) < 0.02
+                     and abs(pts(t)[0][1] - 4.85) < 0.02 for t in self.board.GetTracks())
+        rx_lane = any(t.Type() != pcbnew.PCB_VIA_T and t.GetNetname() == "P4_U0RXD" and t.GetLayer() == F
+                      and abs(pts(t)[0][1] - 5.05) < 0.02 and abs(pts(t)[1][1] - 5.05) < 0.02
+                      and min(pts(t)[0][0], pts(t)[1][0]) < 35.7 and max(pts(t)[0][0], pts(t)[1][0]) > 35.9 for t in self.board.GetTracks())
+        assert tx_via and rx_lane, "the serial pair's via or lane has moved (via %s, lane %s)" % (tx_via, rx_lane)
+        for label, x, y in (("P4 TX", 33.7, 6.8), ("P4 RX", 35.78, 6.8)):
+            px, py = self.pad(tp[label], "1")
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (label, px, py, x, y)
+        T(F, [(34.0, 4.85), (33.7, 5.15), (33.7, 6.8)], "P4_U0TXD", 0.15)
+        T(F, [(35.78, 5.05), (35.78, 6.8)], "P4_U0RXD", 0.15)
         # BOOT
         T(B, [(46.6, 6.85), (46.6, 7.8), (47.0, 8.2), (47.0, 9.36), (47.2, 9.56), (59.6, 9.56), (59.8, 9.76), (59.8, 18.25),
               (60.0, 18.45), (60.7, 18.45)], "P4_BOOT", 0.15)
@@ -1978,9 +1993,16 @@ def build():
     near_rp = ["GP22", "GP25"]
     for i, label in enumerate(near_rp):
         k.beside(tps[label], (29.6 + 2.1 * (i % 3), 0.0 + 1.5 + 0.0 * i), "F")
+    # The P4's serial pair stands apart, in the open space between the two chips, right under the link's lanes:
+    # no line could reach these two pads in the rows at the far end. (Decided by David, 2026-11-30.) Their two
+    # places in the lower row stay empty, so that every other pad keeps its place.
+    between = {"P4 TX": (33.7, 6.8), "P4 RX": (35.78, 6.8)}
     rest = [r for r in c.parts if c.parts[r]["group"] == "TP" and c.parts[r]["value"] not in near_rp]
     for i, ref in enumerate(rest):
-        k.put(ref, 60.7 + 2.08 * (i % 8), 17.4 + 2.1 * (i // 8), 0, "F")
+        if c.parts[ref]["value"] in between:
+            k.put(ref, between[c.parts[ref]["value"]][0], between[c.parts[ref]["value"]][1], 0, "F")
+        else:
+            k.put(ref, 60.7 + 2.08 * (i % 8), 17.4 + 2.1 * (i // 8), 0, "F")
     return k
 
 
