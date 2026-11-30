@@ -11,16 +11,18 @@ the card **after** that change.
 | | Rules looked at | Met | Differs | Not checked | Not used here |
 |---|---|---|---|---|---|
 | RP2350 (Raspberry Pi) | 22 | 18 | 3 | 1 | 0 |
-| ESP32-P4, the circuit (Espressif) | 32 | 24 | 5 | 0 | 3 |
+| ESP32-P4, the circuit (Espressif) | 33 | 24 | 6 | 0 | 3 |
 | ESP32-P4, the layout (Espressif) | 22 | 10 | 10 | 1 | 1 |
-| **Together** | **76** | **52** | **18** | **2** | **4** |
+| **Together** | **77** | **52** | **19** | **2** | **4** |
 
 - I found nothing that should stop the card from starting up. That is my reading, from drawings only. Nothing
   has been built or measured.
 - The RP2350's regulator, the part Raspberry Pi warn about most, matches their own board to within 0.11 mm.
-- There were 19 differences, from **8 causes**. They are listed next, the ones I would act on first.
-- Cause 1 cost nothing to fix (a capacitor's value) and **is fixed** (2026-11-30, decided by David). That leaves
-  18 differences from 7 causes.
+- The first pass found 19 differences, from **8 causes**. They are listed next, the ones I would act on first.
+- Cause 1 cost nothing to fix (a capacitor's value) and **is fixed** (2026-11-30, decided by David).
+- Reading the parts' own datasheets the same day (see "The parts' fine print") settled four "not checked"
+  points and found **one more difference**: cause 9, a capacitor at the 1.1 V converter. That leaves 19
+  differences from 8 causes.
 
 ## What differs, by cause
 
@@ -38,6 +40,8 @@ right next to it that carries its current back: for the top face that is layer 2
 | 7 | **Two parts stand by the wrong chip** (RP2350's flash) | The flash's 100 nF at the flash. The select line's two resistors "close to the flash" | The 100 nF (C15) is 5.57 mm from the flash and 0.4 mm from the RP2350's pins (theirs: 2.54 mm). The resistors are 0.6 and 1.7 mm from the RP2350, 6 to 7 mm from the flash. The branch they hang on is 1.3 mm long, which is what the rule is for | The capacitor is already in the README's open points. The resistors are fine as they are |
 | 8 | **Small ones** on the P4 | (a) Reset line as short as possible. (b) Places for 0 ohm resistors in the flash lines. (c) Supply tracks 0.25 to 0.64 mm wide | (a) 60 mm of track: it runs to its test pad at the far end. The 1 uF that guards it is 2.0 mm from the pin. (b) None; the lines are 5.9 to 11.1 mm. (c) Each supply pin has 0.6 to 1.2 mm of 0.2 mm track to its via (the pin itself is 0.2 mm wide), then a whole copper area. The 1.1 V area has a 0.45 mm neck at pin 91 (in the README) | Nothing |
 
+| 9 | **The 1.1 V converter's output capacitors** (found in the converter's own datasheet) | Espressif: follow the converter maker's datasheet for coil and capacitors. Texas Instruments' table: for outputs under 1.2 V, a 2.2 uH coil with 2 x 22 uF is the proven combination | 2.2 uH with 22 uF + 10 uF (32 uF), as megacondenser v5 has | For the reviewer. Changing C49 from 10 uF to 22 uF in the same 0603 size would match the table and move no copper. Not done |
+
 ## What was read
 
 | Document | Version | How |
@@ -47,6 +51,11 @@ right next to it that carries its current back: for the top face that is layer 2
 | Raspberry Pi's "RP2350A minimal" KiCad board | R4-S1 | **Measured**, with the same script as the card |
 | Espressif, "ESP Hardware Design Guidelines", ESP32-P4: "Schematic Checklist" and "PCB Layout Design" | "latest" on 2026-11-28 | Text copies saved 2026-11-28. On 2026-11-30 the addresses I tried gave "not found", so they were **not read again** |
 | Espressif, "ESP32-P4 Series Datasheet" | v0.7, 2026-07-14, still marked preliminary | Text copy saved 2026-11-28 |
+| Raspberry Pi's parts list for their minimal board | R4-S1, made 2026-07-08 | The file that comes with their KiCad board |
+| Texas Instruments, TLV62569 datasheet | SLVSDG1C, revised Oct 2017 | Fetched 2026-11-30 from ti.com, all 30 pages as text |
+| Winbond, W25Q128JV datasheet | Revision M, 24 Dec 2024 | Fetched 2026-11-30 (a distributor's copy), as text |
+| Samsung, characteristic sheet for CL05A475MP5NRNC | One page of graphs, "typical data" | Fetched 2026-11-30 (a distributor's copy); values read off the graphs by eye |
+| LCSC's and JLCPCB's pages for six part numbers | As on 2026-11-30 | Through a web search and a page reader, not seen directly |
 
 ## How it was checked
 
@@ -107,15 +116,15 @@ A **strapping pin** is one the chip reads once, as it starts, to decide how to s
 | P9 | 1.1 V: 10 uF at the source, 100 nF at each of the four pins | 22 uF and 10 uF at the converter; 100 nF at 1.25 to 1.32 mm | Met |
 | P10 | Pins 75 and 77: 10 uF and 100 nF each | 100 nF at 1.7 and 1.4 mm. The 10 uF are 3.6 and 3.5 mm away | Met. "Close" is 3.5 mm here |
 | P11 | 1 uF on each of the chip's four regulator outputs (pins 71 to 74) | 1.25 to 1.30 mm; pin 74's is 3.25 mm away. Pins 73 and 74 feed nothing here | Met |
-| P12 | With a 3.3 V flash the chip's supply must stay above the flash's lowest voltage plus the drop in the chip's switch | 3.3 V against 2.7 V + 25 mA x 3 ohm = 2.78 V | Met. The flash's two figures are from memory of Winbond's sheet |
-| P13 | The 1.1 V converter is one of six named parts; its enable and feedback go to the chip; its input is the chip's own 3.3 V | TLV62569DBVR, on the list. Both wired. Same 3.3 V | Met. That the shop's part is exactly that one: not re-checked |
+| P12 | With a 3.3 V flash the chip's supply must stay above the flash's lowest voltage plus the drop in the chip's switch | 3.3 V against 2.7 V + 25 mA x 3 ohm = 2.78 V | Met. Checked in Winbond's sheet: at most 25 mA; 2.7 V up to 104 MHz. At 133 MHz the flash wants 3.0 V, which makes 3.08 V: still met |
+| P13 | The 1.1 V converter is one of six named parts; its enable and feedback go to the chip; its input is the chip's own 3.3 V | TLV62569DBVR, on the list. Both wired. Same 3.3 V | Met. The shop's part is exactly TLV62569DBVR, and TI's datasheet has no output-drain function |
 | P14 | Reset pin never open; 10k and 1 uF to delay it; a reset chip if the supply is slow | 10k and 1 uF (10 ms; 0.05 ms is asked). A reset chip with a 2.93 V threshold as well | Met |
 | P15 | Reset counts as low below a quarter of the supply (0.83 V) | The RP2350 pulls it down through 1k against the 10k: 0.30 V | Met |
 | P16 | Reset line as short as possible | 60 mm | **Differs** (cause 8) |
 | P17 | Flash wired pin for pin as their table | All six lines agree | Met |
 | P18 | Pull-up on the flash's select line; 100 nF at the flash | 0.51 mm and 0.48 mm from the flash | Met |
 | P19 | Places for 0 ohm resistors in the flash lines | None | **Differs** (cause 8) |
-| P20 | 40 MHz crystal, within 10 ppm, load capacitors to suit | 40 MHz, 10 ppm, 15 pF asked; 2 x 22 pF gives 11 pF plus the board's few pF. Espressif say to trim after testing | Met as recorded (below) |
+| P20 | 40 MHz crystal, within 10 ppm, load capacitors to suit | 40 MHz, 10 ppm, 15 pF asked; 2 x 22 pF gives 11 pF plus the board's few pF. Espressif say to trim after testing | Met, on the shop's page (below) |
 | P21 | Serial port 0 on GPIO37 and 38 | Yes: the link to the RP2350, and two test pads | Met |
 | P22 | GPIO35 (boot): a pull-up, and no big capacitor | 10k, 0.50 mm from the pin. No capacitor | Met |
 | P23 | GPIO36: high, for loading firmware | 10k pull-up, 0.53 mm from the pin | Met |
@@ -128,6 +137,7 @@ A **strapping pin** is one the chip reads once, as it starts, to decide how to s
 | P30 | Protection diodes at the USB socket | The P4's USB ends on two test pads: no socket | Not used |
 | P31 | Camera, display and fast-USB pins may stay open if unused | All open | Met |
 | P32 | Rules for ADC, touch, Ethernet, extra SPI, the 32 kHz crystal | None of these is on the card | Not used |
+| P33 | Coil and capacitors of the 1.1 V converter as its maker's datasheet says | Coil 2.2 uH and input 4.7 uF as TI's. Output 22 uF + 10 uF, where TI's table has 2 x 22 uF for outputs under 1.2 V | **Differs** (cause 9) |
 
 The P4's pin numbers themselves were compared too: every supply pin, the flash pins, the crystal pins and all 24
 GPIOs the card uses agree with Espressif's tables.
@@ -159,16 +169,30 @@ GPIOs the card uses agree with Espressif's tables.
 | L21 | Ground beside the card clock | None. Command and data line 3 run 0.25 mm either side of it for 35 mm | **Differs** (causes 3, 4) |
 | L22 | Rules for touch pads and the camera and display lines | Not on the card | Not used |
 
+## The parts' fine print (looked up 2026-11-30)
+
+The first pass left these as "not checked". An earlier note called them five parts; they are four, and two
+more were looked at on the way.
+
+| Part | What the makers ask | What the sheets say | Verdict |
+|---|---|---|---|
+| **4.7 uF, 0402**: C9, C11, C12, C13 at the RP2350 (shop no. C23733) | In: at least 4.7 uF, under 50 milliohm. Out: 4.7 uF within 20 %, under 250 milliohm and 6 nH | Samsung CL05A475MP5NRNC: 4.7 uF, 20 %, 10 V, X5R. Off Samsung's graphs (typical): about 20 milliohm at 100 kHz and 3 milliohm at 1 MHz; resonance near 3.5 MHz, which works out at about 0.4 nH | Met |
+| The same part, under voltage | (Raspberry Pi give no figure) | Off Samsung's graph: at 1.1 V it keeps about 85 % of its value; **at 3.3 V about 40 %**. So the input capacitor C11 works as about 1.9 uF. Raspberry Pi's own part is the same kind (0402, X5R, 6.3 V). The card also has 10 uF (C14) 2.2 mm away, which theirs has not | For the reviewer to know |
+| **40 MHz crystal** Y2 (C9010) | Within 10 ppm | YXC X322540MPB4SI. The shop's page: 10 ppm at room temperature, 20 ppm more from -40 to 85 C, 15 pF, 40 ohm | Met, on the shop's page |
+| **Converter** U5 and U6 (C141836) | One of Espressif's six proven parts, exactly, and it must not drain its output when switched off | The shop's part is Texas Instruments TLV62569DBVR. TI's datasheet lists two kinds only, plain and "P" (with a power-good pin). It describes no output drain: in all 30 pages the word "discharge" comes up only for static electricity | Met |
+| The same, as the 3.3 V converter U6 | (not in the two makers' checklists) | TI: made for 10 to 47 uF at its output; proven with up to 2 x 22 uF. The card has 2 x 22 uF at the converter, and about 76 uF more spread over the card as the chips' own capacitors (less under voltage) | For the reviewer |
+| **Flash** U2 and U4 (C190862) | P4's supply above the flash's lowest voltage plus 3 ohm times its current | Winbond W25Q128JV: 2.7 to 3.6 V up to 104 MHz; 3.0 to 3.6 V at 133 MHz; 25 mA at most | Met: 2.78 V needed (3.08 V at 133 MHz), 3.3 V there |
+| **12 MHz crystal** Y1 (C20625731) | ABM8-272-T3 | The shop's part is Abracon ABM8-272-T3: 10 pF, 50 ohm, 30 ppm | Met |
+| **RP2350's coil** L1 (C42411119) | AOTA-B201610S3R3-101-T; under 250 milliohm; at least 1.5 A | The shop's part is that one: 3.3 uH, 115 milliohm, 2.4 A (shop's figures; one distributor says 140 milliohm at most) | Met |
+
 ## Not checked
 
 - **The pictures in Espressif's pages.** My copies are text only. The reference circuit, the crystal's layout
   picture and the converter's circuit were not seen. Part values were compared with their text and with
   megacondenser v5, which was drawn from that reference.
 - **Whether Espressif's pages changed after 2026-11-28.**
-- **The fine print of five parts**, against the shop's own pages: the 4.7 uF capacitors at the RP2350's regulator
-  and at its pin 23, four of one part (Raspberry Pi ask for 20 % and low resistance); the 40 MHz crystal's 10 ppm and 15 pF; that the shop's
-  TLV62569DBVR is exactly that part and not a look-alike that drains its output; the flash's lowest voltage and
-  current.
+- **The 40 MHz crystal's own datasheet.** The shop's file would not open. Its figures are the shop's page only.
+- **Raspberry Pi's own 4.7 uF part** (Murata GRM155R60J475ME47D): its curves were not read, only the card's part's.
 - **Track impedance.** Only by a textbook formula, for 0.1 mm between the outer layer and the next: about 93 ohm
   for the pairs, about 50 ohm for a single line. JLCPCB's own calculator was not used. The figure holds only if
   the board is ordered on the JLC04081H-3313 build the README names.

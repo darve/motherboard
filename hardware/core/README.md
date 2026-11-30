@@ -21,8 +21,8 @@ the card, by decision. Three test pads were taken out along the way and two were
 all decided by David: see "Known open points". The labels are printed and KiCad's check has no warnings left.
 The circuit drawing is made (2026-11-30): `core_circuit.pdf`. KiCad finds the drawing and the board equal,
 part by part and pad by pad. The two chip makers' checklists have been gone through against the card
-(2026-11-30): `CHECKLISTS.md`. Nothing found that should stop it starting up; 18 places differ from the makers'
-advice, for the reviewer. A nineteenth was put right the same day: the capacitor at the RP2350's pin 23 is
+(2026-11-30): `CHECKLISTS.md`. Nothing found that should stop it starting up; 19 places differ from the makers'
+advice, for the reviewer. One more was put right the same day: the capacitor at the RP2350's pin 23 is
 4.7 uF now, not 100 nF. Still to do: a person's review.**
 
 **Supply and ground, 2026-11-29.** The board had 180 supply and ground joins to make. Two went with the two
@@ -61,7 +61,7 @@ the board. It is not updated by hand routing.
 | `../tools/core/mksch.py` | **Draws the circuit** as KiCad sheets, straight from `circuit.py`: it adds no connection of its own. With `--check FILE` it compares a netlist KiCad exported from the drawing with `circuit.py`, pin by pin. The writer is adapted from megacondenser's (`hardware/tools/v4/schgen.py`). `pin_names.json` and `sch_symbols.txt` beside it hold the chips' pin names and the few stock symbols the sheets use |
 | `core.kicad_sch`, `core_rp.kicad_sch`, `core_p4.kicad_sch`, `core_audio.kicad_sch`, `core_power.kicad_sch` | **The circuit drawing**: a cover sheet and four sheets. Made by `mksch.py`. Do not edit by hand: change `circuit.py` and run the script |
 | `core_circuit.pdf` | The same drawing as a PDF, five A3 pages, for reading without KiCad |
-| `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): 76 rules from Raspberry Pi and Espressif, each with what the card does and a measured number. 52 met, 18 differ (7 causes), 2 not checked, 4 not used. Homework for the person's review, not the review |
+| `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): 76 rules from Raspberry Pi and Espressif, each with what the card does and a measured number. 77 rules now: 52 met, 19 differ (8 causes), 2 not checked, 4 not used. The parts' own datasheets were read for it too. Homework for the person's review, not the review |
 | `../tools/core/checklists.py`, `checklists_measured.txt` | The script that measures the board for `CHECKLISTS.md` (it only reads), and its print-out. Given Raspberry Pi's own minimal board as well, it measures the RP2350's regulator on both |
 | `lib/core.kicad_sym`, `sym-lib-table`, `fp-lib-table` | The card's own symbols (written by `mksch.py`), and the two tables that tell KiCad where the card's symbols and footprints are, so the project opens with no library setup |
 | `../tools/core/kept_places.json` | Where the placement search put each small part that has no place written in `mkboard.py`. The tracks are drawn round those places, so the script reads this file and puts each part back where it was. Without it, taking one part away lets its neighbours shuffle along. To have a part searched for again, delete its line |
@@ -364,7 +364,7 @@ The card leaves these to the board it plugs into:
 4. ~~Silkscreen.~~ Laid out 2026-11-30: names on the test pads, the chips and the card. Part names and
    contact numbers are not printed (see Stage 1 and "Known open points").
 5. A person's review, against Raspberry Pi's and Espressif's checklists. The homework is done: `CHECKLISTS.md`
-   has every rule, what the card does, and the 18 places where it differs. The one that was free to fix (4.7 uF
+   has every rule, what the card does, and the 19 places where it differs. The one that was free to fix (4.7 uF
    instead of 100 nF at the RP2350's pin 23) was done on 2026-11-30.
 
 ## Known open points
@@ -378,7 +378,9 @@ The card leaves these to the board it plugs into:
   clock and command mostly over 3.3 V, each crossing two to four gaps between copper areas. Only the clock has a
   series resistor. The card's part alone is 48.6 to 51.0 mm; Espressif would like under 50.8 mm in all. (4) The
   RP2350's USB pair runs over 3.3 V, and for its last 6 mm one line has nothing on layer 3 and the other runs
-  over the amp's 5 V area. (5) The P4's reset line is 60 mm long, because it runs to its test pad.
+  over the amp's 5 V area. (5) The P4's reset line is 60 mm long, because it runs to its test pad. (6) The 1.1 V converter has 22 uF + 10 uF at
+  its output. Texas Instruments' table proves 2 x 22 uF for outputs under 1.2 V. A 22 uF in C49's 0603 size would
+  match it without moving copper; not changed.
 - **The circuit drawing**, for the reviewer. (1) It has no wires: every connection is by name, each chip is a
   box with its maker's pin names, and each small part is one line of a list. It is laid out by a script, in
   the order of the nets, not by function as a person would draw it. (2) On the board, the 58 pads of pins that
