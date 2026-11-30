@@ -322,6 +322,30 @@ def p4(b):
         return min(math.hypot(x - u, yy - v) for u, v in cl)
     near = sorted((to_clock(*b.xy(v)), v.GetNetname()) for v in b.vias)
     print("  vias within 1.5 mm of a clock track's middle:", ", ".join("%s %.2f" % (n, d) for d, n in near if d <= 1.5))
+    print("  ground vias within 1.0 mm of a clock track's middle: %d; within 2.0 mm: %d" % (
+        sum(1 for d, n in near if n == "GND" and d <= 1.0), sum(1 for d, n in near if n == "GND" and d <= 2.0)))
+    # ground copper on the top face beside the clock tracks: look 0.4 mm to each side of every point of them.
+    # Points inside a part's own pad are left out: there can be no copper beside the line there.
+    fpads = [b.box([p]) for f in b.fps.values() for p in f.Pads() if p.IsOnLayer(pcbnew.F_Cu)]
+    for label, nets_ in (("from the 0 ohm parts to the crystal and its capacitors", ("P4_XTAL_XI", "P4_XTAL_XO")),
+                         ("from the chip's pins to the 0 ohm parts", ("P4_XTAL_P", "P4_XTAL_N"))):
+        side = [0.0, 0.0, 0.0]
+        for t in b.tracks:
+            if t.GetNetname() not in nets_:
+                continue
+            s_, e_ = t.GetStart(), t.GetEnd()
+            ln = math.hypot(e_.x - s_.x, e_.y - s_.y)
+            if ln == 0:
+                continue
+            nx, ny = -(e_.y - s_.y) / ln * 0.4, (e_.x - s_.x) / ln * 0.4
+            pts = list(b.points(t, 0.05))
+            each = t.GetLength() / MM / len(pts)
+            for x, yy in pts:
+                if any(r[0] <= x <= r[2] and r[1] <= yy <= r[3] for r in fpads):
+                    continue
+                side[sum("GND" in b.filled(pcbnew.F_Cu, x + sx * nx, yy + sx * ny) for sx in (1, -1))] += each
+        print("  ground copper on the top face 0.4 mm beside the clock tracks, %s (%.1f mm outside pads): both sides %.1f mm, one side %.1f mm, neither %.1f mm" % (
+            label, sum(side), side[2], side[1], side[0]))
     tr = {}
     for t in b.tracks:
         if t.GetLayer() == pcbnew.F_Cu and t.GetNetname() not in clock:

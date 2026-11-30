@@ -133,7 +133,10 @@ crystal (Y2):
   pad 3 load capacitor: C53 22pF top 1.64
   inside the crystal's outline: tracks [('GND', 'top'), ('P4_XTAL_XI', 'top'), ('P4_XTAL_XO', 'top')]; vias 0; parts underneath []
   ground on layer 2 under the crystal's outline: 100%
-  vias within 1.5 mm of a clock track's middle: GND 0.60, GND 0.65, P4_GPIO54 0.76, +3V3 0.90, CHIP_PU 1.05, +3V3 1.08, +3V3 1.28
+  vias within 1.5 mm of a clock track's middle: GND 0.50, GND 0.50, GND 0.50, GND 0.51, GND 0.51, GND 0.55, GND 0.59, GND 0.60, GND 0.62, GND 0.65, GND 0.73, P4_GPIO54 0.76, +3V3 0.90, CHIP_PU 1.05, +3V3 1.08, +3V3 1.28, GND 1.45
+  ground vias within 1.0 mm of a clock track's middle: 11; within 2.0 mm: 15
+  ground copper on the top face 0.4 mm beside the clock tracks, from the 0 ohm parts to the crystal and its capacitors (9.6 mm outside pads): both sides 6.7 mm, one side 2.4 mm, neither 0.4 mm
+  ground copper on the top face 0.4 mm beside the clock tracks, from the chip's pins to the 0 ohm parts (3.8 mm outside pads): both sides 0.0 mm, one side 0.0 mm, neither 3.8 mm
   other top-face tracks closer than 0.5 mm to a clock track (edge to edge): +3V3 0.18, P4_GPIO54 0.20, AUD_SDA 0.30, GND 0.40
   coils and beads, distance from the crystal's middle: L1 17.3, L2 17.8, L3 31.6, FB1 29.8, FB2 29.4, FB3 27.7
 the P4's own USB pair (to test pads):
@@ -167,10 +170,11 @@ card lines (chip to edge contact; the face board's part comes on top):
   capacitors from 5 V to ground (the strip the card lines run over), card frame: C79 10uF top at (67.0, 4.8), C83 10uF top at (6.6, 1.5), C84 100nF top at (35.9, 3.3)
 ============================== the whole card
 track pieces per layer: {'F.Cu': 757, 'B.Cu': 576} (layers 2 and 3 carry none)
+  copper area GND          on F.Cu   26.4 mm2, x 34.3 to 41.0, y 13.0 to 21.8
   copper area GND          on B.Cu   10.5 mm2, x 24.4 to 27.6, y 8.7 to 11.9
   copper area GND          on B.Cu   31.1 mm2, x 43.4 to 49.6, y 8.0 to 14.0
   copper area GND          on In1.Cu 1521.4 mm2, x 2.6 to 80.5, y -0.5 to 22.5
-  copper area +3V3         on In2.Cu 1050.8 mm2, x 2.6 to 80.5, y -0.5 to 22.5
+  copper area +3V3         on In2.Cu 1044.5 mm2, x 2.6 to 80.5, y -0.5 to 22.5
   copper area +3V3A        on In2.Cu 20.9 mm2, x 6.3 to 13.3, y 15.0 to 18.1
   copper area +5V          on In2.Cu 208.0 mm2, x 2.6 to 72.5, y -0.5 to 10.0
   copper area +5VA         on In2.Cu 58.4 mm2, x 2.6 to 15.6, y 9.2 to 14.5

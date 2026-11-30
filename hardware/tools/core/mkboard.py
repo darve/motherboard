@@ -540,7 +540,9 @@ class Card:
                 self.beside(ref, (px + nx * 2.0, py + ny * 2.0), "B")
 
     # ---- copper that does not depend on routing: the planes, and the ground vias under the chips
-    def zone(self, net, layer, pts, prio=0):
+    def zone(self, net, layer, pts, prio=0, spokes=False, drop_islands=False):
+        """A copper area. spokes: join pads through four narrow spokes, not all round (kinder to soldering).
+        drop_islands: leave out any piece of the area that joins nothing."""
         z = pcbnew.ZONE(self.board)
         z.SetLayer(layer)
         z.SetNet(self.net[net])
@@ -549,10 +551,14 @@ class Card:
         o.NewOutline()
         for x, y in pts:
             o.Append(MM(OX + x), MM(OY + y))
-        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL if spokes else pcbnew.ZONE_CONNECTION_FULL)
+        if spokes:
+            z.SetThermalReliefGap(MM(0.15))
+            z.SetThermalReliefSpokeWidth(MM(0.25))
         z.SetLocalClearance(MM(0.2))
         z.SetMinThickness(MM(0.15))
-        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_NEVER)   # nothing is routed yet: keep every island
+        # the planes: nothing is routed when they are made, so keep every island
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS if drop_islands else pcbnew.ISLAND_REMOVAL_MODE_NEVER)
         self.board.Add(z)
 
     def via(self, x, y, net, size=0.45, drill=0.2):
@@ -1889,6 +1895,94 @@ class Card:
         T(F, [(36.38, 3.3), (37.4, 3.35)], "GND", 0.25)
         V(37.4, 3.35, "GND")
 
+    def crystal_ground(self):
+        """Ground copper on the top face round the P4's crystal and its two clock lines, and ground vias through
+        it. Espressif's layout rules ask for both ("the two sides of the clock trace should be surrounded by
+        ground copper", "ground vias stitching around the clock trace"), and their layout picture shows about
+        twenty vias there. Added 2026-11-30, decided by David. The P4 makes its sound clock from this crystal.
+
+        The copper is one area from the bundle of lines west of the crystal to the P4's pin row. KiCad cuts it
+        back 0.2 mm from every other line and pad, and pieces that join nothing are left out. Pads join it
+        through spokes.
+        The vias are chosen by a scan, after every other via on the card is in place: each stands clear of all
+        other copper on both faces, off every pad, not under the crystal, at least 0.5 mm from a clock line's
+        middle and 1.2 mm from the next ground via (so the 3.3 V layer keeps 0.35 mm of copper between the
+        holes it has to leave round them). Nearest the clock lines first, then round the crystal, then wherever
+        the rest of the area has room.
+        Returns how many vias it placed."""
+        X0, Y0, X1, Y1 = 34.3, 12.95, 41.0, 21.8
+        self.zone("GND", pcbnew.F_Cu, [(X0, Y0), (X1, Y0), (X1, Y1), (X0, Y1)], spokes=True, drop_islands=True)
+        CLOCK = ("P4_XTAL_XI", "P4_XTAL_XO", "P4_XTAL_P", "P4_XTAL_N")
+        R = 0.225
+        mm = pcbnew.ToMM
+        segs, clock, vias, pads = [], [], [], []
+        for t in self.board.GetTracks():
+            if t.Type() == pcbnew.PCB_VIA_T:
+                vias.append((mm(t.GetPosition().x) - OX, mm(t.GetPosition().y) - OY, t.GetNetname()))
+                continue
+            s = (mm(t.GetStart().x) - OX, mm(t.GetStart().y) - OY, mm(t.GetEnd().x) - OX, mm(t.GetEnd().y) - OY, mm(t.GetWidth()) / 2)
+            if t.GetNetname() in CLOCK:
+                clock.append(s)
+            if t.GetNetname() != "GND":
+                segs.append(s)
+        for fp in self.board.GetFootprints():
+            for p in fp.Pads():
+                bb = p.GetBoundingBox()
+                pads.append((mm(bb.GetLeft()) - OX, mm(bb.GetTop()) - OY, mm(bb.GetRight()) - OX, mm(bb.GetBottom()) - OY))
+        near = lambda r: r[2] > X0 - 1 and r[0] < X1 + 1 and r[3] > Y0 - 1 and r[1] < Y1 + 1
+        segs = [s for s in segs if near((min(s[0], s[2]), min(s[1], s[3]), max(s[0], s[2]), max(s[1], s[3])))]
+        pads = [r for r in pads if near(r)]
+        assert len(clock) >= 10, "the P4's clock lines are not drawn yet"
+        xs = [v for q in self.fp["Y2"].Pads() for v in (mm(q.GetBoundingBox().GetLeft()) - OX, mm(q.GetBoundingBox().GetRight()) - OX)]
+        ys = [v for q in self.fp["Y2"].Pads() for v in (mm(q.GetBoundingBox().GetTop()) - OY, mm(q.GetBoundingBox().GetBottom()) - OY)]
+        body = (min(xs), min(ys), max(xs), max(ys))                 # the crystal: nothing goes under it
+
+        def to_seg(x, y, s):
+            ax, ay, bx, by = s[:4]
+            dx, dy = bx - ax, by - ay
+            ll = dx * dx + dy * dy
+            t = 0 if ll == 0 else max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / ll))
+            return math.hypot(x - ax - t * dx, y - ay - t * dy)
+
+        def to_rect(x, y, r):
+            return math.hypot(max(r[0] - x, 0, x - r[2]), max(r[1] - y, 0, y - r[3]))
+
+        def clear(x, y):
+            if not (X0 + 0.45 <= x <= X1 - 0.45 and Y0 + 0.45 <= y <= min(Y1, W - 0.5) - 0.3):
+                return False
+            if to_rect(x, y, body) < 0.3:
+                return False
+            if any(to_seg(x, y, s) - s[4] < R + 0.2 for s in segs):          # other lines, both faces
+                return False
+            if any(to_rect(x, y, r) < R + 0.15 for r in pads):               # off every pad, both faces
+                return False
+            return all(math.hypot(x - vx, y - vy) >= (1.2 if n == "GND" else 0.75) for vx, vy, n in vias)
+
+        cands = []
+        y = Y0
+        while y <= Y1:
+            x = X0
+            while x <= X1:
+                if clear(x, y):
+                    dc = min(to_seg(x, y, s) for s in clock)
+                    db = to_rect(x, y, body)
+                    if 0.5 <= dc <= 1.4:
+                        cands.append((0, round(dc, 2), round(x, 2), round(y, 2)))
+                    elif db <= 1.0:
+                        cands.append((1, round(db, 2), round(x, 2), round(y, 2)))
+                    elif dc >= 0.5:
+                        cands.append((2, round(dc, 2), round(x, 2), round(y, 2)))    # the rest of the area
+                x += 0.05
+            y += 0.05
+        placed = []
+        for _, _, x, y in sorted(cands):
+            if clear(x, y):                                         # the vias placed so far count now
+                self.via(x, y, "GND")
+                vias.append((x, y, "GND"))
+                placed.append((x, y))
+        self.crystal_vias = placed
+        return len(placed)
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -2320,6 +2414,7 @@ if __name__ == "__main__":
     k.card_lines_cap()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
+    xtal_vias = k.crystal_ground()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
                                                 [c for r in CONTACT_ROWS for c in r[1]] + list(CONTACT_GND) + list(CONTACT_BRIDGE) + [1, 2, 3, 23])]
     k.planes()
@@ -2356,6 +2451,8 @@ if __name__ == "__main__":
             print("   %-10s %-40s %s" % (net, " ".join(names)[:40], why))
     print("   and %d contacts of the connector, left on purpose" % sum(1 for n in not_joined if n[1][0].split(".")[0] == "J1"))
     print("connector: %d supply and ground contacts joined to their planes, and 4 more in the audio corner (1, 2, 3, 23)" % contacts)
+    print("P4 crystal: ground copper on the top face round it and its clock lines, %d ground vias through it: %s" % (
+        xtal_vias, " ".join("(%.2f,%.2f)" % v for v in k.crystal_vias)))
     json.dump({"vias": [[n, r, p, round(x, 3), round(y, 3)] for n, r, p, x, y in joined], "not_joined": not_joined},
               open(os.path.join(out, "joins.json"), "w"), indent=0)
     k.picture(os.path.join(out, "img", "placement.png"))
