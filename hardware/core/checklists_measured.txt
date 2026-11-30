@@ -55,8 +55,8 @@ USB:
   USB_DP 27.41 mm (under 27.41), 0 vias, width 0.15-0.15
   USB_DM 28.39 mm (under 28.39), 0 vias, width 0.15-0.15
   the pair: side by side for 27.0 mm; gap between edges 0.20 mm for 70% of that
-  USB_DP: layer 3 under the underside tracks: +3V3 21.4 mm, no copper 6.0 mm; no ground on layer 2: under face 1.1 mm
-  USB_DM: layer 3 under the underside tracks: +3V3 21.4 mm, +5VA 5.5 mm, no copper 1.5 mm; no ground on layer 2: under face 1.1 mm
+  USB_DP: layer 3 under the underside tracks: +3V3 26.3 mm, no copper 1.1 mm; no ground on layer 2: under face 1.1 mm
+  USB_DM: layer 3 under the underside tracks: +3V3 27.3 mm, no copper 1.1 mm; no ground on layer 2: under face 1.1 mm
 ============================== ESP32-P4 (U3)
 supply pins: nearest capacitors; the track on the pin and how far its first via is:
   pin   9 VDD_LP       +3V3          C19 100nF under 1.25, C18 10uF under 1.25            track [0.2] mm, via at 0.72
@@ -176,9 +176,65 @@ track pieces per layer: {'F.Cu': 766, 'B.Cu': 576} (layers 2 and 3 carry none)
   copper area GND          on B.Cu   10.5 mm2, x 24.4 to 27.6, y 8.7 to 11.9
   copper area GND          on B.Cu   31.1 mm2, x 43.4 to 49.6, y 8.0 to 14.0
   copper area GND          on In1.Cu 1521.4 mm2, x 2.6 to 80.5, y -0.5 to 22.5
-  copper area +3V3         on In2.Cu 1044.5 mm2, x 2.6 to 80.5, y -0.5 to 22.5
+  copper area +3V3         on In2.Cu 1050.4 mm2, x 2.6 to 80.5, y -0.5 to 22.5
   copper area +3V3A        on In2.Cu 20.9 mm2, x 6.3 to 13.3, y 15.0 to 18.1
   copper area +5V          on In2.Cu 208.0 mm2, x 2.6 to 72.5, y -0.5 to 10.0
-  copper area +5VA         on In2.Cu 58.4 mm2, x 2.6 to 15.6, y 9.2 to 14.5
+  copper area +5VA         on In2.Cu 52.3 mm2, x 2.6 to 15.6, y 9.2 to 14.5
   copper area GND          on In2.Cu 57.2 mm2, x 2.6 to 15.3, y 14.7 to 22.5
   copper area P4_VDD_HP    on In2.Cu 77.6 mm2, x 39.4 to 54.0, y 1.9 to 17.6
+============================== part heights
+under the card: 97 bought parts, 24 kinds. The study's limit: 1.5 mm
+  1.45 mm  read     10uF           C_0805_2012Metric      C15850     x2  C56 C76   [Samsung's page for CL21A106KAYNNNE: 1.25 +-0.20]
+  1.45 mm  read     LP5907MFX-3.3  SOT-23-5               C80670     x1  U10   [TI's drawing DBV0005A for the LP5907: 1.45 at most]
+  1.10 mm  read     600R 1.5A      L_0805_2012Metric      C21286     x2  FB1 FB2   [FH's sheet for CBW201209: 0.9 +-0.2]
+  1.10 mm  read     NS4150B        MSOP-8_3x3mm_P0.65mm   C189961    x1  U9   [Nsiway's NS4150B sheet V1.1, MSOP-8: A = 1.10 at most]
+  0.95 mm  read     600R           L_0603_1608Metric      C85833     x1  FB3   [Murata's sheet for BLM18..SN1: 0.8 +-0.15]
+  0.90 mm  read     10uF           C_0603_1608Metric      C19702     x5  C18 C25 C27 C29 C49   [Samsung's page for CL10A106KP8NNNC: 0.80 +-0.10]
+  0.90 mm  read     4.7uF          C_0603_1608Metric      C19666     x3  C33 C47 C69   [Samsung's page for CL10A475KO8NNNC: 0.80 +-0.10]
+  0.65 mm  read     4.7uF          C_0402_1005Metric      C23733     x1  C9   [Samsung's page for CL05A475MP5NRNC: 0.50 +-0.15]
+  0.60 mm  read     1uF            C_0402_1005Metric      C52923     x9  C38 C39 C41 C42 C45 ...   [Samsung's page for CL05A105KA5NQNC: 0.50 +-0.10]
+  0.60 mm  read     1uF            C_0402_1005Metric_NoPr C52923     x1  C70   [Samsung's page for CL05A105KA5NQNC: 0.50 +-0.10]
+  0.55 mm  read     100nF          C_0402_1005Metric      C1525      x32 C1 C2 C3 C4 C5 ...   [Samsung's page for CL05B104KO5NNNC: 0.50 +-0.05]
+  0.55 mm  package  10nF           C_0402_1005Metric      C15195     x1  C31   [Samsung CL05B103KB5NNNC: the 5 in its name is 0.5 mm]
+  0.55 mm  package  22pF           C_0402_1005Metric      C1555      x1  C50   [0402]
+  0.55 mm  package  6.8pF          C_0402_1005Metric      C1576      x1  C82   [0402]
+  0.40 mm  package  0R             R_0402_1005Metric      -          x1  R26   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  100k           R_0402_1005Metric      C25741     x7  R25 R52 R53 R54 R55 ...   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  10k            R_0402_1005Metric      C25744     x8  R2 R7 R17 R20 R29 ...   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  1k             R_0402_1005Metric      C11702     x3  R3 R23 R24   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  2.2k           R_0402_1005Metric      C25879     x3  R49 R50 R51   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  27R            R_0402_1005Metric      C25100     x2  R5 R6   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  33R            R_0402_1005Metric      C25105     x5  R21 R22 R35 R36 R37   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  4.7k           R_0402_1005Metric      C25900     x4  R18 R19 R43 R44   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  453k           R_0402_1005Metric      C170322    x1  R57   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  499k           R_0402_1005Metric      C25793     x2  R27 R28   [0402 resistor: 0.35 +-0.05 is usual]
+  tallest under: 1.45 mm (C56 C76). Inside the limit by 0.05 mm
+  figures read from the maker that day: 11 kinds; taken from the package: 13 kinds
+on top of the card: 65 bought parts, 25 kinds. The study's limit: 4.2 mm
+  1.80 mm  read     100uF          C_1206_3216Metric      C15008     x4  C67 C68 C77 C78   [Samsung's page for CL31A107MQHNNNE: 1.60 +-0.20]
+  1.45 mm  read     10uF           C_0805_2012Metric      C15850     x2  C79 C83   [Samsung's page for CL21A106KAYNNNE: 1.25 +-0.20]
+  1.45 mm  package  TLV62569DBVR   SOT-23-5               C141836    x2  U5 U6   [TI's same DBV package as the LP5907]
+  1.40 mm  read     22uF           C_0805_2012Metric      C45783     x3  C48 C80 C81   [Samsung's page for CL21A226MAQNNNE: 1.25 +-0.15]
+  1.30 mm  package  APX803-29SAG   SOT-23                 C460551    x1  U7   [SOT-23]
+  1.20 mm  package  2.2uH          L_1008_2520Metric      C279858    x2  L2 L3   [Sunlord WPN252012H: the 12 in its name is 1.2 mm]
+  1.00 mm  package  12MHz          Crystal_SMD_3225-4Pin_ C20625731  x1  Y1   [3.2 x 2.5 mm crystal]
+  1.00 mm  package  3.3uH          abracon_aota-b201610s3 C42411119  x1  L1   [Abracon AOTA-B201610S: the 10 in its name is 1.0 mm]
+  1.00 mm  package  ES8388         QFN-28-1EP_4x4mm_P0.45 C365736    x1  U8   [QFN]
+  1.00 mm  package  ESP32-P4NRW32X ESP32-P4               C54540373  x1  U3   [QFN]
+  1.00 mm  package  RP2350A        QFN-60-1EP_7x7mm_P0.4m C42411118  x1  U1   [QFN]
+  0.90 mm  read     10uF           C_0603_1608Metric      C19702     x5  C14 C59 C61 C63 C64   [Samsung's page for CL10A106KP8NNNC: 0.80 +-0.10]
+  0.80 mm  read     40MHz          Crystal_SMD_3225-4Pin_ C9010      x1  Y2   [YXC's sheet for the YSX321SL family: 0.7 +-0.1]
+  0.80 mm  package  W25Q128JVPIQ   WSON-8-1EP_6x5mm_P1.27 C190862    x2  U2 U4   [Winbond's flat 6 x 5 mm package]
+  0.65 mm  read     4.7uF          C_0402_1005Metric      C23733     x3  C11 C12 C13   [Samsung's page for CL05A475MP5NRNC: 0.50 +-0.15]
+  0.60 mm  read     1uF            C_0402_1005Metric      C52923     x2  C65 C66   [Samsung's page for CL05A105KA5NQNC: 0.50 +-0.10]
+  0.55 mm  read     100nF          C_0402_1005Metric      C1525      x6  C57 C58 C60 C62 C84 ...   [Samsung's page for CL05B104KO5NNNC: 0.50 +-0.05]
+  0.55 mm  package  15pF           C_0402_1005Metric      C1548      x2  C16 C17   [0402]
+  0.55 mm  package  22pF           C_0402_1005Metric      C1555      x2  C52 C53   [0402]
+  0.40 mm  package  0R             R_0402_1005Metric      -          x2  R30 R31   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  100k           R_0402_1005Metric      C25741     x2  R45 R46   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  10k            R_0402_1005Metric      C25744     x1  R59   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  1k             R_0402_1005Metric      C11702     x1  R4   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  22R            R_0402_1005Metric      C25092     x11 R8 R9 R10 R11 R12 ...   [0402 resistor: 0.35 +-0.05 is usual]
+  0.40 mm  package  33R            R_0402_1005Metric      C25105     x6  R1 R38 R39 R40 R41 ...   [0402 resistor: 0.35 +-0.05 is usual]
+  tallest top: 1.80 mm (C67 C68 C77 C78). Inside the limit by 2.40 mm
+  figures read from the maker that day: 8 kinds; taken from the package: 17 kinds

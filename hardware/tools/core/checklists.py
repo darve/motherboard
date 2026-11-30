@@ -399,6 +399,68 @@ def whole(b):
                 bb.GetLeft() / MM - 100, bb.GetRight() / MM - 100, bb.GetTop() / MM - 100, bb.GetBottom() / MM - 100))
 
 
+# The greatest height of every bought part, in mm, by its shop number. Looked up 2026-11-30.
+#   "read":    from the maker's own sheet or page that day (the note says which figure)
+#   "package": the usual figure for that package or the one in the part's name; the sheet was not read
+HEIGHT = {
+    "C80670": (1.45, "read", "TI's drawing DBV0005A for the LP5907: 1.45 at most"),
+    "C141836": (1.45, "package", "TI's same DBV package as the LP5907"),
+    "C15850": (1.45, "read", "Samsung's page for CL21A106KAYNNNE: 1.25 +-0.20"),
+    "C45783": (1.40, "read", "Samsung's page for CL21A226MAQNNNE: 1.25 +-0.15"),
+    "C15008": (1.80, "read", "Samsung's page for CL31A107MQHNNNE: 1.60 +-0.20"),
+    "C19702": (0.90, "read", "Samsung's page for CL10A106KP8NNNC: 0.80 +-0.10"),
+    "C19666": (0.90, "read", "Samsung's page for CL10A475KO8NNNC: 0.80 +-0.10"),
+    "C23733": (0.65, "read", "Samsung's page for CL05A475MP5NRNC: 0.50 +-0.15"),
+    "C52923": (0.60, "read", "Samsung's page for CL05A105KA5NQNC: 0.50 +-0.10"),
+    "C1525": (0.55, "read", "Samsung's page for CL05B104KO5NNNC: 0.50 +-0.05"),
+    "C15195": (0.55, "package", "Samsung CL05B103KB5NNNC: the 5 in its name is 0.5 mm"),
+    "C1548": (0.55, "package", "0402"), "C1555": (0.55, "package", "0402"), "C1576": (0.55, "package", "0402"),
+    "C189961": (1.10, "read", "Nsiway's NS4150B sheet V1.1, MSOP-8: A = 1.10 at most"),
+    "C21286": (1.10, "read", "FH's sheet for CBW201209: 0.9 +-0.2"),
+    "C85833": (0.95, "read", "Murata's sheet for BLM18..SN1: 0.8 +-0.15"),
+    "C279858": (1.20, "package", "Sunlord WPN252012H: the 12 in its name is 1.2 mm"),
+    "C42411119": (1.00, "package", "Abracon AOTA-B201610S: the 10 in its name is 1.0 mm"),
+    "C20625731": (1.00, "package", "3.2 x 2.5 mm crystal"),
+    "C9010": (0.80, "read", "YXC's sheet for the YSX321SL family: 0.7 +-0.1"),
+    "C190862": (0.80, "package", "Winbond's flat 6 x 5 mm package"),
+    "C365736": (1.00, "package", "QFN"), "C42411118": (1.00, "package", "QFN"), "C54540373": (1.00, "package", "QFN"),
+    "C460551": (1.30, "package", "SOT-23"),
+}
+RESISTOR_0402 = (0.40, "package", "0402 resistor: 0.35 +-0.05 is usual")
+LIMIT = {"under": 1.5, "top": 4.2}       # the study: 1.5 mm kept under the card, 4.2 mm of room above it
+
+
+def heights(b):
+    sys.path.insert(0, HERE)
+    import circuit
+    parts = circuit.build().parts
+    print("=" * 30, "part heights")
+    for face in ("under", "top"):
+        rows = collections.defaultdict(list)
+        for ref, p in parts.items():
+            if ref in b.fps and b.side(ref) == face and not ref.startswith(("TP", "J")):
+                rows[(p["lcsc"], p["value"], p["fp"].split(":")[-1])].append(ref)
+        table = []
+        for (lcsc, value, fp), refs in rows.items():
+            h = RESISTOR_0402 if ref_is_resistor(refs, fp) else HEIGHT.get(lcsc)
+            table.append((h[0] if h else 99, h[1] if h else "NO FIGURE", value, fp, lcsc or "-", refs, h[2] if h else ""))
+        table.sort(key=lambda t: (-t[0], t[2]))
+        print("%s: %d bought parts, %d kinds. The study's limit: %.1f mm" % (
+            {"under": "under the card", "top": "on top of the card"}[face], sum(len(t[5]) for t in table), len(table), LIMIT[face]))
+        for h, how, value, fp, lcsc, refs, note in table:
+            print("  %.2f mm  %-8s %-14s %-22s %-10s x%-2d %s%s   [%s]" % (
+                h, how, value, fp[:22], lcsc, len(refs), " ".join(refs[:5]), " ..." if len(refs) > 5 else "", note))
+        tall = table[0]
+        print("  tallest %s: %.2f mm (%s). %s" % (face, tall[0], " ".join(tall[5]), "Inside the limit by %.2f mm" % (LIMIT[face] - tall[0])
+                                                 if tall[0] <= LIMIT[face] else "OVER THE LIMIT"))
+        print("  figures read from the maker that day: %d kinds; taken from the package: %d kinds" % (
+            sum(1 for t in table if t[1] == "read"), sum(1 for t in table if t[1] == "package")))
+
+
+def ref_is_resistor(refs, fp):
+    return refs[0][0] == "R" and fp.startswith("R_0402")
+
+
 if __name__ == "__main__":
     card = Board(CARD)
     print("Measured on hardware/core/core.kicad_pcb by hardware/tools/core/checklists.py. Read with CHECKLISTS.md.")
@@ -406,5 +468,6 @@ if __name__ == "__main__":
     rp(card, sys.argv[1] if len(sys.argv) > 1 else None)
     p4(card)
     whole(card)
+    heights(card)
     sys.stdout.flush()
     os._exit(0)

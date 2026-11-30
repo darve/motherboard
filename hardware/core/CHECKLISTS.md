@@ -32,6 +32,12 @@ the card **after** that change.
 - **A 10k pull-up was put on the P4's open start-up pin, GPIO34** (2026-11-30; David: "Yes, carry on"). A
   scan found a place where the pictures had seemed full. That settles P24, and with it cause 2.
   **15 differences from 6 causes are left.**
+- **Three more points were closed the same day** (David: "please continue until the board is finished").
+  (1) Every part's height was looked up: nothing under the card is over 1.45 mm, against the 1.5 mm the
+  study allows (see "Part heights"). (2) The amp's 5 V copper on layer 3 was cut back at one corner, so the
+  RP2350's USB pair now runs over one piece of 3.3 V copper all the way, and no USB line lies over the audio
+  supply (cause 5). The rule itself asks for ground there, so it still counts as a difference. (3) The
+  40 MHz crystal's own datasheet was read.
 
 ## What differs, by cause
 
@@ -44,7 +50,7 @@ right next to it that carries its current back: for the top face that is layer 2
 | 2 | ~~**A start-up pin left open** on the P4: GPIO34 (pin 65)~~ **Fixed** | Espressif's datasheet: the pin has no pull resistor inside and must not be left floating. It chooses where the debug port appears | It was joined to nothing. **Since 2026-11-30 a 10k (R59) holds it high**, as megacondenser v5 did. The resistor lies on the top face, 0.6 mm above the pin row, between two of the link's lines. No via: one end drops straight onto pin 65 (1.3 mm of track), the other onto pin 62, the 3.3 V pin of that pin's own group. High means the debug port stays on the chip's own USB pins, and GPIO2 to 5 stay ordinary pins | **Done 2026-11-30.** A scan of a 0.01 mm grid found 154 places (x 47.29 to 47.47, y 4.80 to 4.90); the one taken keeps 0.18 mm from every other net. Four track pieces were added; no via, no part and no other track changed |
 | 3 | **The memory-card lines** (six lines, P4 to contacts 52 to 66). **Partly fixed**: see "The memory card's speed" | A series resistor place on every line and a capacitor place on the clock. Lines within 1.27 mm of the clock's length. Under 50.8 mm in all. Unbroken copper beneath, ground for choice. Ground beside the clock. No change of face | A resistor on the clock only. Command 0.55 mm longer than the clock, data lines 0.73 to 1.87 mm shorter: two of them just over the limit, which does not matter at the speed chosen. The card's part alone is 48.6 to 51.0 mm, and the face board adds its own. One via each, at the chip. Beneath them is layer 3, not ground. **Since 2026-11-30 all six run over one piece of 5 V copper for 28 to 34 mm, with a capacitor to ground where they leave it.** At each end they still pass over to 3.3 V copper, and at the chip to the 1.1 V area. Ground on layer 2 is whole under them | Done: the strip widened, the capacitor added. Left: resistor places for the other five lines (a re-route of that corner) |
 | 4 | **No ground copper on the two outer faces** (except round the P4's crystal, since 2026-11-30) | Espressif ask for ground copper beside supply tracks, the clock lines, USB and the card clock | Ground is on layer 2, plus two small patches under the chips and, now, one area on the top face round the P4's crystal and clock lines. Nothing beside the supply tracks, the USB pairs or the card clock | For the reviewer. A ground fill over both whole faces is a job of its own |
-| 5 | **What lies under the two USB pairs** | Raspberry Pi: solid ground straight under the pair, all the way. Espressif: unbroken layer beneath, equal lengths, ground beside | RP2350's pair (underside, 27.4 and 28.4 mm): over 3.3 V for 21.4 mm; for the last 6 mm before the contacts one line has no copper on layer 3 and the other runs over the amp's 5 V area. The P4's pair (to test pads): 30.5 and 25.5 mm, so 5 mm unequal; over 3.3 V, then over the 1.1 V area for the last 1.6 mm | Nothing now. Both are slow USB (12 Mbit/s), which forgives this. The reviewer should know one USB line passes 5.5 mm over the audio supply's copper |
+| 5 | **What lies under the two USB pairs**. **Partly fixed** 2026-11-30 | Raspberry Pi: solid ground straight under the pair, all the way. Espressif: unbroken layer beneath, equal lengths, ground beside | RP2350's pair (underside, 27.4 and 28.4 mm): **since 2026-11-30 over 3.3 V copper all the way** (26.3 and 27.3 mm; the last 1.1 mm, at the contacts, is past the end of every copper layer). Before, for its last 6 mm one line ran over a gap between two copper areas and the other over the amp's 5 V area. The P4's pair (to test pads): 30.5 and 25.5 mm, so 5 mm unequal; over 3.3 V, then over the 1.1 V area for the last 1.6 mm | Done: the amp's 5 V area on layer 3 was cut back at its north-west corner (to y = 10.1, as far as x = 9.35). No track, via or part moved. Left: the copper under the pair is 3.3 V, not ground, and that cannot change without giving layer 3 up. Both are slow USB (12 Mbit/s), which forgives it. Picture: `img/usb_layer3.png` |
 | 6 | **The P4 clock's neighbours**. **Mostly fixed** 2026-11-30 | Supply vias as far from the clock lines as possible; ground on both sides; ground vias along them | **Now:** ground copper on the top face round the crystal and both clock lines, and 11 ground vias within 1 mm of the lines (there were 2), 15 within 2 mm. Between the 0 ohm parts and the crystal the lines have ground on both sides for 6.7 of 9.6 mm and on one side for 2.4 mm. **Still:** a 3.3 V via 0.90 mm away and a 3.3 V track 0.18 mm away, and the spare line IO54 0.20 mm away. Those are the chip's own neighbouring pins: from the pins to the 0 ohm parts (3.8 mm) there is no room for ground between them | Done, as far as the pins allow. Picture: `img/crystal_ground.png` |
 | 7 | **Parts that stand by the wrong chip** (RP2350's flash). **The capacitor is fixed** | The flash's 100 nF at the flash. The select line's two resistors "close to the flash" | **Since 2026-11-30 the flash has a second 100 nF (C85) 1.24 mm from its supply pad** (Raspberry Pi's: 2.54 mm). It needs no via: its supply end sits on the pad's own track and its ground end runs into the flash's ground paddle. The first one (C15) stays where it was, 5.57 mm away, beside the RP2350's pins. The resistors are 0.6 and 1.7 mm from the RP2350, 6 to 7 mm from the flash; the branch they hang on is 1.3 mm long, which is what the rule is for | Capacitor: done. Resistors: fine as they are |
 | 8 | **Small ones** on the P4 | (a) Reset line as short as possible. (b) Places for 0 ohm resistors in the flash lines. (c) Supply tracks 0.25 to 0.64 mm wide | (a) 60 mm of track: it runs to its test pad at the far end. The 1 uF that guards it is 2.0 mm from the pin. (b) None; the lines are 5.9 to 11.1 mm. (c) Each supply pin has 0.6 to 1.2 mm of 0.2 mm track to its via (the pin itself is 0.2 mm wide), then a whole copper area. The 1.1 V area has a 0.45 mm neck at pin 91 (in the README) | Nothing |
@@ -177,7 +183,7 @@ or via moved.
 | R16 | Crystal lines as short as possible | Crystal 2.6 mm from its pin (theirs: 9.8). Lines 3.4 mm, and 9.0 + 1.3 mm through the resistor. No vias | Met |
 | R17 | 27 ohm in each USB line, close to the chip | 2.2 and 3.2 mm away, underneath, one via each (theirs: 4.5 and 4.7 mm) | Met |
 | R18 | The USB pair made for 90 ohm | 0.15 mm wide, 0.20 mm apart, 0.1 mm above layer 3. A textbook formula gives about 93 ohm | Not checked (below) |
-| R19 | Solid ground straight under the pair, all the way | Layer 3 is under it, and not all the way | **Differs** (cause 5) |
+| R19 | Solid ground straight under the pair, all the way | Layer 3 is under it: 3.3 V copper, unbroken since 2026-11-30. It is not ground | **Differs** (cause 5) |
 | R20 | Plenty of ground pins in the connector | 17 of the 67 contacts are ground | Met |
 | R21 | Debug, reset and boot can be reached | On contacts 16 to 22. No buttons on the card: they are the face board's | Met |
 | R22 | The chip's middle pad to ground | 5 vias to layer 2 | Met |
@@ -290,12 +296,48 @@ more were looked at on the way.
 |---|---|---|---|
 | **4.7 uF, 0402**: C9, C11, C12, C13 at the RP2350 (shop no. C23733) | In: at least 4.7 uF, under 50 milliohm. Out: 4.7 uF within 20 %, under 250 milliohm and 6 nH | Samsung CL05A475MP5NRNC: 4.7 uF, 20 %, 10 V, X5R. Off Samsung's graphs (typical): about 20 milliohm at 100 kHz and 3 milliohm at 1 MHz; resonance near 3.5 MHz, which works out at about 0.4 nH | Met |
 | The same part, under voltage | (Raspberry Pi give no figure) | Off Samsung's graph: at 1.1 V it keeps about 85 % of its value; **at 3.3 V about 40 %**. So the input capacitor C11 works as about 1.9 uF. Raspberry Pi's own part is the same kind (0402, X5R, 6.3 V). The card also has 10 uF (C14) 2.2 mm away, which theirs has not | For the reviewer to know |
-| **40 MHz crystal** Y2 (C9010) | Within 10 ppm | YXC X322540MPB4SI. The shop's page: 10 ppm at room temperature, 20 ppm more from -40 to 85 C, 15 pF, 40 ohm | Met, on the shop's page |
+| **40 MHz crystal** Y2 (C9010) | Within 10 ppm | YXC X322540MPB4SI. The shop's page: 10 ppm at room temperature, 20 ppm more from -40 to 85 C, 15 pF, 40 ohm. **YXC's own sheet for the family (YSX321SL), read 2026-11-30:** 40 ohm at most from 32 to 64 MHz; 10 or 20 ppm and 10 or 20 pF "or specify", so this part's 10 ppm and 15 pF are in its order code and on the shop's page only; pads 1 and 3 are the crystal and 2 and 4 are ground, as the card has them; 0.7 mm tall | Met. The pad order is checked against the maker now |
 | **Converter** U5 and U6 (C141836) | One of Espressif's six proven parts, exactly, and it must not drain its output when switched off | The shop's part is Texas Instruments TLV62569DBVR. TI's datasheet lists two kinds only, plain and "P" (with a power-good pin). It describes no output drain: in all 30 pages the word "discharge" comes up only for static electricity | Met |
 | The same, as the 3.3 V converter U6 | (not in the two makers' checklists) | TI: made for 10 to 47 uF at its output; proven with up to 2 x 22 uF. The card has 2 x 22 uF at the converter, and about 76 uF more spread over the card as the chips' own capacitors (less under voltage) | For the reviewer |
 | **Flash** U2 and U4 (C190862) | P4's supply above the flash's lowest voltage plus 3 ohm times its current | Winbond W25Q128JV: 2.7 to 3.6 V up to 104 MHz; 3.0 to 3.6 V at 133 MHz; 25 mA at most | Met: 2.78 V needed (3.08 V at 133 MHz), 3.3 V there |
 | **12 MHz crystal** Y1 (C20625731) | ABM8-272-T3 | The shop's part is Abracon ABM8-272-T3: 10 pF, 50 ohm, 30 ppm | Met |
 | **RP2350's coil** L1 (C42411119) | AOTA-B201610S3R3-101-T; under 250 milliohm; at least 1.5 A | The shop's part is that one: 3.3 uH, 115 milliohm, 2.4 A (shop's figures; one distributor says 140 milliohm at most) | Met |
+
+## Part heights (looked up 2026-11-30)
+
+The study allows parts up to 1.5 mm under the card and 4.2 mm on top. Heights had been typical figures from
+memory. Now each kind of part has a figure, and `checklists_measured.txt` lists them all ("part heights").
+
+| Where | Tallest parts | Height at most | Read from | Limit |
+|---|---|---|---|---|
+| Under the card | The two 10 uF, size 0805 (C56, C76) | 1.45 mm (1.25 +-0.20) | Samsung's page for CL21A106KAYNNNE | 1.5 mm |
+| Under the card | The codec's regulator (U10, SOT-23-5) | 1.45 mm | Texas Instruments' drawing in the LP5907 datasheet | 1.5 mm |
+| Under the card | The amp (U9, MSOP-8) | 1.10 mm | Nsiway's NS4150B datasheet | 1.5 mm |
+| Under the card | Two ferrite beads, size 0805 (FB1, FB2) | 1.10 mm (0.9 +-0.2) | FH's datasheet | 1.5 mm |
+| Under the card | Everything else: 0603 and 0402 parts | 0.95 mm or less | Samsung's and Murata's pages for the capacitors and the bead; the resistors by their package | 1.5 mm |
+| On top | The four 100 uF, size 1206 | 1.80 mm (1.60 +-0.20) | Samsung's page for CL31A107MQHNNNE | 4.2 mm |
+| On top | Everything else | 1.45 mm or less | Part read, part by package (the list says which) | 4.2 mm |
+
+- **Nothing is over its limit.** Under the card the margin is 0.05 mm, before the solder under the part (a few
+  hundredths of a millimetre). The 1.5 mm is the card's own rule. By the study the true gap down to the face
+  board is 2.48 mm, so the tallest part still has about 1 mm of air, as long as the face board stays bare there.
+- Read from the maker that day: 11 of the 24 kinds under the card, and all of the tall ones. The other 13 kinds
+  are 0402 resistors and three small capacitors, taken by their package size (0.4 to 0.55 mm).
+
+## At the shop (looked 2026-11-30, nothing ordered)
+
+Asking the shop (LCSC) for each part's page turned up four things. They change nothing on the board. They
+matter before an order.
+
+| Part | What the shop says | What it means |
+|---|---|---|
+| **The 2.2 uH coil, L2 and L3** (number C279858, Sunlord WPN252012H2R2MT) | "Part not found". megacondenser v5 and v6 use the same number | **A new number is needed before any order.** Same size (2.5 x 2.0 mm), 2.2 uH, 2 A or more. Not chosen: that is a part choice for David or the reviewer |
+| The P4 itself (C54540373) | Listed, 0 in stock | Wait or buy elsewhere |
+| The RP2350's coil L1 (C42411119) | Listed, 0 in stock | Wait or buy elsewhere. Raspberry Pi name this exact part |
+| The codec's regulator U10 (C80670, LP5907MFX-3.3) | Listed, 0 in stock | Wait or buy elsewhere |
+
+Every other part was listed with stock. Stock is the shop's figure on that day and moves. JLCPCB's own parts
+store was not asked.
 
 ## Not checked
 
@@ -303,7 +345,9 @@ more were looked at on the way.
   fetched: the two timing diagrams, the 1.8 V card supply circuit, and the pictures for parts the card does not
   use (camera and display lines, touch pads, the older chip revisions, the 32 kHz crystal).
 - **Whether the text of Espressif's two pages changed after 2026-11-28.** The drawings are as of 2026-11-30.
-- **The 40 MHz crystal's own datasheet.** The shop's file would not open. Its figures are the shop's page only.
+- ~~The 40 MHz crystal's own datasheet.~~ Read 2026-11-30 (the shop's files open when asked for the right way).
+  It is a sheet for the whole family: it confirms the resistance, the pad order and the height. This part's
+  own 10 ppm and 15 pF are still the shop's page only.
 - **Raspberry Pi's own 4.7 uF part** (Murata GRM155R60J475ME47D): its curves were not read, only the card's part's.
 - **Track impedance.** Only by a textbook formula, for 0.1 mm between the outer layer and the next: about 93 ohm
   for the pairs, about 50 ohm for a single line. JLCPCB's own calculator was not used. The figure holds only if

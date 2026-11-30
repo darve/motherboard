@@ -123,7 +123,7 @@ goes, and keeping the I2S clock away from the reference capacitors on its way in
 |---|---|
 | 1, top | Parts and tracks. One ground area, round the P4's crystal and its clock lines (26 mm2), with 11 ground vias through it |
 | 2 | Ground, whole. **No tracks here, ever** |
-| 3 | 3.3 V, with islands: logic 5 V along the top edge to the converter (2.6 mm deep from x = 9 to 35.7, so that all six memory-card lines run over it: see `CHECKLISTS.md`); audio 5 V under the amp; ground under the codec's analogue half; the codec's quiet 3.3 V; the P4's 1.1 V as a band round three sides of the chip, reaching in under its left-hand pins to pin 91 |
+| 3 | 3.3 V, with islands: logic 5 V along the top edge to the converter (2.6 mm deep from x = 9 to 35.7, so that all six memory-card lines run over it: see `CHECKLISTS.md`); audio 5 V under the amp (its north-west corner cut back, so that the USB pair runs over 3.3 V and not over it); ground under the codec's analogue half; the codec's quiet 3.3 V; the P4's 1.1 V as a band round three sides of the chip, reaching in under its left-hand pins to pin 91 |
 | 4, underside | Parts and tracks |
 
 The chips' centre pads already have their ground vias. Order the board on JLCPCB's JLC04081H-3313 stackup: it puts
@@ -362,8 +362,9 @@ The card leaves these to the board it plugs into:
 ## Still to do, in order
 
 1. ~~Routing.~~ Finished 2026-11-30, by the script: see Stage 1.
-2. Small parts round the P4 and the RP2350 that a script placed (pull-ups, the link's resistors, the P4's
-   crystal parts, the supervisor) deserve a second look once tracks start to go in.
+2. ~~Small parts round the P4 and the RP2350 that a script placed deserve a second look once tracks go in.~~
+   Looked at in the checklist pass (2026-11-30): `checklists_measured.txt` gives each one's distance from its
+   pin. The link's five resistors stand 2.5 to 3.4 mm from the RP2350's pins.
 3. ~~The schematic.~~ Drawn 2026-11-30 by `mksch.py`, in megacondenser's style; KiCad compares board and
    drawing and finds them equal.
 4. ~~Silkscreen.~~ Laid out 2026-11-30: names on the test pads, the chips and the card. Part names and
@@ -391,8 +392,9 @@ The card leaves these to the board it plugs into:
   lines run on the underside over layer 3, not over ground: the four data lines 31 to 34 mm over the 5 V strip,
   clock and command mostly over 3.3 V, each crossing two to four gaps between copper areas. Only the clock has a
   series resistor. The card's part alone is 48.6 to 51.0 mm; Espressif would like under 50.8 mm in all. (4) The
-  RP2350's USB pair runs over 3.3 V, and for its last 6 mm one line has nothing on layer 3 and the other runs
-  over the amp's 5 V area. (5) The P4's reset line is 60 mm long, because it runs to its test pad. (6) The 1.1 V converter has 22 uF + 10 uF at
+  RP2350's USB pair runs over 3.3 V, not over ground. For its last 6 mm one line had nothing on layer 3 and
+  the other ran over the amp's 5 V area. **Put right 2026-11-30:** that area was cut back at one corner, and
+  both lines now run over 3.3 V copper all the way (`img/usb_layer3.png`). (5) The P4's reset line is 60 mm long, because it runs to its test pad. (6) The 1.1 V converter has 22 uF + 10 uF at
   its output, where Texas Instruments' table proves 2 x 22 uF for outputs under 1.2 V. **Settled 2026-11-30:**
   Espressif's own drawing for this converter has exactly the card's 22 uF and 10 uF, so nothing changes.
 - **The circuit drawing**, for the reviewer. (1) It has no wires: every connection is by name, each chip is a
@@ -504,9 +506,15 @@ The card leaves these to the board it plugs into:
   the 1.1 V area.
 - The codec's ADC reference reaches its 10 uF capacitor by a 5 mm track (its 100 nF is at the pin). Short would
   be better; the short way is where the corner's two ground vias stand.
-- The P4's card lines will be about 45 mm on the card, plus the face board's. Espressif ask for 50 mm in all.
-  Fine at the card's ordinary speeds; not checked for its fastest.
+- The P4's card lines are 48.6 to 51.0 mm on the card (measured), plus the face board's. Espressif ask for
+  50.8 mm in all. See "The memory card's speed" above: the fast 3.3 V mode is the target.
 - The supervisor (APX803) is marked "not for new designs" by its maker. In stock today.
 - The 40 MHz crystal's load capacitors (22 pF) follow megacondenser v5; Espressif give no figure.
-- Part heights and the 1.5 mm limit under the card are not yet checked part by part against datasheets.
+- **Part heights: checked 2026-11-30.** Nothing under the card is over 1.45 mm (two 10 uF capacitors and the
+  codec's regulator), against the 1.5 mm limit; on top the tallest is 1.8 mm, against 4.2 mm. The tall parts'
+  figures are from their makers' sheets. The table is in `CHECKLISTS.md`, "Part heights".
+- **The shop no longer lists the 2.2 uH coil's number (C279858, L2 and L3).** Found 2026-11-30. megacondenser's
+  boards use the same number. A new one is needed before any order: same size, 2.2 uH, 2 A or more. Three
+  other parts were at 0 stock that day: the P4, the RP2350's coil and the codec's regulator. See
+  `CHECKLISTS.md`, "At the shop". **For David.**
 - JLCPCB can only bevel the edge on a panel of 50 x 50 mm or more, at 30 or 45 degrees (the standard says 20).

@@ -270,8 +270,14 @@ ISLANDS = [
     # (card_lines_cap): the one place beside the card lines where a via clears both faces.
     ("+5V", [(2.6, -0.5), (72.5, -0.5), (72.5, 10.0), (62.0, 10.0), (62.0, 1.8), (35.7, 1.8), (35.7, 3.1), (34.9, 3.1),
              (34.9, 3.45), (33.9, 3.45), (33.9, 3.1), (9.0, 3.1), (9.0, 2.75), (2.6, 2.75)], 2),
-    # audio 5 V: in at contacts 36 / 37, under the amp and its capacitors, and nowhere else
-    ("+5VA", [(2.6, 9.2), (15.6, 9.2), (15.6, 14.45), (2.6, 14.45)], 2),
+    # audio 5 V: in at contacts 36 / 37, under the amp and its capacitors, and nowhere else.
+    # Its north-west corner is cut back to y = 10.1 as far as x = 9.35 (2026-11-30). The RP2350's USB pair runs
+    # there on the underside, at y = 9.0 and 9.5, for its last 6 mm to contacts 46 and 44. With this area's edge
+    # at y = 9.2, one USB line ran over the gap between two copper areas and the other over the amp's supply.
+    # Now both run over 3.3 V copper, as they do for the 21 mm before, and no USB line lies over the audio
+    # supply. No +5VA via stands in the corner cut away (the nearest are at y = 10.55 and 10.95). The backlight
+    # line (y = 10.0) now runs along the gap instead, and LED data (y = 10.5) still over this area: both are slow.
+    ("+5VA", [(2.6, 10.1), (9.35, 10.1), (9.35, 9.2), (15.6, 9.2), (15.6, 14.45), (2.6, 14.45)], 2),
     # under the codec's analogue half the third layer is ground too, not 3.3 V ...
     ("GND", [(2.6, 14.7), (15.3, 14.7), (15.3, 22.5), (2.6, 22.5)], 2),
     # ... except the codec's own quiet 3.3 V, under the pins and capacitors it feeds
