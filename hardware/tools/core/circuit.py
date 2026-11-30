@@ -303,7 +303,8 @@ def build():
     cap("10uF/0805", "+5V", "PWR", near=("J1", 73), note="where 5 V comes onto the card")
 
     # ============================================================ NEW: the M.2 edge (key E, 67 contacts)
-    c.add("J1", "M.2 key E", "core:M.2_2280-xx-E", EDGE, group="EDGE")
+    c.add("J1", "M.2 key E", "core:M.2_2280-xx-E", {n: (None if n in EDGE_FACE_GROUND else net) for n, net in EDGE.items()},
+          group="EDGE")
 
     # ============================================================ NEW: test pads
     # None for RESET, BOOT or the debug pair: those four lines are on contacts 16 to 22, and pads for them would
@@ -329,7 +330,7 @@ def build():
 # The edge. Odd contacts are on the card's top face, even ones underneath. Contact n sits 20.5 - n/4 mm from
 # the long side by contact 75... see docs/core-module-study.md for the table in words.
 EDGE = {
-    # ---- short part: analogue on top, quiet lines underneath
+    # ---- short part: analogue on top, quiet lines underneath. (7, 11, 15, 19: see EDGE_FACE_GROUND below)
     1: GND, 3: GND, 5: "LINE_IN_L", 7: GND, 9: "LINE_IN_R", 11: GND, 13: "HP_DETECT", 15: GND, 17: "HP_OUT_L",
     19: GND, 21: "HP_OUT_R", 23: GND,
     2: GND, 4: GND, 6: "SPARE", 8: "ADC_IN", 10: "KEY_INT", 12: "ENC_B", 14: "ENC_A", 16: "RP_RUN", 18: "SWDIO",
@@ -345,6 +346,15 @@ EDGE = {
     # ---- long part, far end: power for the logic
     68: "+3V3", 69: "+3V3", 70: GND, 71: GND, 72: "+5V", 73: "+5V", 74: GND, 75: GND,
 }
+
+# Four of the ground contacts are ground ON THE FACE BOARD ONLY. On the card they join nothing. (Decided by David,
+# 2026-11-30.) Each lies on the top face between two audio contacts. On the card the audio tracks either side shut
+# it in, so it could only reach ground through a via of its own, and underneath, the nine quiet lines leave no
+# place for one (scanned on a 0.01 mm grid, both faces: none). Through the connector they are still at the face
+# board's ground, so they still screen the audio contacts from each other. THE FACE BOARD MUST GROUND THEM. The
+# audio's return current has contacts 1, 2, 3, 4, 23, 38 and 39.
+# EDGE above still calls them GND: that is what the face board sees. J1's pads for them carry no net.
+EDGE_FACE_GROUND = {7, 11, 15, 19}
 
 
 def check(c):
@@ -379,6 +389,9 @@ if __name__ == "__main__":
     e = collections.Counter(EDGE.values())
     print("edge: %d ground, %d power, %d signal contacts" % (
         e[GND], sum(v for k, v in e.items() if k.startswith("+")), 67 - e[GND] - sum(v for k, v in e.items() if k.startswith("+"))))
+    assert all(EDGE[n] == GND for n in EDGE_FACE_GROUND)
+    print("   of the ground contacts, %d are ground on the face board only and join nothing on the card: %s"
+          % (len(EDGE_FACE_GROUND), ", ".join(str(n) for n in sorted(EDGE_FACE_GROUND))))
     bad = check(c)
     print("checks:", "all pass" if not bad else "")
     for b in bad:

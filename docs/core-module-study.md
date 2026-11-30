@@ -308,7 +308,7 @@ You asked for best practice on audio noise. This is the list the core and the pi
 | Keep the two processors' noise away from the codec | On the card: codec at the connector's analogue corner, the P4's 1.1 V converter and the 3.3 V converter at the far end. Both are switching supplies and are the new noise sources this card adds |
 | One unbroken ground layer, not a split one | Both boards. Quiet and noisy parts are kept apart by where they are placed, not by cutting the ground. v4 already works this way |
 | Give the codec its own clean supply | v4b's LP5907 regulator comes across unchanged, right beside the codec |
-| A ground contact beside every sensitive signal | Both line-in and both headphone contacts each have ground either side |
+| A ground contact beside every sensitive signal | Both line-in and both headphone contacts each have ground either side. (Since layout, 2026-11-30, decided by David: four of those ground contacts, 7, 11, 15 and 19, are ground on the face board only. No via fits behind them on the card, so the card joins them to nothing; the face board must ground them. They screen as before) |
 | Put only quiet lines opposite analogue ones | Across the 0.8 mm card from the analogue contacts sit BOOT, RESET, the battery sense, the knob and the debug lines. None of them moves while audio plays, except when the knob turns |
 | Keep the noisiest contacts furthest away | The speaker's switching outputs and 5 V are at pin 67 to 75. The nearest input, line in, is at pin 7. That is about 15 mm and the key slot between them |
 | Heavy currents take their own path | LED current goes USB socket to LEDs on the face and never crosses the connector. The amp's 5 V has its own three contacts with grounds beside them |

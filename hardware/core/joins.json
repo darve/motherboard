@@ -498,34 +498,5 @@
 14.05
 ]
 ],
-"not_joined": [
-[
-"GND",
-[
-"J1.7"
-],
-"left on purpose"
-],
-[
-"GND",
-[
-"J1.11"
-],
-"left on purpose"
-],
-[
-"GND",
-[
-"J1.15"
-],
-"left on purpose"
-],
-[
-"GND",
-[
-"J1.19"
-],
-"left on purpose"
-]
-]
+"not_joined": []
 }

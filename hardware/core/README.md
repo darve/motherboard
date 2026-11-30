@@ -15,16 +15,18 @@ last supply pins (2026-11-30): its memory supply and two 1.1 V pins. So is the P
 (2026-11-30). The P4's serial pair's two pads (TX, RX) had no way through in the rows at the far end. They now
 stand between the two chips, joined (decided by David, 2026-11-30).**
 
-**Where it stands, 2026-11-30: every line on the card is drawn except four ground contacts (7, 11, 15, 19),
-which cannot be joined as the card stands. Three test pads were taken out along the way and two were moved,
+**Where it stands, 2026-11-30: every line on the card is drawn, and KiCad's check lists nothing unconnected
+and no errors. Four ground contacts (7, 11, 15, 19) are ground on the face board only and join nothing on
+the card, by decision. Three test pads were taken out along the way and two were moved,
 all decided by David: see "Known open points". Still to do: the printed labels, a circuit drawing, and a
 person's review.**
 
 **Supply and ground, 2026-11-29.** The board had 180 supply and ground joins to make. Two went with the two
 supply test pads taken out on 2026-11-30, which leaves 178. David handed them back to
-the script the same day. 174 are drawn: a short stub and a via to its plane for each small part, 19 of the
+the script the same day. Four more went on 2026-11-30, when four ground contacts were declared ground on the
+face board only, which leaves 174. All 174 are drawn: a short stub and a via to its plane for each small part, 19 of the
 connector's 23 supply and ground contacts, the audio corner, all three converters, both flash supplies and the
-P4's own supplies laid out by hand. 4 are left, all of one kind (four ground contacts): see "Supply and ground: what is left".
+P4's own supplies laid out by hand. None is left.
 
 **The lock is off.** The board was locked for routing by hand earlier the same day. David lifted the lock for
 these joins, with KiCad closed and nothing saved by hand, so `core.kicad_pcb` is the script's board again and
@@ -65,8 +67,7 @@ the board. It is not updated by hand routing.
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
 KiCad's check on the board (2026-11-30, with the supply and ground joins, the audio corner, the three converters, both flash chips, the P4's supply pins, its crystal, its USB pair, all of its test pads, two supply test pads, the last loose grounds and one of the RP2350's two spare pins): no part
-overlaps another, no clearance errors, no shorts. It lists 4 unconnected items (260 before the joins): the four
-ground contacts explained under "Known open points". Nothing else on the card is unjoined. It also lists silkscreen warnings (part
+overlaps another, no clearance errors, no shorts. It lists no unconnected items (260 before the joins). It also lists silkscreen warnings (part
 names overlap; they are not laid out yet). No track is on either inner layer.
 
 ## Audio first: what the placement does about noise
@@ -161,18 +162,14 @@ script, each with David's go-ahead:
 - ~~The P4's 1.1 V pins (26, 54, 91)~~ and the joins to the 1.1 V area on layer 3. Drawn 2026-11-30. Pin 91 is
   fed by the 1.1 V area itself, reshaped to reach it, not by a track from pin 76's via as first planned: a
   track had no way out past the 3.3 V via beside pin 76.
-- ~~The contacts.~~ 19 of the 23 supply and ground contacts drawn (18 on 2026-11-29, contact 4 on 2026-11-30). The four left are ground contacts
+- ~~The contacts.~~ 19 of the 23 supply and ground contacts drawn (18 on 2026-11-29, contact 4 on 2026-11-30). The other four are ground contacts
   between the audio contacts: see the table below.
 - ~~The codec's tracks.~~ Drawn 2026-11-29 (`audio_corner()`, `speaker_amp()`).
 
-### Supply and ground: what is left (4 of 178)
+### Supply and ground: what is left (nothing)
 
-| What | Pads | Why it is left |
-|---|---|---|
-| Ground contacts between the audio contacts: 7, 11, 15, 19 | 4 | **Cannot be joined as the card stands.** Each lies between two audio lines, so on top it can only reach ground through a via of its own, and underneath the quiet lines run past half a millimetre apart: no via fits. See "Known open points" |
-
-Everything else on a supply or on ground is drawn: the RP2350 crystal's ground and the 5 V capacitor's, every test pad that is left, both flash supplies, the P4's memory
-supply and both of its 1.1 V nets, the RP2350's 1.1 V.
+All 174 supply and ground joins are drawn. Four ground contacts between the audio contacts (7, 11, 15, 19) are
+not among them: they are ground on the face board only and join nothing on the card (see "Known open points").
 
 The exact list is printed by `mkboard.py` every time it runs.
 
@@ -319,6 +316,7 @@ The card leaves these to the board it plugs into:
 | What | Why |
 |---|---|
 | 47k pull-ups on the card socket's command line and four data lines, beside the socket | There is no room for them at the P4's pins. This is where megacondenser v5 had them |
+| Ground on contacts 7, 11, 15 and 19 (as on every ground contact) | The card does not join these four to anything: they are ground on the face board only. They lie between the audio contacts and screen them from each other |
 | 5V_AUDIO joined to 5 V at the USB socket, not at the card | So amp current returns to the source without passing the logic's supply. A bead or small resistor in that feed is welcome |
 | Bulk capacitance on both 5 V feeds | The card has 10 uF on logic 5 V and 2 x 100 uF + 10 uF on audio 5 V |
 | The key expander (I2C address 0x20, interrupt to KEY_INT) | Keys, encoder push and card detect are read through it. Pull-ups for I2C and KEY_INT are on the card |
@@ -339,17 +337,16 @@ The card leaves these to the board it plugs into:
 
 ## Known open points
 
-- **Four ground contacts are not joined to the card's ground: 7, 11, 15 and 19.** (There were five. Contact 4
-  was joined on 2026-11-30 by a short track to contact 2 beside it.) The four are on the top face, each
-  between two audio contacts. The audio tracks either side shut each one in, so it can only reach ground
-  through a via of its own; and underneath, the nine quiet lines run past 0.35 mm apart. A script tried every
-  via place behind each of the four on a 0.01 mm grid, on both faces: not one clears its neighbours. On the
-  face board the four are ground, so they still screen the audio contacts from each other, and the audio
-  returns have contacts 1, 2, 3, 4, 23, 38 and 39. **A choice for David**: (a) say it in the circuit: these
-  four are ground on the face board only and join nothing on the card, after which KiCad's check is clean;
-  (b) make room for four vias: draw the nine quiet lines again at the connector and move four small parts
-  under the card (the two headphone bleed resistors and the headphone-detect filter's two parts); (c) leave
-  them listed as unconnected. **For the reviewer** whichever is chosen.
+- **Four ground contacts are ground on the face board only: 7, 11, 15 and 19. On the card they join nothing.**
+  Decided by David, 2026-11-30; written into the circuit (`EDGE_FACE_GROUND` in `circuit.py`) and the pin list.
+  They are on the top face, each between two audio contacts. The audio tracks either side shut each one in,
+  so it could only reach the card's ground through a via of its own; and underneath, the nine quiet lines run
+  past 0.35 mm apart. A script tried every via place behind each of the four on a 0.01 mm grid, on both
+  faces: not one clears its neighbours. Through the connector the four are still at the face board's ground,
+  so they still screen the audio contacts from each other; what they lack is a second join to ground on the
+  card's side. The audio's return current has contacts 1, 2, 3, 4, 23, 38 and 39. **The face board must
+  ground all four.** The other way, not taken: draw the nine quiet lines again at the connector and move four
+  small parts under the card, to make room for four vias. **For the reviewer.**
 - One via stands in the corner of a capacitor's pad (the left headphone output's 100 uF, C67): the only place
   from which that output reaches its bleed resistor underneath. Solder can be drawn down such a via; on a pad
   this size the risk is small. **For the reviewer.**

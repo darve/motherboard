@@ -79,7 +79,8 @@ def rows(c, pins):
         net = circuit.EDGE[n]
         face = "top" if n % 2 else "under"
         if net == "GND":
-            out.append("| %d | %s | GND | | | | | |" % (n, face))
+            note = "**Ground on the face board only.** Not joined on the card: the face board must ground it" if n in circuit.EDGE_FACE_GROUND else ""
+            out.append("| %d | %s | GND | | | | |%s|" % (n, face, " %s " % note if note else " "))
             continue
         d, level, note = ABOUT.get(net, ("", "", ""))
         chip, pin = ("", "") if net.startswith("+") else owner(c, net)
@@ -96,6 +97,9 @@ def main():
     print("Made by `hardware/tools/core/pinlist.py` from `circuit.py`. Do not edit by hand.\n")
     print("\"Dir\" is seen from the card. Odd contacts are on the card's top face (away from the face board), even ones")
     print("underneath. Contact n sits 20.5 - n/4 mm from the long edge by contact 75.\n")
+    print("Four ground contacts, %s, are ground on the face board only: the card does not join them to anything,"
+          % ", ".join(str(n) for n in sorted(circuit.EDGE_FACE_GROUND)))
+    print("so the face board must. They lie between the audio contacts and screen them from each other.\n")
     print("## Short part (contacts 1 to 23): analogue audio on top, quiet lines underneath\n")
     print(rows(c, range(1, 24)))
     print("\n## Long part, by the key (32 to 39): the speaker, and 5 V for the audio\n")

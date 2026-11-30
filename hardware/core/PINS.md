@@ -5,6 +5,9 @@ Made by `hardware/tools/core/pinlist.py` from `circuit.py`. Do not edit by hand.
 "Dir" is seen from the card. Odd contacts are on the card's top face (away from the face board), even ones
 underneath. Contact n sits 20.5 - n/4 mm from the long edge by contact 75.
 
+Four ground contacts, 7, 11, 15, 19, are ground on the face board only: the card does not join them to anything,
+so the face board must. They lie between the audio contacts and screen them from each other.
+
 ## Short part (contacts 1 to 23): analogue audio on top, quiet lines underneath
 
 | Contact | Face | Name | Dir | Level, peak current | Chip | Its pin | Notes |
@@ -15,19 +18,19 @@ underneath. Contact n sits 20.5 - n/4 mm from the long edge by contact 75.
 | 4 | under | GND | | | | | |
 | 5 | top | LINE_IN_L | in | 1 V rms | P4 | codec LIN1 | Ground on both sides |
 | 6 | under | SPARE | both | 0 to 3.3 V | RP2350 | GPIO26 | The one free pin. Can read an analogue level |
-| 7 | top | GND | | | | | |
+| 7 | top | GND | | | | | **Ground on the face board only.** Not joined on the card: the face board must ground it |
 | 8 | under | ADC_IN | in | 0 to 3.3 V | RP2350 | GPIO27 | Battery level, later |
 | 9 | top | LINE_IN_R | in | 1 V rms | P4 | codec RIN1 | Ground on both sides |
 | 10 | under | KEY_INT | in | 3.3 V | RP2350 | GPIO18 | The key expander pulls it low. 10k pull-up on the card |
-| 11 | top | GND | | | | | |
+| 11 | top | GND | | | | | **Ground on the face board only.** Not joined on the card: the face board must ground it |
 | 12 | under | ENC_B | in | 3.3 V | RP2350 | GPIO17 |  |
 | 13 | top | HP_DETECT | in | 3.3 V | P4 | GPIO46 | The jack's tip switch. Filter and pull-up on the card |
 | 14 | under | ENC_A | in | 3.3 V | RP2350 | GPIO16 |  |
-| 15 | top | GND | | | | | |
+| 15 | top | GND | | | | | **Ground on the face board only.** Not joined on the card: the face board must ground it |
 | 16 | under | RESET | in | 3.3 V | RP2350 | RUN | RESET: a button to ground. Also the screen's reset |
 | 17 | top | HP_OUT_L | out | 1 V rms, 90 mA into 16 ohm | P4 | codec LOUT1 | After the 100 uF capacitor and 22 ohm on the card |
 | 18 | under | SWDIO | both | 3.3 V | RP2350 | SWDIO | Debug. Bench use |
-| 19 | top | GND | | | | | |
+| 19 | top | GND | | | | | **Ground on the face board only.** Not joined on the card: the face board must ground it |
 | 20 | under | SWCLK | in | 3.3 V | RP2350 | SWCLK | Debug. Bench use |
 | 21 | top | HP_OUT_R | out | 1 V rms, 90 mA | P4 | codec ROUT1 |  |
 | 22 | under | BOOT | in | 3.3 V | RP2350 | BOOTSEL (QSPI_SS) | A button to ground: the RP2350's USB loader |
