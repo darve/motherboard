@@ -11,9 +11,9 @@ the card **after** that change.
 | | Rules looked at | Met | Differs | Not checked | Not used here |
 |---|---|---|---|---|---|
 | RP2350 (Raspberry Pi) | 22 | 19 | 2 | 1 | 0 |
-| ESP32-P4, the circuit (Espressif) | 33 | 25 | 5 | 0 | 3 |
+| ESP32-P4, the circuit (Espressif) | 33 | 26 | 4 | 0 | 3 |
 | ESP32-P4, the layout (Espressif) | 22 | 11 | 9 | 1 | 1 |
-| **Together** | **77** | **55** | **16** | **2** | **4** |
+| **Together** | **77** | **56** | **15** | **2** | **4** |
 
 - I found nothing that should stop the card from starting up. That is my reading, from drawings only. Nothing
   has been built or measured.
@@ -28,7 +28,10 @@ the card **after** that change.
 - **Ground copper and ground vias were then put round the P4's crystal** (2026-11-30, decided by David), as in
   Espressif's layout picture. That settles one more rule (L12).
 - **A second 100 nF was put right at the RP2350's flash** (2026-11-30, decided by David). That settles R14.
-  **16 differences from 7 causes are left.**
+  16 differences from 7 causes were left.
+- **A 10k pull-up was put on the P4's open start-up pin, GPIO34** (2026-11-30; David: "Yes, carry on"). A
+  scan found a place where the pictures had seemed full. That settles P24, and with it cause 2.
+  **15 differences from 6 causes are left.**
 
 ## What differs, by cause
 
@@ -38,7 +41,7 @@ right next to it that carries its current back: for the top face that is layer 2
 | # | What | The maker's rule | The card | What I would do |
 |---|---|---|---|---|
 | 1 | ~~**One capacitor's value** at the RP2350's pin 23 (C9)~~ **Fixed** | Raspberry Pi's datasheet: the 1.1 V pin furthest from the regulator gets 4.7 uF, "for best performance" | It was 100 nF, as on Raspberry Pi's own minimal board. **Now 4.7 uF**, 1.27 mm from the pin | **Done 2026-11-30, decided by David.** Same size of part on the same pads. The board was rebuilt and compared with the one before: no track, via or part moved |
-| 2 | **A start-up pin left open** on the P4: GPIO34 (pin 65) | Espressif's datasheet: the pin has no pull resistor inside and must not be left floating. It chooses where the debug port appears | Joined to nothing. megacondenser v5 held it high. By Espressif's table 3-7 its level is ignored as the chip is delivered (it only counts after a one-time setting, `EFUSE_JTAG_SEL_ENABLE`, is burnt) | Leave the copper: the space round the pin is full (pictures looked at, not scanned). Write it into the firmware's rules, below. A reviewer may prefer a 10k pull-up |
+| 2 | ~~**A start-up pin left open** on the P4: GPIO34 (pin 65)~~ **Fixed** | Espressif's datasheet: the pin has no pull resistor inside and must not be left floating. It chooses where the debug port appears | It was joined to nothing. **Since 2026-11-30 a 10k (R59) holds it high**, as megacondenser v5 did. The resistor lies on the top face, 0.6 mm above the pin row, between two of the link's lines. No via: one end drops straight onto pin 65 (1.3 mm of track), the other onto pin 62, the 3.3 V pin of that pin's own group. High means the debug port stays on the chip's own USB pins, and GPIO2 to 5 stay ordinary pins | **Done 2026-11-30.** A scan of a 0.01 mm grid found 154 places (x 47.29 to 47.47, y 4.80 to 4.90); the one taken keeps 0.18 mm from every other net. Four track pieces were added; no via, no part and no other track changed |
 | 3 | **The memory-card lines** (six lines, P4 to contacts 52 to 66). **Partly fixed**: see "The memory card's speed" | A series resistor place on every line and a capacitor place on the clock. Lines within 1.27 mm of the clock's length. Under 50.8 mm in all. Unbroken copper beneath, ground for choice. Ground beside the clock. No change of face | A resistor on the clock only. Command 0.55 mm longer than the clock, data lines 0.73 to 1.87 mm shorter: two of them just over the limit, which does not matter at the speed chosen. The card's part alone is 48.6 to 51.0 mm, and the face board adds its own. One via each, at the chip. Beneath them is layer 3, not ground. **Since 2026-11-30 all six run over one piece of 5 V copper for 28 to 34 mm, with a capacitor to ground where they leave it.** At each end they still pass over to 3.3 V copper, and at the chip to the 1.1 V area. Ground on layer 2 is whole under them | Done: the strip widened, the capacitor added. Left: resistor places for the other five lines (a re-route of that corner) |
 | 4 | **No ground copper on the two outer faces** (except round the P4's crystal, since 2026-11-30) | Espressif ask for ground copper beside supply tracks, the clock lines, USB and the card clock | Ground is on layer 2, plus two small patches under the chips and, now, one area on the top face round the P4's crystal and clock lines. Nothing beside the supply tracks, the USB pairs or the card clock | For the reviewer. A ground fill over both whole faces is a job of its own |
 | 5 | **What lies under the two USB pairs** | Raspberry Pi: solid ground straight under the pair, all the way. Espressif: unbroken layer beneath, equal lengths, ground beside | RP2350's pair (underside, 27.4 and 28.4 mm): over 3.3 V for 21.4 mm; for the last 6 mm before the contacts one line has no copper on layer 3 and the other runs over the amp's 5 V area. The P4's pair (to test pads): 30.5 and 25.5 mm, so 5 mm unequal; over 3.3 V, then over the 1.1 V area for the last 1.6 mm | Nothing now. Both are slow USB (12 Mbit/s), which forgives this. The reviewer should know one USB line passes 5.5 mm over the audio supply's copper |
@@ -208,7 +211,7 @@ A **strapping pin** is one the chip reads once, as it starts, to decide how to s
 | P21 | Serial port 0 on GPIO37 and 38 | Yes: the link to the RP2350, and two test pads | Met |
 | P22 | GPIO35 (boot): a pull-up, and no big capacitor | 10k, 0.50 mm from the pin. No capacitor | Met |
 | P23 | GPIO36: high, for loading firmware | 10k pull-up, 0.53 mm from the pin | Met |
-| P24 | GPIO34: must not float | Open | **Differs** (cause 2) |
+| P24 | GPIO34: must not float | 10k pull-up (R59) to 3.3 V, 1.26 mm from the pin, top face, no via | Met (since 2026-11-30) |
 | P25 | Memory card on its fixed pins (GPIO39 to 44) | Yes | Met |
 | P26 | A pull-up on every card line | Not on the card: on the face board, by the socket | **Differs** in place. The README already tells the face board |
 | P27 | A series resistor place on every card line; a capacitor place on the clock | 33 ohm on the clock only | **Differs** (cause 3) |
@@ -314,7 +317,7 @@ more were looked at on the way.
 
 | Chip | The firmware must | Why |
 |---|---|---|
-| P4 | Switch on GPIO34's pull-up as soon as it runs, and never burn `EFUSE_JTAG_SEL_ENABLE` on this card | The pin is open on the board (cause 2) |
+| P4 | ~~Switch on GPIO34's pull-up as soon as it runs, and never burn `EFUSE_JTAG_SEL_ENABLE`~~ | No longer needed: since 2026-11-30 the board holds GPIO34 high with 10k (R59) |
 | P4 | Give its unused pins a pull-up or pull-down | Espressif: open inputs waste current |
 | P4 | Leave the flash voltage setting at 3.3 V (as delivered) | The flash is a 3.3 V part |
 | P4 | Run the memory card at its ordinary speed first; try the fast mode only once that is proven | Cause 3 |

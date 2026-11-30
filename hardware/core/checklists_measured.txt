@@ -88,7 +88,7 @@ bigger capacitors Espressif asks for:
   pin  51 VDD_USBPHY nearest 4.7uF C33 4.7uF under 1.25
   pin  76 VDD_HP_2   nearest 10uF  C49 10uF under 3.99
   pin  76 VDD_HP_2   nearest 22uF  C48 22uF top 5.29
-pins left open: 34 DSI_REXT, 41 VDD_MIPI_DPHY, 48 CSI_REXT, 49 USB_DM, 50 USB_DP, 63 GPIO32, 64 GPIO33, 65 GPIO34
+pins left open (not GPIO, or a start-up pin): 34 DSI_REXT, 41 VDD_MIPI_DPHY, 48 CSI_REXT, 49 USB_DM, 50 USB_DP, 63 GPIO32, 64 GPIO33
 ground vias in the centre pad (all nine squares): 9
 1.1 V converter (U5, coil L2):
   U5 (top): nearest P4 pin 4.58 mm from its middle
@@ -107,6 +107,8 @@ reset (CHIP_PU, pin 103): 60.13 mm (top 48.89, under 11.24), 1 via, width 0.15-0
   TP8 P4 EN (top): 33.72 mm from the pin
   U7 APX803-29SAG (top): 5.14 mm from the pin
 start-up pins:
+  P4_STRAP34 1.32 mm (top 1.32), 0 vias, width 0.15-0.15
+    R59 10k (top): 1.26 mm from pin 65
   P4_BOOT    49.90 mm (top 16.13, under 33.77), 3 vias, width 0.15-0.20
     R24 1k (under): 14.36 mm from pin 66
     R33 10k (under): 0.50 mm from pin 66
@@ -169,7 +171,7 @@ card lines (chip to edge contact; the face board's part comes on top):
   clock beside command: side by side for 34.8 mm; gap between edges 0.25 mm for 79% of that
   capacitors from 5 V to ground (the strip the card lines run over), card frame: C79 10uF top at (67.0, 4.8), C83 10uF top at (6.6, 1.5), C84 100nF top at (35.9, 3.3)
 ============================== the whole card
-track pieces per layer: {'F.Cu': 762, 'B.Cu': 576} (layers 2 and 3 carry none)
+track pieces per layer: {'F.Cu': 766, 'B.Cu': 576} (layers 2 and 3 carry none)
   copper area GND          on F.Cu   26.4 mm2, x 34.3 to 41.0, y 13.0 to 21.8
   copper area GND          on B.Cu   10.5 mm2, x 24.4 to 27.6, y 8.7 to 11.9
   copper area GND          on B.Cu   31.1 mm2, x 43.4 to 49.6, y 8.0 to 14.0

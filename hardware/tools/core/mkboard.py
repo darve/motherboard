@@ -149,6 +149,10 @@ BY_NET = [
     # the P4's two boot resistors: underneath, upright just above the chip, each over the via its pin drops through
     (("R", "+3V3", "P4_BOOT", 0), (46.6, 5.2, (46.6, 0), "B")),
     (("R", "+3V3", "P4_STRAP36", 0), (45.3, 5.2, (45.3, 0), "B")),
+    # the third start-up pin's resistor (GPIO34): TOP face, lying flat just above the pin row, between the link's
+    # lines to pins 66 and 60. A scan of a 0.01 mm grid found 154 places, x 47.29..47.47, y 4.80..4.90; this one
+    # keeps 0.18 mm from every other net. Its outline ends 0.03 mm short of the chip's: do not move it south
+    (("R", "+3V3", "P4_STRAP34", 0), (47.36, 4.88, (60, 4.88), "F")),
     # the codec's I2C pull-ups: underneath at the P4 end of the pair, where a via reaches each line. (Under the
     # codec, where megacondenser had them, the top face is the codec and the underside is the quiet lines' lanes.)
     (("R", "+3V3", "AUD_SCL", 0), (35.6, 12.4, (0, 12.4), "B")),
@@ -1044,6 +1048,15 @@ class Card:
         sx = self.pad("U3", 62)[0]                            # 3.3 V: from pin 62's via, up beside them, along their top ends
         (ax, ay), (bx, by) = r("P4_BOOT", "1"), r("P4_STRAP36", "1")
         self.track(B, [(sx, ny), (47.21, ny - (sx - 47.21)), (47.21, ay + 0.3), (46.91, ay), (ax, ay), (bx, by)], "+3V3", 0.2)
+        # 1b. the third start-up pin, GPIO34 (pin 65). Its 10k lies on the top face, 0.6 mm above the pin row. No via:
+        # one end drops straight onto pin 65, the other straight onto pin 62, which is 3.3 V (VDD_IO_4).
+        for pad, x, y in (("1", 47.87, 4.88), ("2", 46.85, 4.88)):
+            px, py = r("P4_STRAP34", pad)
+            assert abs(px - x) < 0.02 and abs(py - y) < 0.02, "GPIO34's pull-up pad %s is at (%.2f, %.2f), not (%.2f, %.2f)" % (pad, px, py, x, y)
+        (gx, gy), (sx, sy) = self.pad("U3", 65), self.pad("U3", 62)
+        assert abs(gx - 46.675) < 0.01 and abs(sx - 47.725) < 0.01 and abs(gy - 6.125) < 0.01, "the P4's pins 65 and 62 have moved"
+        self.track(F, [(46.85, 4.88), (gx, 4.88 + (46.85 - gx)), (gx, gy)], "P4_STRAP34", w)
+        self.track(F, [(47.87, 4.88), (sx, 4.88 + (47.87 - sx)), (sx, sy)], "+3V3", 0.2)
         # 2. headphone detect
         ux, uy = self.pad("U3", 88)
         hx, hy = r("HP_DET", "2")

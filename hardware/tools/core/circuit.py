@@ -168,13 +168,14 @@ def build():
     p4 = {n: None for n in range(1, 106)}
     p4_gpio = {
         30: "P4_READY", 35: "P4_BOOT", 36: "P4_STRAP36", 37: "P4_U0TXD", 38: "P4_U0RXD",
+        34: "P4_STRAP34",                  # start-up pin (where the debug port appears): only its pull-up hangs on it
         39: "SD_D0", 40: "SD_D1", 41: "SD_D2", 42: "SD_D3", 43: "P4_SD_CLK", 44: "SD_CMD",   # SD slot 0: fixed pins
         # 45-48 share the card's supply pin (VDD_IO_5), which stays at 3.3 V here: no 1.8 V card mode
         45: "AMP_EN", 46: "HP_DET", 47: "I2S_ASDOUT", 48: "P4_LRCK", 49: "P4_DSDIN", 50: "P4_SCLK", 51: "P4_MCLK",
         52: "AUD_SCL", 53: "AUD_SDA", 54: "P4_GPIO54",
         24: "P4_USB_DM", 25: "P4_USB_DP", 0: "P4_GPIO0",
     }
-    p4_pad = {0: 104, 24: 52, 25: 53, 30: 60, 35: 66, 36: 68, 37: 69, 38: 70, 39: 80, 40: 81, 41: 82, 42: 83, 43: 84,
+    p4_pad = {0: 104, 24: 52, 25: 53, 30: 60, 34: 65, 35: 66, 36: 68, 37: 69, 38: 70, 39: 80, 40: 81, 41: 82, 42: 83, 43: 84,
               44: 86, 45: 87, 46: 88, 47: 89, 48: 90, 49: 92, 50: 93, 51: 94, 52: 95, 53: 97, 54: 98}
     for g, n in p4_gpio.items():
         p4[p4_pad[g]] = n
@@ -319,6 +320,13 @@ def build():
     # the top face it joins the flash's supply pad straight to the flash's ground paddle. Added after every other
     # capacitor, so no other part's name changes.
     cap("100nF", "+3V3", "RP", near=("U2", 9), note="at the flash: its supply pad to its ground paddle")
+    # NEW, 2026-11-30: a 10k pull-up on the P4's GPIO34 (pin 65). Espressif's datasheet: this start-up pin has no
+    # pull resistor inside and must not be left floating; megacondenser v5 held it high with 10k too (there it
+    # carried LCD_CS). High = the debug port stays on the chip's own USB pins, and GPIO2 to 5 stay ordinary pins.
+    # It was open here until a scan found a place: the top face, just above the pin. Added after every other
+    # resistor, so no other part's name changes.
+    res("10k", "+3V3", "P4_STRAP34", "P4", near=("U3", 65), side="F",
+        note="GPIO34 must not float (Espressif). To pin 62, the 3.3 V pin of this pin's own group")
 
     # ============================================================ NEW: the M.2 edge (key E, 67 contacts)
     c.add("J1", "M.2 key E", "core:M.2_2280-xx-E", {n: (None if n in EDGE_FACE_GROUND else net) for n, net in EDGE.items()},

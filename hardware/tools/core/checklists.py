@@ -254,7 +254,9 @@ def p4(b):
     print("bigger capacitors Espressif asks for:")
     for n, val in ((9, "10uF"), (75, "10uF"), (77, "10uF"), (102, "10uF"), (51, "4.7uF"), (76, "10uF"), (76, "22uF")):
         print("  pin %3d %-10s nearest %-5s %s" % (n, names[n], val, b.caps(b.pad(U, n), val, k=1)))
-    print("pins left open:", ", ".join("%d %s" % (n, b.pad(U, n).GetNetname().split("-")[2]) for n in (34, 41, 48, 49, 50, 63, 64, 65)))
+    print("pins left open (not GPIO, or a start-up pin):", ", ".join(
+        "%d %s" % (n, b.pad(U, n).GetNetname().split("-")[2]) for n in (34, 41, 48, 49, 50, 63, 64, 65)
+        if b.pad(U, n).GetNetname().startswith("unconnected-")))
     print("ground vias in the centre pad (all nine squares):", len(b.vias_in(b.box([p for p in b.fps[U].Pads() if p.GetNumber() == "105"]), "GND")))
     print("1.1 V converter (U5, coil L2):")
     for r_ in ("U5", "L2"):
@@ -270,7 +272,7 @@ def p4(b):
         if r_ != U:
             print("  %s %s (%s): %.2f mm from the pin" % (r_, b.value(r_), b.side(r_), b.dist(p, b.pad(U, 103))))
     print("start-up pins:")
-    for n, pin in (("P4_BOOT", 66), ("P4_STRAP36", 68)):
+    for n, pin in (("P4_STRAP34", 65), ("P4_BOOT", 66), ("P4_STRAP36", 68)):
         print("  %-10s %s" % (n, b.net(n)))
         for r_, p in b.pads_on(n):
             if r_.startswith("R"):

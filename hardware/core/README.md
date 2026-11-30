@@ -21,7 +21,7 @@ the card, by decision. Three test pads were taken out along the way and two were
 all decided by David: see "Known open points". The labels are printed and KiCad's check has no warnings left.
 The circuit drawing is made (2026-11-30): `core_circuit.pdf`. KiCad finds the drawing and the board equal,
 part by part and pad by pad. The two chip makers' checklists have been gone through against the card
-(2026-11-30): `CHECKLISTS.md`. Nothing found that should stop it starting up; 16 places differ from the makers'
+(2026-11-30): `CHECKLISTS.md`. Nothing found that should stop it starting up; 15 places differ from the makers'
 advice, for the reviewer. One more was put right the same day: the capacitor at the RP2350's pin 23 is
 4.7 uF now, not 100 nF. Still to do: a person's review.**
 
@@ -50,7 +50,7 @@ the board. It is not updated by hand routing.
 
 | File | What it is |
 |---|---|
-| `../tools/core/circuit.py` | **The circuit**: 177 parts, 143 nets, as plain data. The one place a net or a pin is decided |
+| `../tools/core/circuit.py` | **The circuit**: 178 parts, 144 nets, as plain data. The one place a net or a pin is decided |
 | `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 30 meant, 0 unexplained |
 | `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, copies of three footprints megacondenser uses, and KiCad's 0402 capacitor without its printed lines |
 | `../tools/core/mkboard.py` | Builds the board (outline, parts, nets, planes, and the tracks listed under Stage 1) and the pictures in `img/`. While `HAND_ROUTING.md` exists it leaves `core.kicad_pcb` alone and writes its board into `script_board/` instead |
@@ -61,7 +61,7 @@ the board. It is not updated by hand routing.
 | `../tools/core/mksch.py` | **Draws the circuit** as KiCad sheets, straight from `circuit.py`: it adds no connection of its own. With `--check FILE` it compares a netlist KiCad exported from the drawing with `circuit.py`, pin by pin. The writer is adapted from megacondenser's (`hardware/tools/v4/schgen.py`). `pin_names.json` and `sch_symbols.txt` beside it hold the chips' pin names and the few stock symbols the sheets use |
 | `core.kicad_sch`, `core_rp.kicad_sch`, `core_p4.kicad_sch`, `core_audio.kicad_sch`, `core_power.kicad_sch` | **The circuit drawing**: a cover sheet and four sheets. Made by `mksch.py`. Do not edit by hand: change `circuit.py` and run the script |
 | `core_circuit.pdf` | The same drawing as a PDF, five A3 pages, for reading without KiCad |
-| `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): every rule from Raspberry Pi and Espressif, each with what the card does and a measured number. 77 rules now: 55 met, 16 differ (7 causes), 2 not checked, 4 not used. The parts' own datasheets were read for it, and Espressif's drawings looked at: the card's P4 circuit is their reference circuit part for part. Homework for the person's review, not the review |
+| `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): every rule from Raspberry Pi and Espressif, each with what the card does and a measured number. 77 rules now: 56 met, 15 differ (6 causes), 2 not checked, 4 not used. The parts' own datasheets were read for it, and Espressif's drawings looked at: the card's P4 circuit is their reference circuit part for part. Homework for the person's review, not the review |
 | `../tools/core/checklists.py`, `checklists_measured.txt` | The script that measures the board for `CHECKLISTS.md` (it only reads), and its print-out. Given Raspberry Pi's own minimal board as well, it measures the RP2350's regulator on both |
 | `lib/core.kicad_sym`, `sym-lib-table`, `fp-lib-table` | The card's own symbols (written by `mksch.py`), and the two tables that tell KiCad where the card's symbols and footprints are, so the project opens with no library setup |
 | `../tools/core/kept_places.json` | Where the placement search put each small part that has no place written in `mkboard.py`. The tracks are drawn round those places, so the script reads this file and puts each part back where it was. Without it, taking one part away lets its neighbours shuffle along. To have a part searched for again, delete its line |
@@ -89,7 +89,7 @@ overlaps another, no clearance errors, no shorts. It lists no unconnected items 
 2026-11-30, no warnings of any kind (405 label warnings before). No track is on either inner layer.
 
 The circuit drawing (2026-11-30), three checks, all with nothing to report: KiCad's netlist of the drawing agrees
-with `circuit.py` on every pin of all 177 parts; KiCad's own check of the drawing lists nothing; and KiCad's
+with `circuit.py` on every pin of all 178 parts; KiCad's own check of the drawing lists nothing; and KiCad's
 comparison of board and drawing lists nothing (same parts, same footprints, same net on every pad).
 
 Five of KiCad's board checks are switched off in `core.kicad_pro`, and were before any of this work: missing
@@ -320,6 +320,8 @@ Why each thing is where it is:
 - No microphone: the codec's second input pair is open.
 - Two capacitors megacondenser's boards do not have, both added 2026-11-30: C84 (100 nF, 5 V to ground, for
   the memory-card lines) and C85 (a second 100 nF for the RP2350's flash, at the flash).
+- R59, 10k from the P4's GPIO34 to 3.3 V (added 2026-11-30). megacondenser v5 had the same pull-up on that pin,
+  where it also carried the screen's select line. Here the pin carries nothing else.
 - The capacitor at the RP2350's 1.1 V pin 23 (C9) is 4.7 uF, where megacondenser v6 and Raspberry Pi's minimal
   board have 100 nF. Raspberry Pi's datasheet asks for it (6.1.3, 6.3.8.1). Decided by David, 2026-11-30.
 
@@ -367,7 +369,7 @@ The card leaves these to the board it plugs into:
 4. ~~Silkscreen.~~ Laid out 2026-11-30: names on the test pads, the chips and the card. Part names and
    contact numbers are not printed (see Stage 1 and "Known open points").
 5. A person's review, against Raspberry Pi's and Espressif's checklists. The homework is done: `CHECKLISTS.md`
-   has every rule, what the card does, and the 16 places where it differs. The one that was free to fix (4.7 uF
+   has every rule, what the card does, and the 15 places where it differs. The one that was free to fix (4.7 uF
    instead of 100 nF at the RP2350's pin 23) was done on 2026-11-30.
 
 ## Known open points
@@ -383,9 +385,9 @@ The card leaves these to the board it plugs into:
   table of speeds, is in `CHECKLISTS.md` under "The memory card's speed".
 - **Found by going through the makers' checklists** (`CHECKLISTS.md`, 2026-11-30), for the reviewer. (1) The
   RP2350's pin 23 had 100 nF where Raspberry Pi's datasheet asks for 4.7 uF. **Changed to 4.7 uF on 2026-11-30,
-  decided by David** (C9; the same pads, and no track, via or part moved). (2) The P4's GPIO34 (pin 65) is joined to nothing.
-  Espressif say this start-up pin must not float. As delivered the chip ignores it, and megacondenser v5 held it
-  high. The firmware must switch on its pull-up and must never burn `EFUSE_JTAG_SEL_ENABLE`. (3) The memory-card
+  decided by David** (C9; the same pads, and no track, via or part moved). (2) The P4's GPIO34 (pin 65) was joined to nothing.
+  Espressif say this start-up pin must not float. **Since 2026-11-30 a 10k (R59) holds it high**, as megacondenser
+  v5 did: top face, just above the pin, no via (David: "Yes, carry on"). (3) The memory-card
   lines run on the underside over layer 3, not over ground: the four data lines 31 to 34 mm over the 5 V strip,
   clock and command mostly over 3.3 V, each crossing two to four gaps between copper areas. Only the clock has a
   series resistor. The card's part alone is 48.6 to 51.0 mm; Espressif would like under 50.8 mm in all. (4) The
