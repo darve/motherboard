@@ -1751,6 +1751,37 @@ class Card:
         # EN
         T(F, [(40.69, 20.08), (40.69, 21.2), (40.89, 21.4), (76.1, 21.4), (76.3, 21.2), (76.3, 17.6), (76.1, 17.4), (75.26, 17.4)], "CHIP_PU", 0.15)
 
+    def supply_test_pads(self):
+        """Two of the four supply test pads at the far end: 5 V and the P4's 1.1 V. Each is fed from its own
+        area on layer 3, nearby. (The other two, the codec's 3.3 V and the RP2350's 1.1 V, are not drawn: their
+        supplies live at the other end of the card. See the README.)
+
+        5 V: one via down to the 5 V area by the 3.3 V converter, then 9 mm on the top face to the pad.
+        The P4's 1.1 V: from the via of pin 26's capacitor, which stands on the 1.1 V area's foot, underneath:
+        below the flash's chip-select via and BOOT's via, along under the lower row of pads, and up through
+        a via beside the pad. 17 mm. It carries no current: it is there to be measured."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        tp = {p["value"]: r for r, p in self.c.parts.items() if p["group"] == "TP"}
+        r29 = self.find("R", "P4_VDDO_FLASH", "P4_FLASH_CS")
+        for ref, pad, x, y in ((tp["5V"], "1", 60.7, 17.4), (tp["1V1 P4"], "1", 66.94, 17.4), (tp["P4 BOOT"], "1", 60.7, 19.5),
+                               (r29, "1", 54.385, 17.1)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        c34 = [r for r, p in self.c.parts.items() if r[0] == "C" and p["near"] == ("U3", 26) and "P4_VDD_HP" in p["pins"].values()][0]
+        px, py = self.pad(c34, "1")
+        assert abs(px - 50.7) < 0.04 and abs(py - 17.17) < 0.04, "%s.1 is at (%.2f, %.2f), not (50.70, 17.17)" % (c34, px, py)
+        # 5 V
+        V(62.7, 9.3, "+5V")
+        T(F, [(62.7, 9.3), (60.7, 11.3), (60.7, 17.4)], "+5V", 0.3)
+        # the P4's 1.1 V. Pin 26's capacitor gets its via to the 1.1 V area here, by hand (the via finder, which
+        # runs last, used to put it at this same place), and the test pad's track starts from that via
+        T(B, [(50.7, 17.17), (51.78, 17.17), (52.0, 16.95)], "P4_VDD_HP", 0.25)
+        V(52.0, 16.95, "P4_VDD_HP")
+        T(B, [(52.0, 16.95), (53.6, 18.55), (59.1, 18.55), (59.5, 18.95), (65.5, 18.95), (65.9, 18.55), (65.9, 17.4)], "P4_VDD_HP", 0.25)
+        V(65.9, 17.4, "P4_VDD_HP")
+        T(F, [(65.9, 17.4), (66.94, 17.4)], "P4_VDD_HP", 0.25)
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -2034,6 +2065,7 @@ if __name__ == "__main__":
     k.p4_crystal()
     k.p4_usb()
     k.p4_test_pads()
+    k.supply_test_pads()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in

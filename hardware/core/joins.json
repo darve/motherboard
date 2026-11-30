@@ -379,13 +379,6 @@
 3.25
 ],
 [
-"P4_VDD_HP",
-"C34",
-"1",
-52.0,
-16.95
-],
-[
 "GND",
 "C34",
 "2",
@@ -565,23 +558,9 @@
 "left on purpose"
 ],
 [
-"+5V",
-[
-"TP1.1"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
 "+3V3A",
 [
 "TP3.1"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"P4_VDD_HP",
-[
-"TP4.1"
 ],
 "no room for a via over its plane within 1.0 mm"
 ]
