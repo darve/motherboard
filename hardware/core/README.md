@@ -15,6 +15,11 @@ last supply pins (2026-11-30): its memory supply and two 1.1 V pins. So is the P
 (2026-11-30). The P4's serial pair's two pads (TX, RX) had no way through in the rows at the far end. They now
 stand between the two chips, joined (decided by David, 2026-11-30).**
 
+**Where it stands, 2026-11-30: every line on the card is drawn except five ground contacts (4, 7, 11, 15, 19),
+which cannot be joined as the card stands. Three test pads were taken out along the way and two were moved,
+all decided by David: see "Known open points". Still to do: the printed labels, a circuit drawing, and a
+person's review.**
+
 **Supply and ground, 2026-11-29.** The board had 180 supply and ground joins to make. Two went with the two
 supply test pads taken out on 2026-11-30, which leaves 178. David handed them back to
 the script the same day. 173 are drawn: a short stub and a via to its plane for each small part, 18 of the
@@ -39,7 +44,7 @@ the board. It is not updated by hand routing.
 
 | File | What it is |
 |---|---|
-| `../tools/core/circuit.py` | **The circuit**: 176 parts, 144 nets, as plain data. The one place a net or a pin is decided |
+| `../tools/core/circuit.py` | **The circuit**: 175 parts, 143 nets, as plain data. The one place a net or a pin is decided |
 | `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 30 meant, 0 unexplained |
 | `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, and copies of three footprints megacondenser uses |
 | `../tools/core/mkboard.py` | Builds the board (outline, parts, nets, planes, and the tracks listed under Stage 1) and the pictures in `img/`. While `HAND_ROUTING.md` exists it leaves `core.kicad_pcb` alone and writes its board into `script_board/` instead |
@@ -60,8 +65,8 @@ the board. It is not updated by hand routing.
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
 KiCad's check on the board (2026-11-30, with the supply and ground joins, the audio corner, the three converters, both flash chips, the P4's supply pins, its crystal, its USB pair, all of its test pads, two supply test pads, the last loose grounds and one of the RP2350's two spare pins): no part
-overlaps another, no clearance errors, no shorts. It lists 6 unconnected items (260 before the joins): five ground
-contacts and the RP2350's other spare pin, each explained under "Known open points". It also lists silkscreen warnings (part
+overlaps another, no clearance errors, no shorts. It lists 5 unconnected items (260 before the joins): the five
+ground contacts explained under "Known open points". Nothing else on the card is unjoined. It also lists silkscreen warnings (part
 names overlap; they are not laid out yet). No track is on either inner layer.
 
 ## Audio first: what the placement does about noise
@@ -134,7 +139,7 @@ fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be draw
 | **The P4's crystal** (`p4_crystal()`) | Laid out by hand to Espressif's rules for this chip (hardware design guidelines, PCB layout, "Crystal"; read 2026-11-30 from the copy saved earlier): at least 4.5 mm between crystal and clock pins; no vias on the clock lines; the series parts by the chip; the two capacitors on the two sides of the crystal, their ground ends near the crystal's ground pads; nothing routed under the crystal. **The crystal was turned a quarter turn and moved** 0.45 mm left and 1.4 mm down. Turned, its output pad is top left and its input pad bottom right, which is the side each line arrives on, so nothing crosses and nothing runs under it. **Chip to the 0R links**: pin 100 (in) straight to its link, 2 mm; pin 99 (out) steps up over that link's pad to its own, 3.3 mm. **Out**: from its link down-left, along above the crystal to its 22 pF, down into the top left pad: 5 mm. **In**: from its link down the crystal's right-hand side to the bottom right pad, 6.4 mm; its 22 pF hangs below that pad. Each 22 pF's ground end runs straight into one of the crystal's ground pads. Two ground vias: beside the top right pad and beside the lower capacitor. Nothing is on the underside beneath the crystal |
 | **The P4's own USB pair, chip to test pads** (`p4_usb()`) | Full speed only (12 Mbit/s): the port the P4 takes firmware through before the link works. **At the chip**: each pin goes by a short track on top to a via just outside the chip's corner, and underneath into its 33 ohm resistor. D-'s resistor was moved beside D+'s: where the search had put it, no via from its pin could reach it. **The pair**, underneath, 0.15 mm wide and 0.2 mm apart: east past the flash, down the card between the flash and the 3.3 V converter, east again just above the test pads. Each line turns down under the supply test pad above its own and comes up through a via between the two rows of pads. D- is the inner line at both bends, so it reaches its pad first and nothing crosses. About 28 mm (D-) and 33 mm (D+). It runs 1 mm clear of the edge of the 5 V area on layer 3. **Also**: the 4.7 uF of the USB supply pin (51) is joined underneath to that pin's via, 2 mm away |
 | **Five of the P4's test pads: BOOT, READY, IO54, IO0, EN** (`p4_test_pads()`) | All slow lines, 26 to 43 mm each. **BOOT**: underneath, from its pull-up's via inside the chip's pad row: down between two capacitors, east under the chip in the 0.58 mm between its top row of ground vias and the flash's supply track, past the flash, down the card beside the USB pair, up through a via above its pad. **READY**: its lane is the top one of the link's four, so it alone can run on east on the top face: past the chip, down between the flash and the test pads, along the card's lower edge to its pad. No via. **IO54** (pin 98): signals shut it in on the left, so it goes inward to a via inside the pad row, then underneath, out past the chip's lower left corner and along the lower edge, up through a via above its pad. **IO0** (pin 104): straight down the top face, between the pads of the supervisor, along the lower edge to its pad. No via. **EN** (the P4's reset): from the supervisor's output pad along the lower edge, below IO0, round the end of the pad rows to its pad. No via. Three tracks now run side by side along the lower edge on top (READY, IO0, EN), 0.2 mm apart, and one underneath (IO54). **TX and RX** (the P4's serial pair): their pads stand apart from the rest, in the open space between the two chips, right under the link's lanes (see "Known open points" for why). TX: 2 mm straight down from the via where its line comes up to the top face. RX: 1.75 mm straight down from its lane, the lowest of the four. Their two places in the lower row at the far end are left empty |
-| **The RP2350's spare pin GPIO25, to its test pad (TP16)** (`rp_spare_pad()`) | Top face, no via, 12.5 mm. Out of pin 37 between the vias of the pins above and below it, up past the corner where amp-enable's track turns, east just above that track, then straight up the card between the RP2350's 10 uF and the P4's serial pads, into the pad from below. The other spare pin, GPIO22, is not drawn: see "Known open points" |
+| **The RP2350's spare pin GPIO25, to its test pad (TP16)** (`rp_spare_pad()`) | Top face, no via, 12.5 mm. Out of pin 37 between the vias of the pins above and below it, up past the corner where amp-enable's track turns, east just above that track, then straight up the card between the RP2350's 10 uF and the P4's serial pads, into the pad from below. The other spare pin, GPIO22, has no pad and is left unused: see "Known open points" |
 | **Three loose grounds** (`loose_grounds()`) | Three ground joins the via finder could not make, because lines run underneath every place it is allowed to use. **The RP2350's crystal**: its two ground pads (top left, bottom right) are joined by one track straight through the middle of the crystal, with one ground via at the centre. Each load capacitor's ground end already ran into its ground pad, so both capacitors now reach ground, about 3 mm away. Nothing runs under the centre on either face. **The 5 V capacitor at the connector**: the card lines' lanes run under its ground pad, so it has two vias in the 0.8 mm between the card's top edge and the first lane |
 | **Two supply test pads: 5 V and the P4's 1.1 V** (`supply_test_pads()`) | Each is fed from its own area on layer 3, nearby. **5 V**: one via down to the 5 V area beside the 3.3 V converter, then 9 mm on the top face to the pad. **The P4's 1.1 V**: from the via of pin 26's capacitor, which stands on the 1.1 V area, underneath: below the flash's chip-select via and BOOT's via, along under the lower row of pads, up through a via beside its pad. 17 mm, no current: it is there to be measured. (That capacitor's via is now put by hand, at the place the via finder used to choose) |
 | **The P4's last supply pins** (`p4_supplies()`) | Laid out by hand. **Memory supply** (the P4 makes it at pin 72 and takes it in at 59 and 67): pin 59 goes up to a via just above the pin row, and underneath to its two capacitors. Pin 67 gets a second track, up to a via between the two boot resistors. Underneath, two tracks leave pin 72's capacitor: one between the two pads of the first boot resistor to pin 67's via, one above both boot resistors to pin 59's capacitors. **Pin 54** (1.1 V through a 0R): up to a via, underneath to its 100 nF and the 0R. The 0R was turned round so that its 1.1 V end has room for a via down to the 1.1 V area. **Pin 91** (1.1 V): signals leave on both sides of it, so its via is inside the chip's pad row, beside its 100 nF, and **the 1.1 V area on layer 3 was reshaped to reach it**: its left side is 0.75 mm wider (under the chip's left-hand pins), wider again at the top, and has a tab in to that via. The left side had been cut off from the rest by the card lines' row of vias; the wider top takes it round the end of that row. Both of KiCad's "isolated copper" notes are gone: this one, and a 2 mm2 pocket of 3.3 V copper shut in by ground vias, which the 1.1 V area now takes in |
@@ -229,8 +234,8 @@ Lock everything from stages 1 and 2 first. Then the buses and slow lines:
   new place between the chips, and two supplies' (5 V, the P4's 1.1 V). Two supply pads were taken out
   (the codec's 3.3 V, the RP2350's 1.1 V: see "Known open points"). Every test pad at the far end and between
   the chips is now joined. The two for the
-  RP2350's spare pins stand above the chip. GPIO25's (TP16) is drawn (2026-11-30). GPIO22's (TP15) is not:
-  no line can leave that pin (see "Known open points").
+  RP2350's spare pins stand above the chip. GPIO25's (TP16) is drawn (2026-11-30). GPIO22's (TP15) was taken out
+  the same day: no line can leave that pin (see "Known open points"). **Every test pad on the card is now joined.**
 
 There are no test pads for RESET, BOOT or the debug pair. Those four lines are on contacts 16 to 22, and pads
 for them would have stood on the far side of the RP2350 from where the lines leave it. **Decided by David,
@@ -262,7 +267,7 @@ by contact 1 (22). Top face = the face away from the face board (4.2 mm of room)
 
 The test pads at the far end are in two rows along the lower edge (x 60 to 76), with four empty places: two in
 the upper row (pads taken out) and two in the lower row (pads moved). Those two, the P4's serial pair (TX, RX),
-stand between the two chips, at the top of the "link" box. The RP2350's two are above it.
+stand between the two chips, at the top of the "link" box. The RP2350's one (GPIO25) is above it.
 
 Why each thing is where it is:
 
@@ -301,7 +306,8 @@ Why each thing is where it is:
 | 18 | Key interrupt (new) | 37, 38 | UART0: the link, and the P4's loader |
 | 19 | Link: P4 reset | 24, 25 | Its own USB, to test pads |
 | 20, 21 | Link: serial out, serial in (UART1) | 0, 54 | Spare, on test pads |
-| 22, 25 | Spare, on test pads | | |
+| 22 | Spare, not used: no line can leave its pin | | |
+| 25 | Spare, on a test pad (TP16) | | |
 | 23, 24 | Link: P4 boot, READY | | |
 | 26, 27 | Spare, battery sense (both analogue) | | |
 | 28, 29 | Spare serial pair (UART0) | | |
@@ -376,13 +382,13 @@ The card leaves these to the board it plugs into:
   from the clock input for 2 mm, and crosses under both 0R links on the underside, with the ground layer
   between. (5) The input line is the longer of the two (2 + 6.4 mm against 3.3 + 5 mm). Turning the crystal
   the other way would shorten it, but then, by my sketch, the output runs 0.45 mm from that I2C line.
-- **The RP2350's spare pin GPIO22 (pin 34) cannot reach its test pad (TP15), or any pad.** On the top face the
-  pin is shut in: the link's vias stand above and below its track, and amp-enable's track runs past 2 mm out.
-  A via inside that pocket has no place underneath: a link track, or one of two long lines to the connector,
-  lies under every spot. A script tried every spot there on a 0.01 mm grid, on both faces: the best leaves
-  0.05 mm to its neighbours, and the rule is 0.1. Freeing it would mean drawing the
-  link's five lines again. **A choice for David**: (a) take TP15 out and leave the pin unused; (b) leave the
-  pad unjoined. KiCad lists it as unconnected until then. The other spare pin, GPIO25, has its pad.
+- **The RP2350's spare pin GPIO22 (pin 34) is left unused, and its test pad (was TP15) was taken out.** Decided
+  by David, 2026-11-30. No line can leave that pin. On the top face it is shut in: the link's vias stand above
+  and below its track, and amp-enable's track runs past 2 mm out. A via inside that pocket has no place
+  underneath: a link track, or one of two long lines to the connector, lies under every spot. A script tried
+  every spot there on a 0.01 mm grid, on both faces: the best leaves 0.05 mm to its neighbours, and the rule
+  is 0.1. Freeing the pin would mean drawing the link's five lines again. The other spare pin, GPIO25, has
+  its pad (TP16). The number TP15 is not used again.
 - **Two supply test pads were taken out: the codec's 3.3 V (was TP3) and the RP2350's 1.1 V (was TP5).** Decided
   by David, 2026-11-30. Both stood in the row at the far end, and each one's supply lives at the other end of
   the card: 52 mm and 41 mm away. A track that long would hang an aerial on a supply that has to be quiet (the

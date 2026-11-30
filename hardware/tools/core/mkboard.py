@@ -2069,9 +2069,9 @@ def build():
     json.dump(kept, open(KEPT, "w"), indent=0, sort_keys=True)
     # test pads: the RP2350's beside it, the P4's and the supplies in two rows at the far end
     tps = {c.parts[r]["value"]: r for r in c.parts if c.parts[r]["group"] == "TP"}
-    near_rp = ["GP22", "GP25"]
-    for i, label in enumerate(near_rp):
-        k.beside(tps[label], (29.6 + 2.1 * (i % 3), 0.0 + 1.5 + 0.0 * i), "F")
+    near_rp = ["GP25"]
+    # GP25 keeps the place it has always had. (GP22 stood to its left, at x 31.7, until it was taken out.)
+    k.put(tps["GP25"], 33.7, 1.5, 0, "F")
     # The P4's serial pair stands apart, in the open space between the two chips, right under the link's lanes:
     # no line could reach these two pads in the rows at the far end. (Decided by David, 2026-11-30.) Their two
     # places in the lower row stay empty, so that every other pad keeps its place.

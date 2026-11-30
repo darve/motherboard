@@ -253,7 +253,7 @@ Things to know about this list:
 - **The face board's I2C bus is the RP2350's own.** The codec's bus is the P4's and stays on the card. So no
   key traffic runs beside the codec, and the two chips never share a bus.
 - **Inside the card, RP2350**: the link on GPIO19 (P4 reset), 20 (serial out), 21 (serial in), 23 (P4 boot),
-  24 (READY). GPIO22 and 25 are spare and get test pads. (Order changed during layout, 2026-11-29, so the
+  24 (READY). GPIO22 and 25 are spare and get test pads. (Changed during layout, 2026-11-30, decided by David: GPIO25 has its pad; GPIO22 has none and is left unused, because no line can leave its pin without drawing the link again.) (Order changed during layout, 2026-11-29, so the
   five lines leave the RP2350 in the order they reach the P4 and never cross.)
 - **Inside the card, P4**: I2S on GPIO47 to 51, codec I2C on 52 and 53, amp enable on 45, link on 37 and 38,
   boot on 35. (Changed during layout: these pins face the codec. Any P4 pin can carry I2S: checked.) Its own USB pair (GPIO24, 25) goes to test pads, for loading and debugging it directly.

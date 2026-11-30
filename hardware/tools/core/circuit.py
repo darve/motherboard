@@ -90,7 +90,8 @@ def build():
         16: "ENC_A", 17: "ENC_B", 18: "KEY_INT",
         19: "P4_EN_RP",                        # the P4's reset: the lowest link pin, since its track leaves southwards
         20: "LINK_TX_RP", 21: "LINK_RX_RP",    # UART1: the link to the P4
-        22: "RP_GPIO22",                       # spare, on a test pad
+        22: None,                              # spare, not used: no line can leave this pin (pin 34). It had a test pad
+                                               # (TP15) until 2026-11-30; see the test pads below
         23: "P4_BOOT_RP", 24: "P4_READY",      # in this order the link's tracks reach the P4's pins without crossing
         25: "RP_GPIO25",                       # spare, on a test pad
         26: "SPARE", 27: "ADC_IN",             # both can read an analogue level; this way round their tracks do not cross
@@ -311,10 +312,13 @@ def build():
     # (was TP5). Each supply lives at the other end of the card from the pads' rows, and a track that long would
     # hang an aerial on a supply that must stay quiet. Measure them on C59 and on the marked end of L1 instead.
     # Their two numbers are skipped, not used again, so every other pad keeps the name it has had all along.
+    # A third went the same day, also decided by David: GP22 (was TP15), the RP2350's spare pin GPIO22. The link's
+    # vias and tracks shut that pin in on both faces; a scan of every via place beside it found none. GPIO22 is
+    # left unused.
     for net, label in (("+5V", "5V"), ("+3V3", "3V3"), (None, "was 3V3A"), ("P4_VDD_HP", "1V1 P4"), (None, "was 1V1 RP"),
                        (GND, "GND"), (GND, "GND"), ("CHIP_PU", "P4 EN"), ("P4_BOOT", "P4 BOOT"), ("P4_U0TXD", "P4 TX"),
                        ("P4_U0RXD", "P4 RX"), ("P4_USB_DM_T", "P4 D-"), ("P4_USB_DP_T", "P4 D+"), ("P4_READY", "READY"),
-                       ("RP_GPIO22", "GP22"), ("RP_GPIO25", "GP25"), ("P4_GPIO54", "P4 IO54"), ("P4_GPIO0", "P4 IO0")):
+                       (None, "was GP22"), ("RP_GPIO25", "GP25"), ("P4_GPIO54", "P4 IO54"), ("P4_GPIO0", "P4 IO0")):
         if net is None:
             c._n["TP"] += 1                     # a pad that was taken out: its number stays unused
         else:
