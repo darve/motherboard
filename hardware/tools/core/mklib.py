@@ -7,6 +7,8 @@
   - ESP32-P4           Espressif's footprint, as megacondenser carries it.
   - QFN-28 (ES8388)    megacondenser's copy.
   - the 3.3 uH coil    Raspberry Pi's footprint for the coil they specify.
+  - C_0402_1005Metric_NoPrint   KiCad's 0402 capacitor without the two short lines printed beside its pads, for
+                        the one capacitor whose printed outline would touch its neighbour's (see circuit.py).
 """
 import os
 import re
@@ -35,9 +37,18 @@ def m2():
     open(os.path.join(OUT, "M.2_2280-xx-E.kicad_mod"), "w").write(s)
 
 
+def noprint():
+    s = open(os.path.join(KICAD_FP, "Capacitor_SMD.pretty", "C_0402_1005Metric.kicad_mod")).read()
+    s, n = re.subn(r'\n\t\(fp_line\n(?:\t\t.*\n)*?\t\t\(layer "F\.SilkS"\)\n\t\)', "", s)
+    assert n == 2, "expected two printed lines in KiCad's 0402 capacitor, found %d" % n
+    s = s.replace('(footprint "C_0402_1005Metric"', '(footprint "C_0402_1005Metric_NoPrint"', 1)
+    open(os.path.join(OUT, "C_0402_1005Metric_NoPrint.kicad_mod"), "w").write(s)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     m2()
+    noprint()
     for src in (os.path.join(MEGA, "hardware/lib/megacondenser.pretty/ESP32-P4.kicad_mod"),
                 os.path.join(MEGA, "hardware/lib/megacondenser.pretty/QFN-28-1EP_4x4mm_P0.45mm_EP2.6x2.6mm.kicad_mod"),
                 os.path.join(MEGA, "hardware/lib/rpi/RPI_COMPILED.pretty/abracon_aota-b201610s3r3-101-t.kicad_mod")):

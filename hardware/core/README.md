@@ -19,7 +19,8 @@ stand between the two chips, joined (decided by David, 2026-11-30).**
 and no errors. Four ground contacts (7, 11, 15, 19) are ground on the face board only and join nothing on
 the card, by decision. Three test pads were taken out along the way and two were moved,
 all decided by David: see "Known open points". The labels are printed and KiCad's check has no warnings left.
-Still to do: a circuit drawing, and a person's review.**
+The circuit drawing is made (2026-11-30): `core_circuit.pdf`. KiCad finds the drawing and the board equal,
+part by part and pad by pad. Still to do: a person's review.**
 
 **Supply and ground, 2026-11-29.** The board had 180 supply and ground joins to make. Two went with the two
 supply test pads taken out on 2026-11-30, which leaves 178. David handed them back to
@@ -48,12 +49,16 @@ the board. It is not updated by hand routing.
 |---|---|
 | `../tools/core/circuit.py` | **The circuit**: 175 parts, 143 nets, as plain data. The one place a net or a pin is decided |
 | `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 30 meant, 0 unexplained |
-| `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, and copies of three footprints megacondenser uses |
+| `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, copies of three footprints megacondenser uses, and KiCad's 0402 capacitor without its printed lines |
 | `../tools/core/mkboard.py` | Builds the board (outline, parts, nets, planes, and the tracks listed under Stage 1) and the pictures in `img/`. While `HAND_ROUTING.md` exists it leaves `core.kicad_pcb` alone and writes its board into `script_board/` instead |
 | `../tools/core/joins.py` | Finds a place for each supply or ground via: over its own plane, clear of everything on both faces, off every pad, not under a crystal or a coil. Used by `mkboard.py` |
 | `HAND_ROUTING.md` | **The lock. Not there at the moment.** While a file of this name exists in this folder, `core.kicad_pcb` is being routed by hand: the script will not write it, and writes its own board into `script_board/` instead. The last one is in git (`git show 3b7c2e1:hardware/core/HAND_ROUTING.md`). Only David puts it on or takes it off |
 | `joins.json` | Written by `mkboard.py`: where each supply or ground via went, and the pads it left unjoined, with the reason |
 | `../tools/core/pinlist.py` | Writes `PINS.md`, the contact list, from the circuit |
+| `../tools/core/mksch.py` | **Draws the circuit** as KiCad sheets, straight from `circuit.py`: it adds no connection of its own. With `--check FILE` it compares a netlist KiCad exported from the drawing with `circuit.py`, pin by pin. The writer is adapted from megacondenser's (`hardware/tools/v4/schgen.py`). `pin_names.json` and `sch_symbols.txt` beside it hold the chips' pin names and the few stock symbols the sheets use |
+| `core.kicad_sch`, `core_rp.kicad_sch`, `core_p4.kicad_sch`, `core_audio.kicad_sch`, `core_power.kicad_sch` | **The circuit drawing**: a cover sheet and four sheets. Made by `mksch.py`. Do not edit by hand: change `circuit.py` and run the script |
+| `core_circuit.pdf` | The same drawing as a PDF, five A3 pages, for reading without KiCad |
+| `lib/core.kicad_sym`, `sym-lib-table`, `fp-lib-table` | The card's own symbols (written by `mksch.py`), and the two tables that tell KiCad where the card's symbols and footprints are, so the project opens with no library setup |
 | `../tools/core/kept_places.json` | Where the placement search put each small part that has no place written in `mkboard.py`. The tracks are drawn round those places, so the script reads this file and puts each part back where it was. Without it, taking one part away lets its neighbours shuffle along. To have a part searched for again, delete its line |
 | `PINS.md` | The 67 contacts. **This replaces the first list in the study**: the order changed to suit the layout |
 | `core.kicad_pro` | Design rules: JLCPCB's 4-layer limits (0.09 mm track and gap, 0.45 / 0.2 mm vias) |
@@ -65,10 +70,26 @@ the board. It is not updated by hand routing.
     KPY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
+    python3 hardware/tools/core/mksch.py
+
+The checks, run from `hardware/core/` (K is `/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli`):
+
+    $K pcb drc --severity-all --schematic-parity core.kicad_pcb          the board, and the board against the drawing
+    $K sch erc --severity-all core.kicad_sch                             the drawing
+    $K sch export netlist --format kicadsexpr -o /tmp/core.net core.kicad_sch
+    python3 ../tools/core/mksch.py --check /tmp/core.net                 the drawing against circuit.py
 
 KiCad's check on the board (2026-11-30, with the supply and ground joins, the audio corner, the three converters, both flash chips, the P4's supply pins, its crystal, its USB pair, all of its test pads, two supply test pads, the last loose grounds and one of the RP2350's two spare pins): no part
 overlaps another, no clearance errors, no shorts. It lists no unconnected items (260 before the joins) and, since the labels were laid out on
 2026-11-30, no warnings of any kind (405 label warnings before). No track is on either inner layer.
+
+The circuit drawing (2026-11-30), three checks, all with nothing to report: KiCad's netlist of the drawing agrees
+with `circuit.py` on every pin of all 175 parts; KiCad's own check of the drawing lists nothing; and KiCad's
+comparison of board and drawing lists nothing (same parts, same footprints, same net on every pad).
+
+Five of KiCad's board checks are switched off in `core.kicad_pro`, and were before any of this work: missing
+courtyard, track end not centred on its via, tuning-profile geometry, footprint filters, footprint type. I
+believe that is how KiCad sets them by default; that was not checked.
 
 ## Audio first: what the placement does about noise
 
@@ -331,20 +352,27 @@ The card leaves these to the board it plugs into:
 1. ~~Routing.~~ Finished 2026-11-30, by the script: see Stage 1.
 2. Small parts round the P4 and the RP2350 that a script placed (pull-ups, the link's resistors, the P4's
    crystal parts, the supervisor) deserve a second look once tracks start to go in.
-3. The schematic drawn from `circuit.py` with megacondenser's schematic writer, so that KiCad can compare board
-   and schematic.
+3. ~~The schematic.~~ Drawn 2026-11-30 by `mksch.py`, in megacondenser's style; KiCad compares board and
+   drawing and finds them equal.
 4. ~~Silkscreen.~~ Laid out 2026-11-30: names on the test pads, the chips and the card. Part names and
    contact numbers are not printed (see Stage 1 and "Known open points").
 5. A person's review, against Raspberry Pi's and Espressif's checklists.
 
 ## Known open points
 
+- **The circuit drawing**, for the reviewer. (1) It has no wires: every connection is by name, each chip is a
+  box with its maker's pin names, and each small part is one line of a list. It is laid out by a script, in
+  the order of the nets, not by function as a person would draw it. (2) On the board, the 58 pads of pins that
+  join nothing now carry the names KiCad gives such pins in a drawing ("unconnected-(U3-GPIO1-Pad1)" and so
+  on), so that the comparison finds board and drawing equal. They join nothing, as before. (3) One capacitor
+  (C70) uses a footprint without printed lines, from the card's own library, because its outline would touch
+  the regulator's. (4) Test pads and the connector are marked as not bought parts.
 - **Labels**, for the reviewer. (1) The parts' own names are not printed on the card; find a part in the
   placement pictures. (2) The amp (U9, underneath) has no name beside it: every place round it is on a pad.
   (3) There are no contact numbers at the connector: no room beside the contacts. Contact n is 20.5 - n/4 mm
   from the long edge by contact 75, odd numbers on top. (4) The ring printed round each test pad comes from
   KiCad's own footprint: its line is 0.12 mm and it stands 0.14 mm from the pad, both just under JLCPCB's
-  stated 0.15 mm. (5) One capacitor's printed outline (C70) was removed where it touched the regulator's.
+  stated 0.15 mm. (5) One capacitor (C70) has no printed outline: see the point above.
   (6) The name on the card, BOIB CORE R1, is the script's wording (`CARD_NAME` in `mkboard.py`): one line to
   change.
 - **Four ground contacts are ground on the face board only: 7, 11, 15 and 19. On the card they join nothing.**
@@ -376,8 +404,9 @@ The card leaves these to the board it plugs into:
 - The RP2350's six flash lines are not the same length: three are 2 to 6 mm, three are 10 to 12 mm and 0.12 mm
   wide. Raspberry Pi say "short"; no figure was checked.
 - The P4's flash supply crosses the ground area under the P4 (11 mm, underneath). It cuts that area between its
-  top and middle rows of ground vias; each part keeps vias of its own. Which of pins 30 and 71 gives the supply
-  and which takes it was not looked up again: the circuit joins them, as megacondenser v5 does.
+  top and middle rows of ground vias; each part keeps vias of its own. Of pins 30 and 71, Espressif's own
+  pin names (in megacondenser's symbol, now on the drawing) say 71 is the supply's output (VDDO_FLASH) and 30
+  its way back in (VDD_FLASH_IO), as assumed when the track was drawn.
 - **The RP2350 crystal's ground differs from Raspberry Pi's board**, for the reviewer. Theirs has a ground via
   beside each of the crystal's two ground pads, and ground copper on the top face round it. Ours has one
   ground via under the crystal's centre and a track through it joining the two pads: beside one pad BOOT and

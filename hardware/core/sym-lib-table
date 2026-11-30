@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "core") (type "KiCad") (uri "${KIPRJMOD}/lib/core.kicad_sym") (options "") (descr "The core card's own symbols, written by mksch.py"))
+)

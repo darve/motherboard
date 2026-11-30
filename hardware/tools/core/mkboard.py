@@ -28,6 +28,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import circuit  # noqa: E402
+import mksch  # noqa: E402
 import joins  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
@@ -335,13 +336,27 @@ class Card:
             fp = load(p["fp"])
             fp.SetReference(ref)
             fp.SetValue(p["value"])
+            # the link to the circuit drawing (mksch.py), so that KiCad can compare board and drawing part by part:
+            # which library footprint this is, and which symbol on which sheet it belongs to
+            fp.SetFPIDAsString(p["fp"])
+            fp.SetPath(pcbnew.KIID_PATH(mksch.link(ref, p["group"])))
+            fp.SetSheetname("/%s/" % mksch.sheet_of(p["group"]))
+            fp.SetSheetfile("core_%s.kicad_sch" % mksch.sheet_of(p["group"]))
             if p["lcsc"]:
                 fp.SetField("LCSC", p["lcsc"])
                 fp.GetField("LCSC").SetVisible(False)            # for the order files, not for the silkscreen
+            for field in ("Datasheet", "Description"):           # one library footprint (the RP2350's coil) carries its maker's
+                fp.SetField(field, "")                           # file path and description here; the drawing has neither
             for pad in fp.Pads():
                 net = p["pins"].get(pad.GetNumber())
                 if net:
                     pad.SetNet(self.net[net])
+                elif pad.GetNumber() in p["pins"]:               # a pin that joins nothing: the name KiCad gives it in the drawing
+                    name = mksch.unconnected(ref, p, pad.GetNumber())
+                    if name not in self.net:
+                        self.net[name] = pcbnew.NETINFO_ITEM(self.board, name)
+                        self.board.Add(self.net[name])
+                    pad.SetNet(self.net[name])
             self.fp[ref] = fp
             self.board.Add(fp)                 # before any flip: KiCad crashes flipping a part that is on no board
         # room nothing may stand in
@@ -1999,23 +2014,17 @@ class Card:
             if ref == "U3":                                           # the P4: not top left, where the converter's own name stands
                 spots = spots[1:] + spots[:1]
             (done if label(ref, side, spots, w=0.7) else missed).append(ref)
-        # Where two parts stand so close that their printed outlines touch, the resistor's or capacitor's outline
-        # goes: two short lines beside its pads, which say nothing the pads do not
+        # Two parts whose printed outlines touch: reported, not changed. A footprint on the board must stay equal to
+        # its library copy, or KiCad's library check flags it; the cure is a footprint without the outline, chosen
+        # in circuit.py (C0402_NOPRINT).
         shapes = []
         for ref, fp in self.fp.items():
             for g in fp.GraphicalItems():
                 if g.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS) and g.GetClass() == "PCB_SHAPE":
                     bb = g.GetBoundingBox()
-                    shapes.append((ref, fp, g, g.GetLayer(), (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())))
-        gone, removed = set(), []
-        for i, (ra, fa, ga, la, a) in enumerate(shapes):
-            for rb, fb, gb, lb, q in shapes[i + 1:]:
-                if ra != rb and la == lb and a[0] < q[2] and a[2] > q[0] and a[1] < q[3] and a[3] > q[1]:
-                    small = [(r, f, g) for r, f, g in ((ra, fa, ga), (rb, fb, gb)) if r[0] in "RC" and not r.startswith("RP")]
-                    if small and id(small[0][2]) not in gone:
-                        gone.add(id(small[0][2]))
-                        small[0][1].Remove(small[0][2])
-                        removed.append("%s (it touched %s's)" % (small[0][0], rb if small[0][0] == ra else ra))
+                    shapes.append((ref, g.GetLayer(), (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())))
+        removed = sorted({"%s and %s" % tuple(sorted((ra, rb))) for i, (ra, la, a) in enumerate(shapes) for rb, lb, q in shapes[i + 1:]
+                          if ra != rb and la == lb and a[0] < q[2] and a[2] > q[0] and a[1] < q[3] and a[3] > q[1]})
         # 3. the card's name
         (done if label(CARD_NAME, "F", [(x, y) for y in (7.6, 8.2, 7.0, 8.8, 6.4) for x in (56.4, 57.2, 55.6, 58.0)], h=1.2, w=1.0, thick=0.18) else missed).append(CARD_NAME)
         self.label_notes = why
@@ -2300,7 +2309,7 @@ if __name__ == "__main__":
             tried = [w.split(": ", 1)[1].split(" (")[0] for w in k.label_notes if w.startswith(n.split(" (")[0] + " at")]
             print("      %s: %d places tried; %s" % (n, len(tried), ", ".join("%d %s" % (tried.count(t), t) for t in sorted(set(tried)))))
     if outlines_removed:
-        print("   printed outline removed: %s" % ", ".join(outlines_removed))
+        print("NOTE: printed outlines touch: %s" % ", ".join(outlines_removed))
     print("not joined: %d groups of pads" % len(not_joined))
     for net, names, why in not_joined:
         if names[0].split(".")[0] != "J1":

@@ -1,0 +1,247 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "8082be02-af81-52ba-a8b9-7b017ccd851c")
+	(paper "A4")
+	(title_block
+		(title "Boib core card")
+		(company "Boib core card")
+		(comment 1 "Drawn by hardware/tools/core/mksch.py from circuit.py. Do not edit by hand.")
+	)
+	(lib_symbols)
+	(sheet
+		(at 25.4 40.64)
+		(size 114.3 30.48)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "0fc28af9-3d72-5235-97f5-0708a36d8e7c")
+		(property "Sheetname" "rp"
+			(at 25.4 39.94 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "core_rp.kicad_sch"
+			(at 25.4 71.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "core"
+				(path "/8082be02-af81-52ba-a8b9-7b017ccd851c"
+					(page "2")
+				)
+			)
+		)
+	)
+	(text "RP2350A: the interface chip, its flash and crystal, and the link to the P4"
+		(exclude_from_sim no)
+		(at 27.939999999999998 48.26 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "47ed8996-b396-536a-92ec-bd39cc337bce")
+	)
+	(sheet
+		(at 152.4 40.64)
+		(size 114.3 30.48)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "a0c13ef6-9925-5812-ae9d-94afaac17111")
+		(property "Sheetname" "p4"
+			(at 152.4 39.94 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "core_p4.kicad_sch"
+			(at 152.4 71.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "core"
+				(path "/8082be02-af81-52ba-a8b9-7b017ccd851c"
+					(page "3")
+				)
+			)
+		)
+	)
+	(text "ESP32-P4: the sound chip, its flash, crystal, reset and 1.1 V converter"
+		(exclude_from_sim no)
+		(at 154.94 48.26 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "da7760df-4d07-520f-acf2-a8906654ba95")
+	)
+	(sheet
+		(at 25.4 91.44)
+		(size 114.3 30.48)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "3cd4fe10-5267-5728-83bb-0b8d69a39ded")
+		(property "Sheetname" "audio"
+			(at 25.4 90.74 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "core_audio.kicad_sch"
+			(at 25.4 122.52 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "core"
+				(path "/8082be02-af81-52ba-a8b9-7b017ccd851c"
+					(page "4")
+				)
+			)
+		)
+	)
+	(text "The codec and the speaker amp"
+		(exclude_from_sim no)
+		(at 27.939999999999998 99.06 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "95a45324-9e16-5e74-adfc-e70b6f6a2715")
+	)
+	(sheet
+		(at 152.4 91.44)
+		(size 114.3 30.48)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "ac93aa00-c260-5cab-bb5c-39db10b65e7a")
+		(property "Sheetname" "power"
+			(at 152.4 90.74 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "core_power.kicad_sch"
+			(at 152.4 122.52 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "core"
+				(path "/8082be02-af81-52ba-a8b9-7b017ccd851c"
+					(page "5")
+				)
+			)
+		)
+	)
+	(text "The 3.3 V converter, the connector and the test pads"
+		(exclude_from_sim no)
+		(at 154.94 99.06 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "79fa7040-33e9-5e95-8b7a-72bbbb53dc32")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

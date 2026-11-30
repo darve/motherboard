@@ -1,0 +1,6 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "core") (type "KiCad") (uri "${KIPRJMOD}/lib/core.pretty") (options "") (descr "The core card's own footprints"))
+	(lib (name "megacondenser") (type "KiCad") (uri "${KIPRJMOD}/lib/core.pretty") (options "") (descr "The core card's own footprints"))
+	(lib (name "rpi") (type "KiCad") (uri "${KIPRJMOD}/lib/core.pretty") (options "") (descr "The core card's own footprints"))
+)

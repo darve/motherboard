@@ -46,6 +46,9 @@ class Circuit:
 
 C0402 = "Capacitor_SMD:C_0402_1005Metric"
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
+# KiCad's 0402 capacitor without the two short lines printed beside its pads (the card's own library). For the one
+# capacitor that stands so close to the codec's regulator that its printed outline would touch the regulator's.
+C0402_NOPRINT = "core:C_0402_1005Metric_NoPrint"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 C1206 = "Capacitor_SMD:C_1206_3216Metric"
 R0402 = "Resistor_SMD:R_0402_1005Metric"
@@ -56,7 +59,7 @@ TP = "TestPoint:TestPoint_Pad_D1.0mm"
 
 # value -> (footprint, LCSC). Numbers are the ones the megacondenser boards already use; "" = still to look up.
 CAPS = {
-    "100nF": (C0402, "C1525"), "10nF": (C0402, "C15195"), "1uF": (C0402, "C52923"), "4.7uF/0402": (C0402, "C23733"),
+    "100nF": (C0402, "C1525"), "10nF": (C0402, "C15195"), "1uF": (C0402, "C52923"), "1uF/noprint": (C0402_NOPRINT, "C52923"), "4.7uF/0402": (C0402, "C23733"),
     "15pF": (C0402, "C1548"), "22pF": (C0402, "C1555"), "6.8pF": (C0402, "C1576"),
     "10uF": (C0603, "C19702"), "4.7uF": (C0603, "C19666"),
     "10uF/0805": (C0805, "C15850"), "22uF": (C0805, "C45783"), "100uF": (C1206, "C15008"),
@@ -275,7 +278,7 @@ def build():
           group="AUD", near=("U8", 17))
     c.add("FB3", "600R", "Inductor_SMD:L_0603_1608Metric", {1: "+5VA", 2: "+5VA_F"}, lcsc="C85833", group="AUD", near=("U10", 1),
           note="NEW: a bead between the amp's 5 V and the regulator. Not on v4b")
-    cap("1uF", "+5VA_F", "AUD", near=("U10", 1)); cap("1uF", "+3V3A", "AUD", near=("U10", 5))
+    cap("1uF/noprint", "+5VA_F", "AUD", near=("U10", 1)); cap("1uF", "+3V3A", "AUD", near=("U10", 5))
 
     # ============================================================ speaker amp: NS4150B, as v4b
     c.add("U9", "NS4150B", "Package_SO:MSOP-8_3x3mm_P0.65mm", {
