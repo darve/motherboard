@@ -64,7 +64,10 @@ PLACE = {
     # ESP32-P4, turned so the card and audio pins (39-54) face the connector and the link pins face up
     "U3": (46.5, 11.0, 90, "F"),
     "U4": (56.8, 14.4, 0, "F"),         # its flash, by the flash pins
-    "Y2": (36.5, 17.0, 0, "F"),
+    # the P4's crystal: a quarter turn, so that its output pad (top left) and input pad (bottom right) face the
+    # sides their tracks arrive on and nothing crosses; and far enough down and left that its nearest pad
+    # corner is 4.57 mm from the clock pins (Espressif: at least 4.5 mm)
+    "Y2": (36.05, 18.4, 90, "F"),
     # the P4's 1.1 V converter, at the chip's converter pins (77-79): the corner of the P4 furthest from the codec
     "U5": (39.6, 2.3, 180, "F"),        # as far up the card as it goes (the link runs past just below it); switch pin towards its coil
     "L2": (43.75, 2.3, 0, "F"),
@@ -91,6 +94,12 @@ BY_NET = [
     # track passes between D-'s two pads on its way up
     (("R", "RP_USB_DP", "USB_DP", 0), (24.4, 4.05, (30, 4.05), "B")),
     (("R", "RP_USB_DM", "USB_DM", 0), (24.94, 5.1, (30, 5.1), "B")),
+    # the P4's crystal: the two 0R links by the chip's clock pins; the output's 22 pF above the crystal and the
+    # input's below it, each with its ground end against one of the crystal's ground pads
+    (("R", "P4_XTAL_XO", "P4_XTAL_N", 0), (38.625, 14.225, (38.625, 30), "F")),
+    (("R", "P4_XTAL_XI", "P4_XTAL_P", 0), (39.625, 14.5, (39.625, 30), "F")),
+    (("C", "P4_XTAL_XO", "GND", 0), (36.05, 15.7, (0, 15.7), "F")),
+    (("C", "P4_XTAL_XI", "GND", 0), (36.05, 21.1, (80, 21.1), "F")),
     # the P4's 0R to pin 54: 1.1 V end up the card, where a via reaches the 1.1 V layer; pin 54's end by its capacitor
     (("R", "P4_VDD_HP", "P4_VDD_HP1", 0), (51.525, 4.72, (51.525, 0), "B")),
     # the flash's chip-select pull-up and its 100 nF: underneath, in a row under the chip's top pins
@@ -1576,6 +1585,54 @@ class Card:
         V(42.3, 10.825, "P4_VDD_HP")
         T(B, [(42.3, 10.825), (42.87, 10.825)], "P4_VDD_HP", 0.25)
 
+    def p4_crystal(self):
+        """The P4's 40 MHz crystal. Top face, no vias on the two clock lines.
+
+        Espressif's rules (ESP32-P4 hardware design guidelines, PCB layout, "Crystal"): the crystal at least
+        4.5 mm from the clock pins; no vias on the clock lines; the series parts by the chip; the two capacitors
+        on the two sides of the crystal with their ground ends near the crystal's ground pads; nothing routed
+        under the crystal.
+        Pin 100 (in) runs straight to its 0R. Pin 99 (out) steps up over that 0R's pad to reach its own.
+        Out: from its 0R down-left and along above the crystal to its 22 pF, and from there down into the
+        crystal's top left pad. In: from its 0R down the crystal's right-hand side to the bottom right pad;
+        its 22 pF hangs below that pad. Each 22 pF's ground end runs straight into a ground pad of the
+        crystal. Two ground vias: beside the top right pad, and beside the lower capacitor."""
+        F = pcbnew.F_Cu
+        T, V = self.track, self.via
+        r31, r30 = self.find("R", "P4_XTAL_XO", "P4_XTAL_N"), self.find("R", "P4_XTAL_XI", "P4_XTAL_P")
+        c53, c52 = self.find("C", "P4_XTAL_XO", "GND"), self.find("C", "P4_XTAL_XI", "GND")
+        for ref, pad, x, y in (("U3", "99", 41.625, 13.625), ("U3", "100", 41.625, 13.975), (r31, "2", 38.625, 13.715),
+                               (r31, "1", 38.625, 14.735), (r30, "2", 39.625, 13.99), (r30, "1", 39.625, 15.01),
+                               ("Y2", "3", 35.2, 17.3), ("Y2", "2", 36.9, 17.3), ("Y2", "1", 36.9, 19.5), ("Y2", "4", 35.2, 19.5),
+                               (c53, "1", 35.57, 15.7), (c53, "2", 36.53, 15.7), (c52, "1", 36.53, 21.1), (c52, "2", 35.57, 21.1)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        # Espressif's gap, measured here from the copper of the two clock pins to the nearest of the crystal's pads
+        def rect(ref, num):
+            r = [q for q in self.fp[ref].Pads() if q.GetNumber() == num][0].GetBoundingBox()
+            return [pcbnew.ToMM(v) for v in (r.GetLeft(), r.GetTop(), r.GetRight(), r.GetBottom())]
+        def apart(a, b):
+            dx, dy = max(a[0] - b[2], b[0] - a[2], 0), max(a[1] - b[3], b[1] - a[3], 0)
+            return (dx * dx + dy * dy) ** 0.5
+        gap = min(apart(rect("U3", n), rect("Y2", m)) for n in ("99", "100") for m in "1234")
+        assert gap >= 4.5, "the crystal is %.2f mm from the clock pins; Espressif ask for 4.5" % gap
+        print("P4 crystal: drawn; %.2f mm from the clock pins" % gap)
+        # chip to the two 0R links
+        T(F, [(41.625, 13.975), (39.625, 13.975)], "P4_XTAL_P", 0.15)
+        T(F, [(41.625, 13.625), (40.45, 13.625), (40.2, 13.375), (39.1, 13.375), (38.76, 13.715), (38.625, 13.715)], "P4_XTAL_N", 0.15)
+        # out: along above the crystal to its 22 pF, then down into the top left pad
+        T(F, [(38.625, 14.735), (38.26, 15.1), (35.87, 15.1), (35.57, 15.4), (35.57, 15.7)], "P4_XTAL_XO", 0.15)
+        T(F, [(35.57, 15.7), (35.57, 16.9)], "P4_XTAL_XO", 0.2)
+        # in: down the right-hand side to the bottom right pad; its 22 pF below
+        T(F, [(39.625, 15.01), (39.625, 15.3), (38.55, 16.375), (38.55, 19.1), (38.15, 19.5), (36.9, 19.5)], "P4_XTAL_XI", 0.15)
+        T(F, [(36.53, 19.9), (36.53, 21.1)], "P4_XTAL_XI", 0.2)
+        # ground: each capacitor into a ground pad of the crystal, and two vias
+        T(F, [(36.53, 15.7), (36.53, 16.9)], "GND", 0.25)
+        T(F, [(36.9, 17.3), (37.9, 17.3)], "GND", 0.3)
+        V(37.9, 17.3, "GND")
+        T(F, [(35.57, 19.9), (35.57, 21.1), (34.85, 21.1)], "GND", 0.25)
+        V(34.85, 21.1, "GND")
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -1849,6 +1906,7 @@ if __name__ == "__main__":
     k.rp_flash()
     k.p4_flash()
     k.p4_supplies()
+    k.p4_crystal()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
