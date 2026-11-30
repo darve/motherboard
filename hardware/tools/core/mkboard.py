@@ -1680,6 +1680,62 @@ class Card:
         # the USB supply pin's 4.7 uF: underneath, from pin 51's via
         T(B, [(50.65, 6.97), (52.625, 6.97)], "+3V3", 0.4)
 
+    def p4_test_pads(self):
+        """Five of the P4's test pads at the far end: BOOT, READY, IO54, IO0 and EN (the P4's reset).
+        All five are slow lines; each is 30 to 40 mm long. The serial pair (TX, RX) is not drawn: see the README.
+
+        BOOT: from its pull-up's via inside the chip's pad row, underneath: down between two capacitors, east
+          under the chip in the 0.58 mm between its top row of ground vias and the flash's supply track, on
+          past the flash, down the card beside the USB pair, and up through a via above its pad.
+        READY: its lane is the top one of the link's four, so it alone can run on east on the top face: past
+          the chip, down between the flash and the test pads, along the card's lower edge to its pad.
+        IO54 (pin 98): signals shut it in on the left, so it goes inward to a via inside the pad row, then
+          underneath: out past the chip's lower left corner and along the lower edge, up through a via above
+          its pad.
+        IO0 (pin 104, the chip's last pin on that side): straight down the top face, between the pads of the
+          supervisor, and along the lower edge to its pad.
+        EN: from the supervisor's output pad, along the lower edge below IO0, round the end of the pad rows."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        tp = {p["value"]: r for r, p in self.c.parts.items() if p["group"] == "TP"}
+        u7 = [r for r, p in self.c.parts.items() if p["value"].startswith("APX803")][0]
+        def near(net, x, y):                                    # is there a pad of this net at this place?
+            for r, p in self.c.parts.items():
+                for num, n in p["pins"].items():
+                    if n == net:
+                        px, py = self.pad(r, str(num))
+                        if abs(px - x) < 0.05 and abs(py - y) < 0.05:
+                            return True
+            return False
+        for ref, pad, x, y in (("U3", "66", 46.325, 6.125), ("U3", "60", 48.425, 6.125), ("U3", "98", 41.625, 13.275),
+                               ("U3", "104", 41.625, 15.375), ("U3", "103", 41.625, 15.025), (u7, "1", 40.69, 18.175),
+                               (u7, "2", 40.69, 20.08), (u7, "3", 42.56, 19.125), (tp["P4 BOOT"], "1", 60.7, 19.5),
+                               (tp["READY"], "1", 71.1, 19.5), (tp["P4 IO54"], "1", 73.18, 19.5), (tp["P4 IO0"], "1", 75.26, 19.5),
+                               (tp["P4 EN"], "1", 75.26, 17.4), (tp["5V"], "1", 60.7, 17.4)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        for net, x, y in (("P4_VDDO_PSRAM", 46.0, 7.37), ("+3V3", 47.75, 7.37), ("CHIP_PU", 40.75, 16.83), ("CHIP_PU", 40.74, 13.62),
+                          ("+3V3", 42.87, 13.85), ("+3V3", 42.9, 17.125)):
+            assert near(net, x, y), "no %s pad at (%.2f, %.2f) any more" % (net, x, y)
+        # BOOT
+        T(B, [(46.6, 6.85), (46.6, 7.8), (47.0, 8.2), (47.0, 9.36), (47.2, 9.56), (59.6, 9.56), (59.8, 9.76), (59.8, 18.25),
+              (60.0, 18.45), (60.7, 18.45)], "P4_BOOT", 0.15)
+        V(60.7, 18.45, "P4_BOOT")
+        T(F, [(60.7, 18.45), (60.7, 19.5)], "P4_BOOT", 0.2)
+        # READY
+        T(F, [(48.425, 4.65), (59.4, 4.65), (59.6, 4.85), (59.6, 20.5), (59.8, 20.7), (70.9, 20.7), (71.1, 20.5), (71.1, 19.5)], "P4_READY", 0.15)
+        # IO54
+        T(F, [(41.625, 13.275), (42.3, 13.275)], "P4_GPIO54", 0.15)
+        V(42.3, 13.275, "P4_GPIO54")
+        T(B, [(42.3, 13.275), (41.65, 13.275), (41.45, 13.475), (41.45, 20.4), (41.65, 20.6), (72.98, 20.6), (73.18, 20.4),
+              (73.18, 18.45)], "P4_GPIO54", 0.15)
+        V(73.18, 18.45, "P4_GPIO54")
+        T(F, [(73.18, 18.45), (73.18, 19.5)], "P4_GPIO54", 0.2)
+        # IO0
+        T(F, [(41.625, 15.375), (41.625, 20.85), (41.825, 21.05), (75.06, 21.05), (75.26, 20.85), (75.26, 19.5)], "P4_GPIO0", 0.15)
+        # EN
+        T(F, [(40.69, 20.08), (40.69, 21.2), (40.89, 21.4), (76.1, 21.4), (76.3, 21.2), (76.3, 17.6), (76.1, 17.4), (75.26, 17.4)], "CHIP_PU", 0.15)
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -1955,6 +2011,7 @@ if __name__ == "__main__":
     k.p4_supplies()
     k.p4_crystal()
     k.p4_usb()
+    k.p4_test_pads()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in

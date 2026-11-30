@@ -11,7 +11,9 @@ to 22, LED data and the backlight, the RP2350's crystal, and the pull-ups at bot
 connector is now drawn.
 The audio corner is drawn too: headphones, line in, the references, and the speaker amp with its
 outputs. Both flash chips are drawn (2026-11-30): six lines each, and each one's supply. So are the P4's
-last supply pins (2026-11-30): its memory supply and two 1.1 V pins. So is the P4's crystal (2026-11-30), and the P4's own USB pair to its two test pads (2026-11-30).**
+last supply pins (2026-11-30): its memory supply and two 1.1 V pins. So is the P4's crystal (2026-11-30), and the P4's own USB pair to its two test pads (2026-11-30), and five more of the P4's test pads
+(2026-11-30). **Two test pads have no way through where they stand: the P4's serial pair, TX and RX. See
+"Known open points".**
 
 **Supply and ground, 2026-11-29.** The board has 180 supply and ground joins to make. David handed them back to
 the script the same day. 168 are drawn: a short stub and a via to its plane for each small part, 18 of the
@@ -56,8 +58,8 @@ the board. It is not updated by hand routing.
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
-KiCad's check on the board (2026-11-30, with the supply and ground joins, the audio corner, the three converters, both flash chips, the P4's supply pins, its crystal and its USB pair): no part
-overlaps another, no clearance errors, no shorts. It lists 21 unconnected items (260 before the joins) and silkscreen warnings (part
+KiCad's check on the board (2026-11-30, with the supply and ground joins, the audio corner, the three converters, both flash chips, the P4's supply pins, its crystal, its USB pair and five of its test pads): no part
+overlaps another, no clearance errors, no shorts. It lists 16 unconnected items (260 before the joins) and silkscreen warnings (part
 names overlap; they are not laid out yet). No track is on either inner layer.
 
 ## Audio first: what the placement does about noise
@@ -129,6 +131,7 @@ fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be draw
 | **The RP2350's flash** (`rp_flash()`) | Laid out by hand. The flash stands up and to the left of the chip's six flash pins. **Data 0, clock, data 3** go straight up from the pins to the flash's right-hand pads: 2 to 6 mm. **Data 2, data 1, chip select** go to its left-hand pads: left under the flash, round its lower left corner inside the screen bus's slant, up its left side: 10 to 12 mm, and 0.12 mm wide, because three ordinary tracks do not fit between the bus and the flash's ground pad. Chip select drops through one via to its pull-up and to the BOOT resistor underneath. **Supply**: one via to the 3.3 V layer just below the lanes, then 3.3 mm of track on top to the supply pad. The 100 nF is underneath, beside the chip's pins: see "Known open points" |
 | **The P4's crystal** (`p4_crystal()`) | Laid out by hand to Espressif's rules for this chip (hardware design guidelines, PCB layout, "Crystal"; read 2026-11-30 from the copy saved earlier): at least 4.5 mm between crystal and clock pins; no vias on the clock lines; the series parts by the chip; the two capacitors on the two sides of the crystal, their ground ends near the crystal's ground pads; nothing routed under the crystal. **The crystal was turned a quarter turn and moved** 0.45 mm left and 1.4 mm down. Turned, its output pad is top left and its input pad bottom right, which is the side each line arrives on, so nothing crosses and nothing runs under it. **Chip to the 0R links**: pin 100 (in) straight to its link, 2 mm; pin 99 (out) steps up over that link's pad to its own, 3.3 mm. **Out**: from its link down-left, along above the crystal to its 22 pF, down into the top left pad: 5 mm. **In**: from its link down the crystal's right-hand side to the bottom right pad, 6.4 mm; its 22 pF hangs below that pad. Each 22 pF's ground end runs straight into one of the crystal's ground pads. Two ground vias: beside the top right pad and beside the lower capacitor. Nothing is on the underside beneath the crystal |
 | **The P4's own USB pair, chip to test pads** (`p4_usb()`) | Full speed only (12 Mbit/s): the port the P4 takes firmware through before the link works. **At the chip**: each pin goes by a short track on top to a via just outside the chip's corner, and underneath into its 33 ohm resistor. D-'s resistor was moved beside D+'s: where the search had put it, no via from its pin could reach it. **The pair**, underneath, 0.15 mm wide and 0.2 mm apart: east past the flash, down the card between the flash and the 3.3 V converter, east again just above the test pads. Each line turns down under the supply test pad above its own and comes up through a via between the two rows of pads. D- is the inner line at both bends, so it reaches its pad first and nothing crosses. About 28 mm (D-) and 33 mm (D+). It runs 1 mm clear of the edge of the 5 V area on layer 3. **Also**: the 4.7 uF of the USB supply pin (51) is joined underneath to that pin's via, 2 mm away |
+| **Five of the P4's test pads: BOOT, READY, IO54, IO0, EN** (`p4_test_pads()`) | All slow lines, 26 to 43 mm each. **BOOT**: underneath, from its pull-up's via inside the chip's pad row: down between two capacitors, east under the chip in the 0.58 mm between its top row of ground vias and the flash's supply track, past the flash, down the card beside the USB pair, up through a via above its pad. **READY**: its lane is the top one of the link's four, so it alone can run on east on the top face: past the chip, down between the flash and the test pads, along the card's lower edge to its pad. No via. **IO54** (pin 98): signals shut it in on the left, so it goes inward to a via inside the pad row, then underneath, out past the chip's lower left corner and along the lower edge, up through a via above its pad. **IO0** (pin 104): straight down the top face, between the pads of the supervisor, along the lower edge to its pad. No via. **EN** (the P4's reset): from the supervisor's output pad along the lower edge, below IO0, round the end of the pad rows to its pad. No via. Three tracks now run side by side along the lower edge on top (READY, IO0, EN), 0.2 mm apart, and one underneath (IO54) |
 | **The P4's last supply pins** (`p4_supplies()`) | Laid out by hand. **Memory supply** (the P4 makes it at pin 72 and takes it in at 59 and 67): pin 59 goes up to a via just above the pin row, and underneath to its two capacitors. Pin 67 gets a second track, up to a via between the two boot resistors. Underneath, two tracks leave pin 72's capacitor: one between the two pads of the first boot resistor to pin 67's via, one above both boot resistors to pin 59's capacitors. **Pin 54** (1.1 V through a 0R): up to a via, underneath to its 100 nF and the 0R. The 0R was turned round so that its 1.1 V end has room for a via down to the 1.1 V area. **Pin 91** (1.1 V): signals leave on both sides of it, so its via is inside the chip's pad row, beside its 100 nF, and **the 1.1 V area on layer 3 was reshaped to reach it**: its left side is 0.75 mm wider (under the chip's left-hand pins), wider again at the top, and has a tab in to that via. The left side had been cut off from the rest by the card lines' row of vias; the wider top takes it round the end of that row. Both of KiCad's "isolated copper" notes are gone: this one, and a 2 mm2 pocket of 3.3 V copper shut in by ground vias, which the 1.1 V area now takes in |
 | **The P4's flash** (`p4_flash()`) | Laid out by hand, top face. The flash stands to the right of the P4. **Chip select, data out, write-protect** go to its bottom pads: chip select straight in, the other two through the 0.62 mm slot between the flash's ground pad and its pad row (0.12 mm wide there). **Hold, clock, data in** go to its top pads: up the left of the flash, along above it, down into each pad. No other order keeps them from crossing. 4 to 11 mm. **Supply**: the P4 makes the flash's supply itself. One 0.3 mm track underneath joins pin 71 (top edge) to pin 30 (by the flash pins), between the rows of ground vias under the chip. From pin 30's via it runs on underneath: up to the flash's 100 nF and through one via to the supply pad, down to chip select's pull-up. The 100 nF's ground end has a via in the slot above the flash's ground pad |
 
@@ -220,10 +223,9 @@ Lock everything from stages 1 and 2 first. Then the buses and slow lines:
 
 - ~~the two flash chips' buses~~. Drawn by the script on 2026-11-30 (see Stage 1);
 - **the test pads**. The P4's and the supplies' are at the far end of the card, past the P4's flash and the
-  3.3 V converter, which are both drawn now. The two USB pads (D-, D+) are drawn (2026-11-30). Still to draw:
-  seven of the P4's (BOOT, TX, RX, READY, IO54, IO0, EN) and four supplies' (5 V, the codec's 3.3 V, both
-  1.1 V). The USB pair's last stretch runs underneath just above the upper row of pads; lines for pads to its
-  left can come along below it from the left, lines for pads to its right from the right. The two for the
+  3.3 V converter, which are both drawn now. Drawn (2026-11-30): the two USB pads (D-, D+), BOOT, READY, IO54, IO0 and EN. Still to draw: four
+  supplies' (5 V, the codec's 3.3 V, both 1.1 V). **Not drawable where they stand: TX and RX** (see "Known
+  open points"). The two for the
   RP2350's spare pins (GPIO22, 25) stand above the chip; their pins are between the link's vias and have no
   easy way out.
 
@@ -358,6 +360,17 @@ The card leaves these to the board it plugs into:
   from the clock input for 2 mm, and crosses under both 0R links on the underside, with the ground layer
   between. (5) The input line is the longer of the two (2 + 6.4 mm against 3.3 + 5 mm). Turning the crystal
   the other way would shorten it, but then, by my sketch, the output runs 0.45 mm from that I2C line.
+- **The P4's serial test pads, TX and RX (TP10, TP11), are not joined, and cannot be where they stand.**
+  Their two lines are the middle two of the link's four lanes. At the chip a line can only leave the lanes
+  by going on east (only the top lane can: READY did) or by a via beside its pin, and beside these two
+  pins every place a via could stand is taken. Further back along the card the two lines are shut in on top
+  by the audio I2C pair and underneath by the P4's reset line. **A choice for David**: (a) move the two pads
+  to the open space between the two chips, right under the lanes, where each takes a 1 to 2 mm track; (b)
+  take the two pads out: the P4's serial port still reaches the RP2350 through the link, and the P4 has its
+  own USB pads; (c) leave them unjoined. KiCad lists them as unconnected until then.
+- IO0's track passes between the supervisor's pads with 0.12 mm each side (the rule is 0.1). BOOT's track
+  cuts the ground area under the P4 once more, beside the flash's supply; each part of it keeps ground vias.
+  EN, the P4's reset, is now 42 mm longer, along the card's lower edge; it has 1 uF at the chip.
 - The P4's USB pair: D+ is 4.4 mm longer than D-, and the pair starts under the 1.1 V area on layer 3 and
   crosses that area's edge at the resistors. Neither matters at full speed (12 Mbit/s). It would at high
   speed, which this port does not do. The USB supply pin's 4.7 uF reaches the 3.3 V layer through one via.
