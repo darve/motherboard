@@ -86,8 +86,14 @@ BY_NET = [
     *[(("R", "RP_D%d" % i, "LCD_D%d" % i, 0), (7.75 if i % 2 == 0 else 5.75, 3.75 + 0.5 * i, (30, 3.75 + 0.5 * i), "F")) for i in range(8)],
     (("R", "RP_WR", "LCD_WR", 0), (5.75, 8.25, (30, 8.25), "F")),
     # USB: the two 27 ohm resistors side by side above the chip's USB pins, chip end down
-    (("R", "RP_USB_DP", "USB_DP", 0), (25.0, 5.2, (25.0, 20), "F")),     # 0.6 mm left of where they first stood:
-    (("R", "RP_USB_DM", "USB_DM", 0), (26.0, 5.2, (26.0, 20), "F")),     # the regulator's 1.1 V vias need that room
+    # USB: the two 27 ohm resistors underneath, just north of the chip. (They first stood on top above the USB
+    # pins; the regulator's 1.1 V vias and the flash's lines need that room.) D-'s lies below D+'s, and D+'s
+    # track passes between D-'s two pads on its way up
+    (("R", "RP_USB_DP", "USB_DP", 0), (24.4, 4.05, (30, 4.05), "B")),
+    (("R", "RP_USB_DM", "USB_DM", 0), (24.94, 5.1, (30, 5.1), "B")),
+    # the flash's chip-select pull-up and its 100 nF: underneath, in a row under the chip's top pins
+    (("R", "+3V3", "RP_QSPI_SS", 0), (23.25, 6.5, (30, 6.5), "B")),
+    (("C", "+3V3", "GND", "U2"), (25.3, 6.5, (30, 6.5), "B")),
     # the RP2350's regulator: input capacitor, output capacitor, coil, in a column above the regulator pins, and
     # the filter resistor and capacitor in a second column beside it. Places taken from Raspberry Pi's reference
     # board (RP2350A minimal design, R4), measured from the chip's middle; ours differ by at most 0.08 mm, where
@@ -629,19 +635,21 @@ class Card:
         F, B = pcbnew.F_Cu, pcbnew.B_Cu
         # USB: chip -> 27 ohm -> via -> lane
         dp, dm = self.find("R", "RP_USB_DP", "USB_DP"), self.find("R", "RP_USB_DM", "USB_DM")
-        # D+ (the left pin) runs left under D-'s resistor, between it and the chip's pins, to its own; D- goes
-        # up and left at 45 degrees into its resistor. Both keep left of the regulator's feedback track
+        # Each USB pin: up, across at 45 degrees to a via of its own, clear of the regulator's feedback track
+        # on the right and of the flash's lines on the left. Underneath: via, 27 ohm, lane. D+'s track goes
+        # under D-'s resistor, between its two pads, so D+ ends up on the upper lane without a crossing
         (ax, ay), (bx, by) = self.pad("U1", 52), self.pad("U1", 51)
-        (r5x, r5y), (r6x, r6y) = self.pad(dp, "1"), self.pad(dm, "1")
-        self.track(F, [(ax, ay), (ax, 6.33), (ax - 0.13, 6.2), (r5x + 0.5, 6.2), (r5x + 0.15, 5.85)], "RP_USB_DP", 0.15)
-        self.track(F, [(bx, by), (bx, 6.3), (r6x + 0.32, 6.3 - (bx - r6x - 0.32)), (r6x + 0.1, 6.3 - (bx - r6x - 0.32))], "RP_USB_DM", 0.15)
-        (dpx, dpy), (dmx, dmy) = self.pad(dp, "2"), self.pad(dm, "2")
-        self.track(F, [(dpx, dpy), (dpx, 3.9)], "USB_DP", 0.15)
-        self.track(F, [(dmx, dmy), (dmx, 4.35)], "USB_DM", 0.15)
-        self.via(dpx, 3.9, "USB_DP")
-        self.via(dmx, 4.35, "USB_DM")
-        self.lane("USB_DP", [(dpx, 3.9), (dpx - 0.15, 3.75)], 3.75, 7.75, 46)
-        self.lane("USB_DM", [(dmx, 4.35), (dpx - 0.4, 4.35), (dpx - 0.65, 4.1)], 4.1, 8.1, 44)
+        self.track(F, [(ax, ay), (ax, 6.45), (25.75, 5.8), (25.65, 5.8)], "RP_USB_DP", 0.15)
+        self.track(F, [(bx, by), (bx, 6.4), (26.1, 5.7), (26.1, 5.3)], "RP_USB_DM", 0.15)
+        self.via(25.65, 5.8, "RP_USB_DP")
+        self.via(26.1, 5.3, "RP_USB_DM")
+        (p1x, p1y), (p2x, p2y) = self.pad(dp, "1"), self.pad(dp, "2")
+        (m1x, m1y), (m2x, m2y) = self.pad(dm, "1"), self.pad(dm, "2")
+        gap = (m1x + m2x) / 2
+        self.track(B, [(25.65, 5.8), (25.6, 5.85), (gap + 0.06, 5.85), (gap, 5.79), (gap, p1y)], "RP_USB_DP", 0.15)
+        self.track(B, [(26.1, 5.3), (26.1 - (5.3 - m1y), m1y), (m1x, m1y)], "RP_USB_DM", 0.15)
+        self.lane("USB_DP", [(p2x, p2y), (p2x - (p2y - 3.75), 3.75)], 3.75, 7.75, 46)
+        self.lane("USB_DM", [(m2x, m2y), (m2x - 0.5, m2y), (m2x - 0.5 - (m2y - 4.1), 4.1)], 4.1, 8.1, 44)
         # serial: chip -> via beside the chip -> up the card's width underneath -> lane
         for upad, net, vx, lane_y, turn_x, contact in ((42, "UART_TX", 31.1, 2.95, 7.1, 50), (43, "UART_RX", 30.4, 3.25, 7.4, 48)):
             ux, uy = self.pad("U1", upad)
@@ -1407,10 +1415,104 @@ class Card:
         T(B, [(28.1, 8.65), (28.1, 9.17), (28.18, 9.25)], "RP_1V1", 0.25)
         # The ring took the places of three ground vias underneath. Those three capacitors' ground ends go to
         # the ground area under the chip by a track instead: pin 1's and pins 44/45's straight in, the flash's
-        # by way of pin 1's
+        # by way of pin 1's (drawn with the flash)
         T(B, [(24.78, 7.5), (24.78, 8.9)], "GND", 0.25)
         T(B, [(27.22, 7.7), (27.22, 9.25)], "GND", 0.25)
-        T(B, [(25.58, 5.09), (25.58, 6.6), (24.9, 7.28), (24.78, 7.5)], "GND", 0.25)
+
+    def rp_flash(self):
+        """The RP2350's flash: six lines, its supply, its chip-select pull-up and the BOOT resistor.
+
+        The flash stands up and to the left of the chip's flash pins, which are the left six of its top row.
+        The three lines for the flash's right-hand pads (data 0, clock, data 3) go straight up from the chip's
+        pins, each as far as its pad. The three for its left-hand pads (data 2, data 1, chip select) go left
+        under the flash, round its lower left corner inside the screen bus's diagonal, and up its left side.
+        They are 0.12 mm wide there: three ordinary tracks do not fit between the bus and the flash's ground pad.
+        Chip select drops through one via to its pull-up and to the BOOT resistor underneath.
+        Supply: one via to the 3.3 V layer below the lanes, then 3.3 mm up the top face to the supply pad. The
+        100 nF is underneath by that via's neighbour, not at the pad: lanes run under the flash, so nothing
+        nearer the pad can take a via."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        r2, r3 = self.find("R", "+3V3", "RP_QSPI_SS"), self.find("R", "BOOT", "RP_QSPI_SS")
+        c15 = self.find("C", "+3V3", "GND", "U2")
+        c1 = [r for r, p in self.c.parts.items() if r[0] == "C" and p["near"] == ("U1", 1)][0]
+        for ref, pad, x, y in (("U2", "1", 18.4, 1.3), ("U2", "2", 18.4, 2.56), ("U2", "3", 18.4, 3.83), ("U2", "5", 23.8, 5.11),
+                               ("U2", "6", 23.8, 3.83), ("U2", "7", 23.8, 2.56), ("U2", "8", 23.8, 1.3), ("U1", "60", 23.2, 6.85),
+                               ("U1", "55", 25.2, 6.85), (r2, "2", 22.74, 6.5), (r2, "1", 23.76, 6.5), (c15, "1", 25.78, 6.5),
+                               (c15, "2", 24.82, 6.5), (r3, "2", 21.6, 6.34), (c1, "1", 23.82, 7.5), (c1, "2", 24.78, 7.5)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        # the flash's right-hand pads: straight up from the chip
+        T(F, [(24.4, 6.85), (24.4, 5.11), (23.8, 5.11)], "RP_QSPI_SD0", 0.15)
+        T(F, [(24.8, 6.85), (24.8, 3.83), (23.8, 3.83)], "RP_QSPI_SCLK", 0.15)
+        T(F, [(25.2, 6.85), (25.2, 2.56), (23.8, 2.56)], "RP_QSPI_SD3", 0.15)
+        # its left-hand pads: left under the flash, round the corner, up
+        T(F, [(24.0, 6.85), (24.0, 5.9), (23.85, 5.75), (17.93, 5.75), (17.7, 5.52), (17.7, 3.83), (18.4, 3.83)], "RP_QSPI_SD2", 0.12)
+        T(F, [(23.6, 6.85), (23.6, 6.15), (23.45, 6.0), (17.85, 6.0), (17.45, 5.6), (17.45, 2.56), (18.4, 2.56)], "RP_QSPI_SD1", 0.12)
+        T(F, [(23.2, 6.85), (23.2, 6.4), (23.05, 6.25), (17.77, 6.25), (17.2, 5.68), (17.2, 1.3), (18.4, 1.3)], "RP_QSPI_SS", 0.12)
+        # chip select: one via, to the pull-up and the BOOT resistor
+        T(F, [(22.2, 6.25), (22.2, 6.6)], "RP_QSPI_SS", 0.15)
+        V(22.2, 6.6, "RP_QSPI_SS")
+        T(B, [(22.2, 6.6), (21.94, 6.34), (21.6, 6.34)], "RP_QSPI_SS", 0.15)
+        T(B, [(22.2, 6.6), (22.3, 6.5), (22.74, 6.5)], "RP_QSPI_SS", 0.15)
+        T(B, [(23.78, 6.5), (23.78, 7.5)], "+3V3", 0.2)                        # the pull-up's supply end, to pin 1's capacitor
+        # supply
+        V(25.8, 4.3, "+3V3")
+        T(F, [(25.8, 4.3), (25.8, 1.6), (25.5, 1.3), (23.8, 1.3)], "+3V3", 0.2)
+        T(B, [(25.8, 6.5), (25.8, 7.58)], "+3V3", 0.25)                        # the 100 nF: to the via of pins 53 and 54,
+        T(B, [(24.8, 6.5), (24.8, 7.5)], "GND", 0.25)                          # and to pin 1's capacitor's ground end
+
+    def p4_flash(self):
+        """The P4's flash: six lines on the top face, and its supply underneath.
+
+        The flash stands to the right of the P4, pads 1 to 4 along its bottom edge and 5 to 8 along its top.
+        Chip select, data out and write-protect go to the bottom pads: chip select straight in, the other two
+        through the 0.62 mm slot between the flash's ground pad and its pad row (0.12 mm wide there: two
+        ordinary tracks do not fit). Hold, clock and data in go to the top pads: up the left of the flash and
+        along above it, each dropping into its pad. That order is the only one in which none crosses another.
+        Supply: the P4 makes the flash's supply itself, at pin 71 on its top edge, and takes it back in at
+        pin 30 by the flash pins. One 0.3 mm track underneath joins the two, between the rows of ground vias
+        under the chip. From pin 30's via it runs on underneath to the flash: up to its 100 nF and through one
+        via to the supply pad, down to chip select's pull-up."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        c51 = self.find("C", "P4_VDDO_FLASH", "GND", "U4")
+        r29 = self.find("R", "P4_VDDO_FLASH", "P4_FLASH_CS")
+        near = lambda pin, value: [r for r, p in self.c.parts.items() if r[0] == "C" and p["near"] == ("U3", pin)
+                                   and p["value"] == value and "P4_VDDO_FLASH" in p["pins"].values()][0]
+        c38, c39 = near(71, "1uF"), near(30, "1uF")
+        c44 = [r for r, p in self.c.parts.items() if r[0] == "C" and "P4_VDDO_PSRAM" in p["pins"].values()
+               and abs(self.pad(r, "1")[0] - 46.0) < 0.3 and abs(self.pad(r, "1")[1] - 7.37) < 0.3][0]   # the one beside the track
+        for ref, pad, x, y in (("U3", "27", 51.375, 15.375), ("U3", "28", 51.375, 15.025), ("U3", "29", 51.375, 14.675),
+                               ("U3", "30", 51.375, 14.325), ("U3", "31", 51.375, 13.975), ("U3", "32", 51.375, 13.625),
+                               ("U3", "33", 51.375, 13.275), ("U4", "1", 54.9, 17.1), ("U4", "2", 56.16, 17.1),
+                               ("U4", "3", 57.44, 17.1), ("U4", "5", 58.71, 11.7), ("U4", "6", 57.44, 11.7),
+                               ("U4", "7", 56.16, 11.7), ("U4", "8", 54.9, 11.7), (c51, "1", 54.415, 11.7),
+                               (c51, "2", 55.385, 11.7), (r29, "1", 54.385, 17.1), (r29, "2", 55.405, 17.1),
+                               (c38, "1", 44.6, 7.37), (c39, "1", 50.13, 13.3), (c44, "1", 46.0, 7.37)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        # the top pads: up the left of the flash, along above it, down into each pad
+        T(F, [(51.375, 13.275), (52.1, 13.275), (52.3, 13.075), (52.3, 10.65), (52.5, 10.45), (58.51, 10.45), (58.71, 10.65), (58.71, 11.7)], "P4_FLASH_D", 0.15)
+        T(F, [(51.375, 13.625), (52.4, 13.625), (52.6, 13.425), (52.6, 10.95), (52.8, 10.75), (57.24, 10.75), (57.44, 10.95), (57.44, 11.7)], "P4_FLASH_CK", 0.15)
+        T(F, [(51.375, 13.975), (52.7, 13.975), (52.9, 13.775), (52.9, 11.25), (53.1, 11.05), (55.96, 11.05), (56.16, 11.25), (56.16, 11.7)], "P4_FLASH_HOLD", 0.15)
+        # the bottom pads: two through the slot under the ground pad, chip select straight in
+        T(F, [(51.375, 14.675), (52.685, 14.675), (54.3, 16.29), (57.3, 16.29), (57.44, 16.43), (57.44, 17.1)], "P4_FLASH_WP", 0.12)
+        T(F, [(51.375, 15.025), (52.635, 15.025), (54.14, 16.53), (56.02, 16.53), (56.16, 16.67), (56.16, 17.1)], "P4_FLASH_Q", 0.12)
+        T(F, [(51.375, 15.375), (52.535, 15.375), (54.26, 17.1), (54.9, 17.1), (54.9, 17.55), (55.2, 17.85), (55.53, 17.85)], "P4_FLASH_CS", 0.15)
+        V(55.53, 17.85, "P4_FLASH_CS")                                         # chip select, down to its pull-up
+        T(B, [(55.53, 17.85), (55.4, 17.72), (55.4, 17.1)], "P4_FLASH_CS", 0.15)
+        # supply: pin 71 (where the P4 makes it) to pin 30 (where it takes it in), under the chip
+        T(B, [(44.6, 7.37), (45.07, 7.37), (45.3, 7.6), (45.3, 9.6), (45.7, 10.0), (49.73, 10.0), (50.13, 10.4), (50.13, 13.3)], "P4_VDDO_FLASH", 0.3)
+        # and on to the flash: its 100 nF and supply pad above, the pull-up below
+        T(B, [(50.65, 14.325), (54.4, 14.325)], "P4_VDDO_FLASH", 0.3)
+        T(B, [(53.8, 11.7), (54.4, 11.7), (54.4, 14.325), (54.4, 17.1)], "P4_VDDO_FLASH", 0.3)
+        V(53.8, 11.7, "P4_VDDO_FLASH")
+        T(F, [(53.8, 11.7), (54.9, 11.7)], "P4_VDDO_FLASH", 0.25)
+        # the 100 nF's ground end: one via in the slot above the flash's ground pad, and on into that pad
+        T(B, [(55.39, 11.7), (55.39, 12.25), (55.53, 12.39)], "GND", 0.25)
+        V(55.53, 12.39, "GND")
+        T(F, [(55.53, 12.39), (55.53, 13.1)], "GND", 0.25)
 
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
@@ -1558,7 +1660,7 @@ def build():
     for chip, grow in (("U1", 0.7), ("U3", 0.8), ("U8", 0.5)):
         x0, y0, x1, y1 = k.box(chip)
         k.taken["F"].append((x0 - grow, y0 - grow, x1 + grow, y1 + grow, chip + "-escape"))
-    k.taken["F"] += [(24.55, 3.4, 26.5, 4.25, "usb-vias"), (29.95, 7.9, 31.55, 9.1, "serial-vias"),
+    k.taken["F"] += [(29.95, 7.9, 31.55, 9.1, "serial-vias"),
                      (37.9, 6.6, 41.25, 9.6, "card-fan"),                      # the card lines' fan and vias, west of the P4
                      (31.3, 9.4, 41.25, 13.3, "audio-bus"),                    # the audio bus: out of the P4 and west,
                      (31.3, 13.3, 34.3, 21.8, "audio-bus"),                    # south between the two crystals,
@@ -1682,6 +1784,8 @@ if __name__ == "__main__":
     k.converter_3v3()
     k.converter_p4()
     k.rp_regulator()
+    k.rp_flash()
+    k.p4_flash()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
