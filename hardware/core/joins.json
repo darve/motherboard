@@ -295,13 +295,6 @@
 0.8
 ],
 [
-"GND",
-"C41",
-"2",
-44.75,
-3.8
-],
-[
 "P4_VDD_HP",
 "C48",
 "1",
@@ -314,13 +307,6 @@
 "1",
 45.85,
 3.35
-],
-[
-"P4_VDD_HP",
-"C49",
-"1",
-45.35,
-3.8
 ],
 [
 "GND",
@@ -565,30 +551,9 @@
 "no room for a via over its plane within 1.0 mm"
 ],
 [
-"P4_VDD_HP",
-[
-"U3.91"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
 "+3V3",
 [
 "C33.1"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"P4_VDD_HP",
-[
-"C36.1"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
-"P4_VDD_HP",
-[
-"R26.1"
 ],
 "no room for a via over its plane within 1.0 mm"
 ],

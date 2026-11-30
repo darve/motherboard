@@ -91,6 +91,8 @@ BY_NET = [
     # track passes between D-'s two pads on its way up
     (("R", "RP_USB_DP", "USB_DP", 0), (24.4, 4.05, (30, 4.05), "B")),
     (("R", "RP_USB_DM", "USB_DM", 0), (24.94, 5.1, (30, 5.1), "B")),
+    # the P4's 0R to pin 54: 1.1 V end up the card, where a via reaches the 1.1 V layer; pin 54's end by its capacitor
+    (("R", "P4_VDD_HP", "P4_VDD_HP1", 0), (51.525, 4.72, (51.525, 0), "B")),
     # the flash's chip-select pull-up and its 100 nF: underneath, in a row under the chip's top pins
     (("R", "+3V3", "RP_QSPI_SS", 0), (23.25, 6.5, (30, 6.5), "B")),
     (("C", "+3V3", "GND", "U2"), (25.3, 6.5, (30, 6.5), "B")),
@@ -243,9 +245,15 @@ ISLANDS = [
     ("GND", [(2.6, 14.7), (15.3, 14.7), (15.3, 22.5), (2.6, 22.5)], 2),
     # ... except the codec's own quiet 3.3 V, under the pins and capacitors it feeds
     ("+3V3A", [(6.3, 14.95), (13.3, 14.95), (13.3, 18.1), (6.3, 18.1)], 3),
-    # the P4's 1.1 V: a band round three sides of the chip, open to the south so 3.3 V still reaches the middle
-    ("P4_VDD_HP", [(39.4, 3.4), (42.0, 3.4), (42.0, 1.9), (47.0, 1.9), (47.0, 3.4), (54.0, 3.4), (54.0, 17.6), (50.0, 17.6),
-                   (50.0, 16.4), (51.9, 16.4), (51.9, 5.6), (41.1, 5.6), (41.1, 11.8), (39.4, 11.8)], 2),
+    # the P4's 1.1 V: a band round three sides of the chip, open to the south so 3.3 V still reaches the middle.
+    # The card lines' slanting row of vias cuts the left side in two at y 6 to 8. So the left side is 0.75 mm
+    # wider than it was, under the chip's left pins, and wider again at the top (to x 42.45): that takes it
+    # round the east end of that row. A tab at y 10.3 to 11.35 reaches in to pin 91's via.
+    # Its top step ran to x 47 and left 2 mm2 of 3.3 V copper beyond it shut in by ground vias, joined to nothing.
+    # The step now runs to x 48.9 and takes that pocket in.
+    ("P4_VDD_HP", [(39.4, 3.4), (42.0, 3.4), (42.0, 1.9), (48.9, 1.9), (48.9, 3.4), (54.0, 3.4), (54.0, 17.6), (50.0, 17.6),
+                   (50.0, 16.4), (51.9, 16.4), (51.9, 5.6), (42.45, 5.6), (42.45, 6.35), (41.85, 6.35), (41.85, 10.3),
+                   (42.85, 10.3), (42.85, 11.35), (41.85, 11.35), (41.85, 11.8), (39.4, 11.8)], 2),
 ]
 # ground vias in the chips' centre pads: chip -> offsets from its middle
 EP_VIAS = {
@@ -1514,6 +1522,60 @@ class Card:
         V(55.53, 12.39, "GND")
         T(F, [(55.53, 12.39), (55.53, 13.1)], "GND", 0.25)
 
+    def p4_supplies(self):
+        """The P4's last supply pins: its memory supply (pins 59, 67, 72) and two 1.1 V pins (54 and 91).
+
+        Memory supply. The P4 makes it at pin 72 (1 uF beside it, already drawn) and takes it in at 59 and 67.
+        Pin 59: up to a via just above the pin row, and underneath to its two capacitors. Pin 67: a second
+        track, up to a via between the two boot resistors. Underneath, two tracks leave pin 72's capacitor:
+        one between the pads of the first boot resistor to pin 67's via, one above both boot resistors to
+        pin 59's capacitors (0.15 mm: it has 0.39 mm between the resistors' pads and two vias).
+        Pin 54 (1.1 V through a 0R): up to a via, underneath to its 100 nF and the 0R. The 0R was turned so
+        that its 1.1 V end has room for a via down to the 1.1 V layer.
+        Pin 91 (1.1 V): signals leave on both sides of it, so no via fits outside the chip. Its via is inside
+        the pad row, by its 100 nF, and the 1.1 V area on layer 3 now reaches in to it (see ISLANDS)."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        M = "P4_VDDO_PSRAM"
+        cap = lambda pin, value, net: [r for r, p in self.c.parts.items() if r[0] == "C" and p["near"] == ("U3", pin)
+                                       and p["value"] == value and net in p["pins"].values()][0]
+        c41, c42, c43 = cap(72, "1uF", M), cap(59, "1uF", M), cap(59, "100nF", M)
+        c37, c36 = cap(54, "100nF", "P4_VDD_HP1"), cap(91, "100nF", "P4_VDD_HP")
+        r26 = self.find("R", "P4_VDD_HP", "P4_VDD_HP1")
+        r33, r34 = self.find("R", "+3V3", "P4_BOOT"), self.find("R", "+3V3", "P4_STRAP36")
+        for ref, pad, x, y in (("U3", "59", 48.775, 6.125), ("U3", "67", 45.975, 6.125), ("U3", "72", 44.225, 6.125),
+                               ("U3", "54", 50.525, 6.125), ("U3", "91", 41.625, 10.825), (c41, "1", 44.1, 4.83), (c41, "2", 44.1, 3.87),
+                               (c42, "1", 47.8, 4.83), (c43, "1", 48.8, 4.83), (c37, "1", 50.5, 4.83), (c36, "1", 42.87, 10.83),
+                               (r26, "1", 51.525, 4.215), (r26, "2", 51.525, 5.235), (r34, "1", 45.3, 4.69),
+                               (r34, "2", 45.3, 5.71), (r33, "1", 46.6, 4.69), (r33, "2", 46.6, 5.71)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        # memory supply, pin 59: a via above the pin row, then its two capacitors
+        T(F, [(48.775, 6.125), (48.775, 5.65), (48.98, 5.4)], M, 0.2)
+        V(48.98, 5.4, M)
+        T(B, [(48.98, 5.4), (48.8, 4.83), (47.8, 4.83)], M, 0.25)
+        # pin 67: a via between the two boot resistors
+        T(F, [(45.975, 6.125), (45.975, 5.5), (45.88, 5.2)], M, 0.2)
+        V(45.88, 5.2, M)
+        # from pin 72's capacitor: to pin 67's via, and to pin 59's capacitors
+        T(B, [(44.225, 5.5), (44.525, 5.2), (45.88, 5.2)], M, 0.2)
+        T(B, [(44.1, 4.83), (44.71, 4.22), (47.2, 4.22), (47.58, 4.6), (47.8, 4.83)], M, 0.15)
+        # that track passes 0.12 mm below the ground via of pin 72's capacitor, nearer than the via finder allows
+        # itself, so the via is put here by hand, where the finder had it
+        T(B, [(44.1, 3.87), (44.68, 3.87), (44.75, 3.8)], "GND", 0.25)
+        V(44.75, 3.8, "GND")
+        # pin 54: via, its 100 nF, the 0R; and the 0R's other end down to the 1.1 V layer
+        T(F, [(50.525, 6.125), (50.525, 5.7), (50.45, 5.45)], "P4_VDD_HP1", 0.2)
+        V(50.45, 5.45, "P4_VDD_HP1")
+        T(B, [(50.45, 5.45), (50.5, 4.83)], "P4_VDD_HP1", 0.25)
+        T(B, [(50.45, 5.45), (51.31, 5.45), (51.525, 5.235)], "P4_VDD_HP1", 0.25)
+        T(B, [(51.525, 4.215), (52.085, 4.215), (52.25, 4.05)], "P4_VDD_HP", 0.25)
+        V(52.25, 4.05, "P4_VDD_HP")
+        # pin 91: inward to a via over the 1.1 V tab, and underneath to its 100 nF
+        T(F, [(41.625, 10.825), (42.3, 10.825)], "P4_VDD_HP", 0.2)
+        V(42.3, 10.825, "P4_VDD_HP")
+        T(B, [(42.3, 10.825), (42.87, 10.825)], "P4_VDD_HP", 0.25)
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -1786,6 +1848,7 @@ if __name__ == "__main__":
     k.rp_regulator()
     k.rp_flash()
     k.p4_flash()
+    k.p4_supplies()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
