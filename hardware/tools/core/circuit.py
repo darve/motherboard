@@ -313,6 +313,12 @@ def build():
     # other capacitors are at its two ends, the nearer one 30 mm away. David, the same day: the card's speed
     # matters. Added last among the capacitors, so no other part's name changes.
     cap("100nF", "+5V", "PWR", near=("U3", 84), note="return path of the memory-card lines, at the P4 end of the 5 V strip")
+    # NEW, 2026-11-30: a second 100 nF for the RP2350's flash, at the flash itself (decided by David). The first
+    # one (C15, "near U2 pin 8" above) stands under the RP2350's flash pins, 5.6 mm from the flash, because nothing
+    # nearer the flash can take a via; Raspberry Pi's own board has theirs 2.5 mm away. This one needs no via: on
+    # the top face it joins the flash's supply pad straight to the flash's ground paddle. Added after every other
+    # capacitor, so no other part's name changes.
+    cap("100nF", "+3V3", "RP", near=("U2", 9), note="at the flash: its supply pad to its ground paddle")
 
     # ============================================================ NEW: the M.2 edge (key E, 67 contacts)
     c.add("J1", "M.2 key E", "core:M.2_2280-xx-E", {n: (None if n in EDGE_FACE_GROUND else net) for n, net in EDGE.items()},

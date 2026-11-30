@@ -39,7 +39,7 @@ flash (U2):
   RP_QSPI_SD1   11.07 mm (top 11.07), 0 vias, width 0.12-0.12
   RP_QSPI_SD2   9.80 mm (top 9.80), 0 vias, width 0.12-0.12
   RP_QSPI_SD3   5.69 mm (top 5.69), 0 vias, width 0.15-0.15
-  the flash's supply pin 8, nearest capacitors: C15 100nF under 5.57, C11 4.7uF top 5.74
+  the flash's supply pin 8, nearest capacitors: C85 100nF top 1.24, C15 100nF under 5.57
   R2 10k (under): 6.78 mm from the flash's select pin, 0.58 mm from the RP2350's
   R3 1k (under): 5.97 mm from the flash's select pin, 1.68 mm from the RP2350's
 crystal (Y1):
@@ -169,7 +169,7 @@ card lines (chip to edge contact; the face board's part comes on top):
   clock beside command: side by side for 34.8 mm; gap between edges 0.25 mm for 79% of that
   capacitors from 5 V to ground (the strip the card lines run over), card frame: C79 10uF top at (67.0, 4.8), C83 10uF top at (6.6, 1.5), C84 100nF top at (35.9, 3.3)
 ============================== the whole card
-track pieces per layer: {'F.Cu': 757, 'B.Cu': 576} (layers 2 and 3 carry none)
+track pieces per layer: {'F.Cu': 762, 'B.Cu': 576} (layers 2 and 3 carry none)
   copper area GND          on F.Cu   26.4 mm2, x 34.3 to 41.0, y 13.0 to 21.8
   copper area GND          on B.Cu   10.5 mm2, x 24.4 to 27.6, y 8.7 to 11.9
   copper area GND          on B.Cu   31.1 mm2, x 43.4 to 49.6, y 8.0 to 14.0

@@ -109,7 +109,9 @@ BY_NET = [
     (("R", "P4_VDD_HP", "P4_VDD_HP1", 0), (51.525, 4.72, (51.525, 0), "B")),
     # the flash's chip-select pull-up and its 100 nF: underneath, in a row under the chip's top pins
     (("R", "+3V3", "RP_QSPI_SS", 0), (23.25, 6.5, (30, 6.5), "B")),
-    (("C", "+3V3", "GND", "U2"), (25.3, 6.5, (30, 6.5), "B")),
+    (("C", "+3V3", "GND", ("U2", 8)), (25.3, 6.5, (30, 6.5), "B")),
+    # the flash's second 100 nF: top face, just clear of the flash's outline, beside its supply pad (pad 1 up)
+    (("C", "+3V3", "GND", ("U2", 9)), (25.02, 1.58, (25.02, 0), "F")),
     # the RP2350's regulator: input capacitor, output capacitor, coil, in a column above the regulator pins, and
     # the filter resistor and capacitor in a second column beside it. Places taken from Raspberry Pi's reference
     # board (RP2350A minimal design, R4), measured from the chip's middle; ours differ by at most 0.08 mm, where
@@ -1492,17 +1494,20 @@ class Card:
         They are 0.12 mm wide there: three ordinary tracks do not fit between the bus and the flash's ground pad.
         Chip select drops through one via to its pull-up and to the BOOT resistor underneath.
         Supply: one via to the 3.3 V layer below the lanes, then 3.3 mm up the top face to the supply pad. The
-        100 nF is underneath by that via's neighbour, not at the pad: lanes run under the flash, so nothing
-        nearer the pad can take a via."""
+        first 100 nF is underneath by that via's neighbour, not at the pad: lanes run under the flash, so nothing
+        nearer the pad can take a via. A second 100 nF stands at the pad itself, on the top face, and needs no
+        via (see below)."""
         F, B = pcbnew.F_Cu, pcbnew.B_Cu
         T, V = self.track, self.via
         r2, r3 = self.find("R", "+3V3", "RP_QSPI_SS"), self.find("R", "BOOT", "RP_QSPI_SS")
-        c15 = self.find("C", "+3V3", "GND", "U2")
+        c15 = self.find("C", "+3V3", "GND", ("U2", 8))
+        c85 = self.find("C", "+3V3", "GND", ("U2", 9))          # the second 100 nF, at the flash
         c1 = [r for r, p in self.c.parts.items() if r[0] == "C" and p["near"] == ("U1", 1)][0]
         for ref, pad, x, y in (("U2", "1", 18.4, 1.3), ("U2", "2", 18.4, 2.56), ("U2", "3", 18.4, 3.83), ("U2", "5", 23.8, 5.11),
                                ("U2", "6", 23.8, 3.83), ("U2", "7", 23.8, 2.56), ("U2", "8", 23.8, 1.3), ("U1", "60", 23.2, 6.85),
                                ("U1", "55", 25.2, 6.85), (r2, "2", 22.74, 6.5), (r2, "1", 23.76, 6.5), (c15, "1", 25.78, 6.5),
-                               (c15, "2", 24.82, 6.5), (r3, "2", 21.6, 6.34), (c1, "1", 23.82, 7.5), (c1, "2", 24.78, 7.5)):
+                               (c15, "2", 24.82, 6.5), (r3, "2", 21.6, 6.34), (c1, "1", 23.82, 7.5), (c1, "2", 24.78, 7.5),
+                               (c85, "1", 25.02, 1.10), (c85, "2", 25.02, 2.06)):
             px, py = self.pad(ref, pad)
             assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
         # the flash's right-hand pads: straight up from the chip
@@ -1521,7 +1526,15 @@ class Card:
         T(B, [(23.78, 6.5), (23.78, 7.5)], "+3V3", 0.2)                        # the pull-up's supply end, to pin 1's capacitor
         # supply
         V(25.8, 4.3, "+3V3")
-        T(F, [(25.8, 4.3), (25.8, 1.6), (25.5, 1.3), (23.8, 1.3)], "+3V3", 0.2)
+        T(F, [(25.8, 4.3), (25.8, 1.6), (25.5, 1.3), (25.02, 1.3), (23.8, 1.3)], "+3V3", 0.2)
+        # The second 100 nF, at the flash (added 2026-11-30). It stands on that supply track, 0.5 mm clear of the
+        # flash's outline, and needs no via: its supply end sits on the track 0.9 mm from the flash's supply pad,
+        # and its ground end runs back under the flash's edge, between pads 8 and 7, into the ground paddle.
+        box = self.box("U2")
+        assert box[2] <= 24.5, "the flash's outline now reaches x = %.2f" % box[2]
+        assert self.c.parts[c85]["pins"]["1"] == "+3V3"
+        T(F, [(25.02, 1.3), (25.02, 1.10)], "+3V3", 0.2)
+        T(F, [(22.6, 1.92), (24.6, 1.92), (24.74, 2.06), (25.02, 2.06)], "GND", 0.25)
         T(B, [(25.8, 6.5), (25.8, 7.58)], "+3V3", 0.25)                        # the 100 nF: to the via of pins 53 and 54,
         T(B, [(24.8, 6.5), (24.8, 7.5)], "GND", 0.25)                          # and to pin 1's capacitor's ground end
 
@@ -2034,7 +2047,7 @@ class Card:
         """What is printed on the card (the silkscreen), and what is not.
 
         Not printed: the parts' own names (R12, C40 ...). At a size that can be read they are a millimetre high,
-        and this card has 176 parts in 17 square centimetres: the names would lie on pads and on each other.
+        and this card has 177 parts in 17 square centimetres: the names would lie on pads and on each other.
         Each name goes to the fabrication layer instead, small, at its part's centre, where a drawing shows it
         but the card does not. The pictures img/placement_left.png and _right.png show every part by name.
         Printed: a name beside every test pad; the names of the chips and crystals, where a clear place is

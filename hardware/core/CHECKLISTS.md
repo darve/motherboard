@@ -10,10 +10,10 @@ the card **after** that change.
 
 | | Rules looked at | Met | Differs | Not checked | Not used here |
 |---|---|---|---|---|---|
-| RP2350 (Raspberry Pi) | 22 | 18 | 3 | 1 | 0 |
+| RP2350 (Raspberry Pi) | 22 | 19 | 2 | 1 | 0 |
 | ESP32-P4, the circuit (Espressif) | 33 | 25 | 5 | 0 | 3 |
 | ESP32-P4, the layout (Espressif) | 22 | 11 | 9 | 1 | 1 |
-| **Together** | **77** | **54** | **17** | **2** | **4** |
+| **Together** | **77** | **55** | **16** | **2** | **4** |
 
 - I found nothing that should stop the card from starting up. That is my reading, from drawings only. Nothing
   has been built or measured.
@@ -26,7 +26,9 @@ the card **after** that change.
   show cause 9 is no difference after all: the card has exactly Espressif's capacitors there. That leaves
   18 differences from 7 causes.
 - **Ground copper and ground vias were then put round the P4's crystal** (2026-11-30, decided by David), as in
-  Espressif's layout picture. That settles one more rule (L12). **17 differences from 7 causes are left.**
+  Espressif's layout picture. That settles one more rule (L12).
+- **A second 100 nF was put right at the RP2350's flash** (2026-11-30, decided by David). That settles R14.
+  **16 differences from 7 causes are left.**
 
 ## What differs, by cause
 
@@ -41,7 +43,7 @@ right next to it that carries its current back: for the top face that is layer 2
 | 4 | **No ground copper on the two outer faces** (except round the P4's crystal, since 2026-11-30) | Espressif ask for ground copper beside supply tracks, the clock lines, USB and the card clock | Ground is on layer 2, plus two small patches under the chips and, now, one area on the top face round the P4's crystal and clock lines. Nothing beside the supply tracks, the USB pairs or the card clock | For the reviewer. A ground fill over both whole faces is a job of its own |
 | 5 | **What lies under the two USB pairs** | Raspberry Pi: solid ground straight under the pair, all the way. Espressif: unbroken layer beneath, equal lengths, ground beside | RP2350's pair (underside, 27.4 and 28.4 mm): over 3.3 V for 21.4 mm; for the last 6 mm before the contacts one line has no copper on layer 3 and the other runs over the amp's 5 V area. The P4's pair (to test pads): 30.5 and 25.5 mm, so 5 mm unequal; over 3.3 V, then over the 1.1 V area for the last 1.6 mm | Nothing now. Both are slow USB (12 Mbit/s), which forgives this. The reviewer should know one USB line passes 5.5 mm over the audio supply's copper |
 | 6 | **The P4 clock's neighbours**. **Mostly fixed** 2026-11-30 | Supply vias as far from the clock lines as possible; ground on both sides; ground vias along them | **Now:** ground copper on the top face round the crystal and both clock lines, and 11 ground vias within 1 mm of the lines (there were 2), 15 within 2 mm. Between the 0 ohm parts and the crystal the lines have ground on both sides for 6.7 of 9.6 mm and on one side for 2.4 mm. **Still:** a 3.3 V via 0.90 mm away and a 3.3 V track 0.18 mm away, and the spare line IO54 0.20 mm away. Those are the chip's own neighbouring pins: from the pins to the 0 ohm parts (3.8 mm) there is no room for ground between them | Done, as far as the pins allow. Picture: `img/crystal_ground.png` |
-| 7 | **Two parts stand by the wrong chip** (RP2350's flash) | The flash's 100 nF at the flash. The select line's two resistors "close to the flash" | The 100 nF (C15) is 5.57 mm from the flash and 0.4 mm from the RP2350's pins (theirs: 2.54 mm). The resistors are 0.6 and 1.7 mm from the RP2350, 6 to 7 mm from the flash. The branch they hang on is 1.3 mm long, which is what the rule is for | The capacitor is already in the README's open points. The resistors are fine as they are |
+| 7 | **Parts that stand by the wrong chip** (RP2350's flash). **The capacitor is fixed** | The flash's 100 nF at the flash. The select line's two resistors "close to the flash" | **Since 2026-11-30 the flash has a second 100 nF (C85) 1.24 mm from its supply pad** (Raspberry Pi's: 2.54 mm). It needs no via: its supply end sits on the pad's own track and its ground end runs into the flash's ground paddle. The first one (C15) stays where it was, 5.57 mm away, beside the RP2350's pins. The resistors are 0.6 and 1.7 mm from the RP2350, 6 to 7 mm from the flash; the branch they hang on is 1.3 mm long, which is what the rule is for | Capacitor: done. Resistors: fine as they are |
 | 8 | **Small ones** on the P4 | (a) Reset line as short as possible. (b) Places for 0 ohm resistors in the flash lines. (c) Supply tracks 0.25 to 0.64 mm wide | (a) 60 mm of track: it runs to its test pad at the far end. The 1 uF that guards it is 2.0 mm from the pin. (b) None; the lines are 5.9 to 11.1 mm. (c) Each supply pin has 0.6 to 1.2 mm of 0.2 mm track to its via (the pin itself is 0.2 mm wide), then a whole copper area. The 1.1 V area has a 0.45 mm neck at pin 91 (in the README) | Nothing |
 
 | 9 | ~~**The 1.1 V converter's output capacitors**~~ **No difference after all** | Espressif: follow the converter maker's datasheet for coil and capacitors. Texas Instruments' table: for outputs under 1.2 V, a 2.2 uH coil with 2 x 22 uF is the proven combination | 2.2 uH with 22 uF + 10 uF. **Espressif's own drawing of this converter, seen 2026-11-30, has 22 uF, and their main drawing adds 10 uF on the same supply: exactly the card's parts.** TI's table is more cautious than Espressif's own proven circuit | Leave it. Nothing changed |
@@ -167,7 +169,7 @@ or via moved.
 | R11 | 100 nF at the ADC supply pin and at the USB supply pin | Each shares one with its neighbour pin, as on theirs: 1.29 mm and 0.41 mm | Met |
 | R12 | Flash: W25Q128JV, lines direct and short | 2.3 to 14.0 mm, top face, no vias except one on the select line (theirs: 8.7 to 21.5 mm) | Met |
 | R13 | Select line: a pull-up, and 1k to the BOOT button, close to the flash | Both fitted. They stand by the RP2350 | Values met. Place **differs** (cause 7) |
-| R14 | 100 nF at the flash | 5.57 mm from it | **Differs** (cause 7) |
+| R14 | 100 nF at the flash | C85, 1.24 mm from the flash's supply pad, on the top face (theirs: 2.54 mm). Added 2026-11-30; before that the nearest was 5.57 mm away | Met (was cause 7) |
 | R15 | Crystal ABM8-272-T3, two 15 pF, 1k in series | The same | Met |
 | R16 | Crystal lines as short as possible | Crystal 2.6 mm from its pin (theirs: 9.8). Lines 3.4 mm, and 9.0 + 1.3 mm through the resistor. No vias | Met |
 | R17 | 27 ohm in each USB line, close to the chip | 2.2 and 3.2 mm away, underneath, one via each (theirs: 4.5 and 4.7 mm) | Met |

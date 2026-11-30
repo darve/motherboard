@@ -21,7 +21,7 @@ the card, by decision. Three test pads were taken out along the way and two were
 all decided by David: see "Known open points". The labels are printed and KiCad's check has no warnings left.
 The circuit drawing is made (2026-11-30): `core_circuit.pdf`. KiCad finds the drawing and the board equal,
 part by part and pad by pad. The two chip makers' checklists have been gone through against the card
-(2026-11-30): `CHECKLISTS.md`. Nothing found that should stop it starting up; 17 places differ from the makers'
+(2026-11-30): `CHECKLISTS.md`. Nothing found that should stop it starting up; 16 places differ from the makers'
 advice, for the reviewer. One more was put right the same day: the capacitor at the RP2350's pin 23 is
 4.7 uF now, not 100 nF. Still to do: a person's review.**
 
@@ -50,7 +50,7 @@ the board. It is not updated by hand routing.
 
 | File | What it is |
 |---|---|
-| `../tools/core/circuit.py` | **The circuit**: 176 parts, 143 nets, as plain data. The one place a net or a pin is decided |
+| `../tools/core/circuit.py` | **The circuit**: 177 parts, 143 nets, as plain data. The one place a net or a pin is decided |
 | `../tools/core/check_sources.py` | Compares that circuit, pin by pin, with megacondenser v4b (audio), v5 (ESP32-P4) and v6 (RP2350). Prints every difference; each one must have a written reason. Today: 30 meant, 0 unexplained |
 | `../tools/core/mklib.py` | Makes `lib/core.pretty`: KiCad's own M.2 key-E edge stretched to 80 mm, copies of three footprints megacondenser uses, and KiCad's 0402 capacitor without its printed lines |
 | `../tools/core/mkboard.py` | Builds the board (outline, parts, nets, planes, and the tracks listed under Stage 1) and the pictures in `img/`. While `HAND_ROUTING.md` exists it leaves `core.kicad_pcb` alone and writes its board into `script_board/` instead |
@@ -61,7 +61,7 @@ the board. It is not updated by hand routing.
 | `../tools/core/mksch.py` | **Draws the circuit** as KiCad sheets, straight from `circuit.py`: it adds no connection of its own. With `--check FILE` it compares a netlist KiCad exported from the drawing with `circuit.py`, pin by pin. The writer is adapted from megacondenser's (`hardware/tools/v4/schgen.py`). `pin_names.json` and `sch_symbols.txt` beside it hold the chips' pin names and the few stock symbols the sheets use |
 | `core.kicad_sch`, `core_rp.kicad_sch`, `core_p4.kicad_sch`, `core_audio.kicad_sch`, `core_power.kicad_sch` | **The circuit drawing**: a cover sheet and four sheets. Made by `mksch.py`. Do not edit by hand: change `circuit.py` and run the script |
 | `core_circuit.pdf` | The same drawing as a PDF, five A3 pages, for reading without KiCad |
-| `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): every rule from Raspberry Pi and Espressif, each with what the card does and a measured number. 77 rules now: 54 met, 17 differ (7 causes), 2 not checked, 4 not used. The parts' own datasheets were read for it, and Espressif's drawings looked at: the card's P4 circuit is their reference circuit part for part. Homework for the person's review, not the review |
+| `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): every rule from Raspberry Pi and Espressif, each with what the card does and a measured number. 77 rules now: 55 met, 16 differ (7 causes), 2 not checked, 4 not used. The parts' own datasheets were read for it, and Espressif's drawings looked at: the card's P4 circuit is their reference circuit part for part. Homework for the person's review, not the review |
 | `../tools/core/checklists.py`, `checklists_measured.txt` | The script that measures the board for `CHECKLISTS.md` (it only reads), and its print-out. Given Raspberry Pi's own minimal board as well, it measures the RP2350's regulator on both |
 | `lib/core.kicad_sym`, `sym-lib-table`, `fp-lib-table` | The card's own symbols (written by `mksch.py`), and the two tables that tell KiCad where the card's symbols and footprints are, so the project opens with no library setup |
 | `../tools/core/kept_places.json` | Where the placement search put each small part that has no place written in `mkboard.py`. The tracks are drawn round those places, so the script reads this file and puts each part back where it was. Without it, taking one part away lets its neighbours shuffle along. To have a part searched for again, delete its line |
@@ -89,7 +89,7 @@ overlaps another, no clearance errors, no shorts. It lists no unconnected items 
 2026-11-30, no warnings of any kind (405 label warnings before). No track is on either inner layer.
 
 The circuit drawing (2026-11-30), three checks, all with nothing to report: KiCad's netlist of the drawing agrees
-with `circuit.py` on every pin of all 176 parts; KiCad's own check of the drawing lists nothing; and KiCad's
+with `circuit.py` on every pin of all 177 parts; KiCad's own check of the drawing lists nothing; and KiCad's
 comparison of board and drawing lists nothing (same parts, same footprints, same net on every pad).
 
 Five of KiCad's board checks are switched off in `core.kicad_pro`, and were before any of this work: missing
@@ -318,6 +318,8 @@ Why each thing is where it is:
   low through 1k; a READY line), the M.2 edge, the test pads, a bead in front of the codec's regulator.
 - Flash chips in the flat 6 x 5 mm package (W25Q128JVPIQ, 0.8 mm tall), not the SOIC (2.16 mm).
 - No microphone: the codec's second input pair is open.
+- Two capacitors megacondenser's boards do not have, both added 2026-11-30: C84 (100 nF, 5 V to ground, for
+  the memory-card lines) and C85 (a second 100 nF for the RP2350's flash, at the flash).
 - The capacitor at the RP2350's 1.1 V pin 23 (C9) is 4.7 uF, where megacondenser v6 and Raspberry Pi's minimal
   board have 100 nF. Raspberry Pi's datasheet asks for it (6.1.3, 6.3.8.1). Decided by David, 2026-11-30.
 
@@ -365,7 +367,7 @@ The card leaves these to the board it plugs into:
 4. ~~Silkscreen.~~ Laid out 2026-11-30: names on the test pads, the chips and the card. Part names and
    contact numbers are not printed (see Stage 1 and "Known open points").
 5. A person's review, against Raspberry Pi's and Espressif's checklists. The homework is done: `CHECKLISTS.md`
-   has every rule, what the card does, and the 17 places where it differs. The one that was free to fix (4.7 uF
+   has every rule, what the card does, and the 16 places where it differs. The one that was free to fix (4.7 uF
    instead of 100 nF at the RP2350's pin 23) was done on 2026-11-30.
 
 ## Known open points
@@ -429,9 +431,13 @@ The card leaves these to the board it plugs into:
   100 nF. The card had 100 nF too; since 2026-11-30 it has the 4.7 uF. An earlier version of this file said "no copper under the coil":
   that was wrong. Their rule is no copper on layer 2 under the switch node, and no spare copper on top under
   the coil.
-- **The RP2350 flash's 100 nF is not at the flash.** It is underneath beside the chip's flash pins. From the
-  flash's supply pad that is 3.3 mm of track, a via, the 3.3 V layer and a second via: about 6 mm. Lanes run
-  under the whole flash, so no via fits nearer. Raspberry Pi's board has it at the pad. **For the reviewer.**
+- **The RP2350 flash's first 100 nF (C15) is not at the flash.** It is underneath beside the chip's flash pins:
+  3.3 mm of track, a via, the 3.3 V layer and a second via from the flash's supply pad, about 6 mm. Lanes run
+  under the whole flash, so no via fits nearer. **Put right 2026-11-30, decided by David: a second 100 nF
+  (C85) on the top face, 1.24 mm from the flash's supply pad.** It needs no via: its supply end sits on the
+  pad's own track, and its ground end runs back under the flash's edge, between pads 8 and 7, into the flash's
+  ground paddle. For the reviewer: that paddle reaches the ground layer through one via, at the flash's far
+  side (pad 4); no other via fits.
 - The RP2350's six flash lines are not the same length: three are 2 to 6 mm, three are 10 to 12 mm and 0.12 mm
   wide. Raspberry Pi say "short"; no figure was checked.
 - The P4's flash supply crosses the ground area under the P4 (11 mm, underneath). It cuts that area between its
