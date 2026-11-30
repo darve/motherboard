@@ -523,13 +523,6 @@
 "no room for a via over its plane within 1.0 mm"
 ],
 [
-"+3V3",
-[
-"C33.1"
-],
-"no room for a via over its plane within 1.0 mm"
-],
-[
 "GND",
 [
 "C83.2"

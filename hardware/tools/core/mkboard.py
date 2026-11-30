@@ -100,6 +100,10 @@ BY_NET = [
     (("R", "P4_XTAL_XI", "P4_XTAL_P", 0), (39.625, 14.5, (39.625, 30), "F")),
     (("C", "P4_XTAL_XO", "GND", 0), (36.05, 15.7, (0, 15.7), "F")),
     (("C", "P4_XTAL_XI", "GND", 0), (36.05, 21.1, (80, 21.1), "F")),
+    # the P4's own USB: its two 33 ohm resistors underneath at the chip's corner. D+'s stays where the search
+    # put it; D-'s is beside it, east of D+'s, where a via from pin 52 can reach it
+    (("R", "P4_USB_DP", "P4_USB_DP_T", 0), (52.475, 5.33, (52.475, 30), "B")),
+    (("R", "P4_USB_DM", "P4_USB_DM_T", 0), (54.35, 5.75, (0, 5.75), "B")),
     # the P4's 0R to pin 54: 1.1 V end up the card, where a via reaches the 1.1 V layer; pin 54's end by its capacitor
     (("R", "P4_VDD_HP", "P4_VDD_HP1", 0), (51.525, 4.72, (51.525, 0), "B")),
     # the flash's chip-select pull-up and its 100 nF: underneath, in a row under the chip's top pins
@@ -1633,6 +1637,49 @@ class Card:
         T(F, [(35.57, 19.9), (35.57, 21.1), (34.85, 21.1)], "GND", 0.25)
         V(34.85, 21.1, "GND")
 
+    def p4_usb(self):
+        """The P4's own USB pair, chip to its two test pads at the far end (D- TP12, D+ TP13). Full speed
+        (12 Mbit/s) only: this is the port the P4 takes firmware through before the link works.
+
+        At the chip: each pin by a short track on top to a via just outside the chip's corner, and underneath
+        into its 33 ohm resistor. Then the two run side by side underneath (0.15 mm wide, 0.2 mm apart): east
+        past the flash, down the card between the flash and the 3.3 V converter, and east again just above the
+        test pads. Each turns down under the supply test pad above its own, and comes up through a via between
+        the two rows of pads. D- is the inner line at both bends, so it reaches its pad first and nothing crosses.
+        Kept 1 mm west of the edge of the 5 V area on layer 3, so from the flash on the pair has 3.3 V copper
+        above it. At the chip it starts under the 1.1 V area and crosses that area's edge by the resistors.
+        Also here: the 4.7 uF of the USB supply pin (51), joined underneath to that pin's via."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        r36, r37 = self.find("R", "P4_USB_DP", "P4_USB_DP_T"), self.find("R", "P4_USB_DM", "P4_USB_DM_T")
+        r26 = self.find("R", "P4_VDD_HP", "P4_VDD_HP1")
+        c33 = [r for r, p in self.c.parts.items() if r[0] == "C" and p["near"] == ("U3", 51) and p["value"] == "4.7uF"][0]
+        tp = {p["value"]: r for r, p in self.c.parts.items() if p["group"] == "TP"}
+        for ref, pad, x, y in (("U3", "52", 51.375, 6.625), ("U3", "53", 50.875, 6.125), (r36, "1", 52.475, 5.84),
+                               (r36, "2", 52.475, 4.82), (r37, "1", 53.87, 5.75), (r37, "2", 54.83, 5.75),
+                               (r26, "2", 51.525, 5.235), (c33, "1", 52.625, 7.0), (tp["P4 D-"], "1", 66.94, 19.5),
+                               (tp["P4 D+"], "1", 69.02, 19.5), (tp["1V1 P4"], "1", 66.94, 17.4), (tp["1V1 RP"], "1", 69.02, 17.4)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        # chip to its resistors: a via each, just outside the chip's corner
+        T(F, [(50.875, 6.125), (50.875, 5.75), (51.075, 5.55), (51.2, 5.55), (51.6, 5.95)], "P4_USB_DP", 0.15)
+        V(51.6, 5.95, "P4_USB_DP")
+        T(B, [(51.6, 5.95), (51.71, 5.84), (52.475, 5.84)], "P4_USB_DP", 0.15)
+        T(F, [(51.375, 6.625), (52.375, 6.625), (53.25, 5.75)], "P4_USB_DM", 0.15)
+        V(53.25, 5.75, "P4_USB_DM")
+        T(B, [(53.25, 5.75), (53.87, 5.75)], "P4_USB_DM", 0.15)
+        # the pair underneath: east, down the card, east again, and down to a via above each pad
+        T(B, [(52.475, 4.82), (55.6, 4.82), (56.18, 5.4), (60.75, 5.4), (60.95, 5.6), (60.95, 16.1), (61.15, 16.3),
+              (68.82, 16.3), (69.02, 16.5), (69.02, 18.45)], "P4_USB_DP_T", 0.15)
+        T(B, [(54.83, 5.75), (60.4, 5.75), (60.6, 5.95), (60.6, 16.45), (60.8, 16.65), (66.74, 16.65), (66.94, 16.85),
+              (66.94, 18.45)], "P4_USB_DM_T", 0.15)
+        V(69.02, 18.45, "P4_USB_DP_T")
+        V(66.94, 18.45, "P4_USB_DM_T")
+        T(F, [(69.02, 18.45), (69.02, 19.5)], "P4_USB_DP_T", 0.2)
+        T(F, [(66.94, 18.45), (66.94, 19.5)], "P4_USB_DM_T", 0.2)
+        # the USB supply pin's 4.7 uF: underneath, from pin 51's via
+        T(B, [(50.65, 6.97), (52.625, 6.97)], "+3V3", 0.4)
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -1907,6 +1954,7 @@ if __name__ == "__main__":
     k.p4_flash()
     k.p4_supplies()
     k.p4_crystal()
+    k.p4_usb()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in
