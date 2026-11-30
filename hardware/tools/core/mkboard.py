@@ -58,7 +58,9 @@ PLACE = {
     # its crystal: left of the two crystal pins, so that the six quiet pins to their right have the room below
     # them. Turned half round: the crystal's XIN pad is then the one nearest the XIN pin
     "Y1": (23.0, 16.9, 180, "F"),
-    "L1": (28.6, 5.0, 90, "F"),          # the RP2350's core coil, at its regulator pins
+    # the RP2350's core coil: where Raspberry Pi's own board has it, 7.2 mm above the chip's middle and 2.0 mm
+    # right of it, lying across, its marked end (pad 1, the 1.1 V end) on the left. Which way round it lies matters
+    "L1": (28.0, 3.1, 0, "F"),
     # ESP32-P4, turned so the card and audio pins (39-54) face the connector and the link pins face up
     "U3": (46.5, 11.0, 90, "F"),
     "U4": (56.8, 14.4, 0, "F"),         # its flash, by the flash pins
@@ -84,8 +86,16 @@ BY_NET = [
     *[(("R", "RP_D%d" % i, "LCD_D%d" % i, 0), (7.75 if i % 2 == 0 else 5.75, 3.75 + 0.5 * i, (30, 3.75 + 0.5 * i), "F")) for i in range(8)],
     (("R", "RP_WR", "LCD_WR", 0), (5.75, 8.25, (30, 8.25), "F")),
     # USB: the two 27 ohm resistors side by side above the chip's USB pins, chip end down
-    (("R", "RP_USB_DP", "USB_DP", 0), (25.6, 5.2, (25.6, 20), "F")),
-    (("R", "RP_USB_DM", "USB_DM", 0), (26.6, 5.2, (26.6, 20), "F")),
+    (("R", "RP_USB_DP", "USB_DP", 0), (25.0, 5.2, (25.0, 20), "F")),     # 0.6 mm left of where they first stood:
+    (("R", "RP_USB_DM", "USB_DM", 0), (26.0, 5.2, (26.0, 20), "F")),     # the regulator's 1.1 V vias need that room
+    # the RP2350's regulator: input capacitor, output capacitor, coil, in a column above the regulator pins, and
+    # the filter resistor and capacitor in a second column beside it. Places taken from Raspberry Pi's reference
+    # board (RP2350A minimal design, R4), measured from the chip's middle; ours differ by at most 0.08 mm, where
+    # KiCad's part outlines are a little bigger than theirs
+    (("C", "+3V3", "GND", "4.7uF#0"), (28.0, 5.67, (0, 5.67), "F")),
+    (("C", "RP_1V1", "GND", "4.7uF#0"), (28.0, 4.70, (0, 4.70), "F")),
+    (("C", "RP_VREG_AVDD", "GND", 0), (30.2, 5.22, (30.2, 0), "F")),
+    (("R", "+3V3", "RP_VREG_AVDD", 0), (30.2, 3.32, (30.2, 0), "F")),
     # the card clock's series resistor: underneath, in the clock's own column on its way up to the lane
     (("R", "P4_SD_CLK", "SD_CLK", 0), (35.55, 5.5, (35.55, 20), "B")),
     (("R", "P4_LRCK", "I2S_LRCK", 0), (39.9, 10.675, (60, 10.675), "F")),
@@ -209,7 +219,7 @@ P4_VIA_R, RP_VIA_R = 4.15, 2.72                        # where those vias stand,
 VIA_SHIFT = {("U1", 1): 0.2, ("U1", 30): -0.2}         # corner pins: the via steps this far along the row, off the corner
 
 # parts that must point a given pad at a given place: ref -> (pad, (ref, pad) it should face)
-FACE = {"L1": ("2", ("U1", "48")), "L2": ("1", ("U5", "3")), "L3": ("1", ("U6", "3")),
+FACE = {"L2": ("1", ("U5", "3")), "L3": ("1", ("U6", "3")),
         "U9": ("8", ("J1", "67")), "U10": ("5", ("U8", "17")), "U2": ("5", ("U1", "57")), "U4": ("1", ("U3", "27")),
         }
 # how deep under a chip's pad row its capacitors stand (centre of capacitor, inward from the pad), and how far out
@@ -261,7 +271,7 @@ BUS_STEPS = {59: (3.0, -0.17), 57: (3.0, 0.17), 55: (4.2, -0.17), 53: (4.2, 0.17
 JOIN_NETS = ("GND", "+3V3", "+5V", "+5VA", "+3V3A", "P4_VDD_HP")
 # not joined by the script: the contacts (their own piece), and the pins of the three converters and the amp, whose
 # current loops want wide copper on the surface to their capacitors first
-JOIN_LEAVE = {"J1", "U5", "U6", "U9", "L1", "L2", "L3", ("U1", "47"), ("U1", "49")}
+JOIN_LEAVE = {"J1", "U5", "U6", "U9", "L1", "L2", "L3"}
 JOIN_NOT_UNDER = ("Y1", "Y2", "L1", "L2", "L3")       # no via under a crystal or a coil
 JOIN_NOT_HERE = []                                    # more boxes no via may stand in
 JOIN_KEEP_CLEAR = []                                  # (face, (x0, y0, x1, y1)): room kept for tracks still to come
@@ -619,9 +629,12 @@ class Card:
         F, B = pcbnew.F_Cu, pcbnew.B_Cu
         # USB: chip -> 27 ohm -> via -> lane
         dp, dm = self.find("R", "RP_USB_DP", "USB_DP"), self.find("R", "RP_USB_DM", "USB_DM")
-        for upad, r, net_u in ((52, dp, "RP_USB_DP"), (51, dm, "RP_USB_DM")):
-            ux, uy = self.pad("U1", upad)
-            self.track(F, [(ux, uy), (ux, 6.3), self.pad(r, "1")], net_u, 0.15)
+        # D+ (the left pin) runs left under D-'s resistor, between it and the chip's pins, to its own; D- goes
+        # up and left at 45 degrees into its resistor. Both keep left of the regulator's feedback track
+        (ax, ay), (bx, by) = self.pad("U1", 52), self.pad("U1", 51)
+        (r5x, r5y), (r6x, r6y) = self.pad(dp, "1"), self.pad(dm, "1")
+        self.track(F, [(ax, ay), (ax, 6.33), (ax - 0.13, 6.2), (r5x + 0.5, 6.2), (r5x + 0.15, 5.85)], "RP_USB_DP", 0.15)
+        self.track(F, [(bx, by), (bx, 6.3), (r6x + 0.32, 6.3 - (bx - r6x - 0.32)), (r6x + 0.1, 6.3 - (bx - r6x - 0.32))], "RP_USB_DM", 0.15)
         (dpx, dpy), (dmx, dmy) = self.pad(dp, "2"), self.pad(dm, "2")
         self.track(F, [(dpx, dpy), (dpx, 3.9)], "USB_DP", 0.15)
         self.track(F, [(dmx, dmy), (dmx, 4.35)], "USB_DM", 0.15)
@@ -1011,7 +1024,11 @@ class Card:
         self.zone("+3V3", pcbnew.In2_Cu, whole)
         for net, pts, prio in ISLANDS:
             self.zone(net, pcbnew.In2_Cu, pts, prio)
-        pcbnew.ZONE_FILLER(self.board).Fill(self.board.Zones())
+        zones = pcbnew.ZONES()
+        for z in self.board.Zones():
+            if not z.GetIsRuleArea():                     # an area where copper is kept out is not something to fill
+                zones.append(z)
+        pcbnew.ZONE_FILLER(self.board).Fill(zones)
 
     def centre_vias(self):
         """Ground vias in the chips' centre pads."""
@@ -1308,6 +1325,93 @@ class Card:
         V(42.6, 3.82, "GND")
         T(B, [(40.5, 2.67), (42.1, 2.67)], "+3V3", 0.4)
 
+    def no_fill(self, layer, pts, name):
+        """An area on one layer where the planes are not filled in."""
+        z = pcbnew.ZONE(self.board)
+        z.SetIsRuleArea(True)
+        z.SetDoNotAllowZoneFills(True)
+        for off in (z.SetDoNotAllowTracks, z.SetDoNotAllowVias, z.SetDoNotAllowPads, z.SetDoNotAllowFootprints):
+            off(False)
+        z.SetLayer(layer)
+        z.SetZoneName(name)
+        o = z.Outline()
+        o.NewOutline()
+        for x, y in pts:
+            o.Append(MM(OX + x), MM(OY + y))
+        self.board.Add(z)
+
+    def rp_regulator(self):
+        """The RP2350's own regulator, copied from Raspberry Pi's reference board (RP2350A minimal design, R4;
+        the datasheet, 6.3.8, says to follow it as closely as possible and gives the rules quoted below).
+
+        Top face, all of it, as on theirs:
+          input capacitor straight above the input and power-ground pins, 0.45 mm from them;
+          the switch pin's track up between the two pads of the input capacitor and of the output capacitor
+          above it, then across to the coil's right-hand pad;
+          the coil's marked, left-hand pad down into the output capacitor;
+          power ground: pin, input capacitor, output capacitor, and from there to the ground plane through two
+          vias side by side and nowhere else ("only connect to main GND at one point");
+          feedback from the pin up the left of the capacitors to the output copper ("fed from the output");
+          the analogue supply through its 33 ohm and 4.7 uF, with a ground via of its own ("don't share").
+        Layer 2 has no copper under the switch track and the coil's switch pad ("cut away any copper immediately
+        underneath"), which their two-layer board does not need.
+
+        The 1.1 V then goes where theirs goes: two vias, a wide track underneath to a via inside the chip's pad
+        rows, and a ring on the top face round the centre pad, which the chip's three 1.1 V pins tap."""
+        F, B = pcbnew.F_Cu, pcbnew.B_Cu
+        T, V = self.track, self.via
+        cin, cout = self.find("C", "+3V3", "GND", "4.7uF#0"), self.find("C", "RP_1V1", "GND", "4.7uF#0")
+        cf, rf = self.find("C", "RP_VREG_AVDD", "GND"), self.find("R", "+3V3", "RP_VREG_AVDD")
+        c10 = [r for r, p in self.c.parts.items() if r[0] == "C" and p["near"] == ("U1", 39) and "RP_1V1" in p["pins"].values()][0]
+        for ref, pad, x, y in ((cin, "1", 27.52, 5.67), (cin, "2", 28.48, 5.67), (cout, "1", 27.52, 4.7), (cout, "2", 28.48, 4.7),
+                               ("L1", "1", 27.3, 3.1), ("L1", "2", 28.7, 3.1), (cf, "1", 30.2, 4.74), (cf, "2", 30.2, 5.7),
+                               (rf, "1", 30.2, 2.81), (rf, "2", 30.2, 3.83), ("U1", "46", 28.8, 6.85), ("U1", "50", 27.2, 6.85),
+                               ("U1", "39", 29.45, 9.9), ("U1", "6", 22.55, 9.5), ("U1", "23", 26.0, 13.75), (c10, "1", 28.18, 9.25)):
+            px, py = self.pad(ref, pad)
+            assert abs(px - x) < 0.04 and abs(py - y) < 0.04, "%s.%s is at (%.2f, %.2f), not (%.2f, %.2f)" % (ref, pad, px, py, x, y)
+        # input: pin 49 to the capacitor; its 3.3 V comes along inside the pad row from the via pins 44 and 45 share
+        T(F, [(27.6, 6.85), (27.6, 5.67), (27.52, 5.67)], "+3V3", 0.2)
+        T(F, [(27.6, 6.85), (27.6, 7.5), (27.7, 7.6), (28.62, 7.6), (28.72, 7.7)], "+3V3", 0.2)
+        # the switch node: narrow between the capacitors' pads, then across into the coil
+        T(F, [(28.0, 6.85), (28.0, 4.2)], "RP_VREG_LX", 0.18)
+        T(F, [(28.0, 4.2), (28.6, 3.6)], "RP_VREG_LX", 0.3)
+        self.no_fill(pcbnew.In1_Cu, [(27.8, 6.5), (27.8, 4.0), (28.25, 3.55), (28.25, 2.15), (29.15, 2.15), (29.15, 4.05),
+                                     (28.7, 4.5), (28.2, 4.5), (28.2, 6.5)], "under the RP2350 regulator's switch node")
+        # power ground: pin 47, both capacitors, two vias
+        T(F, [(28.4, 6.85), (28.4, 5.67), (28.48, 5.67)], "GND", 0.2)
+        T(F, [(28.48, 5.67), (28.48, 4.7)], "GND", 0.4)
+        for y in (5.4, 4.8):
+            T(F, [(28.48, y), (29.1, y)], "GND", 0.4)
+            V(29.1, y, "GND")
+        # output: coil to output capacitor, and the two vias that carry 1.1 V away
+        T(F, [(27.45, 3.1), (27.45, 4.7)], "RP_1V1", 0.4)
+        T(F, [(26.67, 4.7), (27.52, 4.7)], "RP_1V1", 0.3)
+        T(F, [(26.67, 5.1), (26.67, 4.5)], "RP_1V1", 0.4)
+        V(26.67, 4.5, "RP_1V1")
+        V(26.67, 5.1, "RP_1V1")
+        # feedback, from the output copper beside the output capacitor
+        T(F, [(27.2, 6.85), (27.2, 6.3), (26.925, 6.025), (26.925, 4.7)], "RP_1V1", 0.15)
+        # the analogue supply: 3.3 V -> 33 ohm -> 4.7 uF -> pin 46; the capacitor's own ground via
+        T(F, [(28.8, 6.85), (28.8, 6.7), (29.64, 5.86), (29.64, 5.3), (30.2, 4.74), (30.2, 3.83)], "RP_VREG_AVDD", 0.15)
+        T(F, [(30.2, 5.7), (30.2, 6.1), (29.85, 6.45)], "GND", 0.4)
+        V(29.85, 6.45, "GND")
+        # 1.1 V to the chip: underneath to a via inside the pad rows, a ring round the centre pad, the three pins
+        T(B, [(26.67, 4.5), (26.67, 5.3), (26.6, 5.37), (26.6, 8.25)], "RP_1V1", 0.3)
+        V(26.6, 8.25, "RP_1V1")
+        T(F, [(26.6, 8.25), (26.6, 8.2)], "RP_1V1", 0.3)
+        T(F, [(23.9, 8.2), (28.1, 8.2), (28.1, 12.4), (24.2, 12.4), (23.9, 12.1), (23.9, 8.2)], "RP_1V1", 0.3)
+        T(F, [(23.28, 9.5), (23.9, 9.5)], "RP_1V1", 0.2)                      # pin 6's via
+        T(F, [(26.0, 13.02), (26.0, 12.4)], "RP_1V1", 0.2)                    # pin 23's via
+        T(F, [(29.45, 9.9), (29.05, 9.9), (28.95, 9.8), (28.1, 9.8)], "RP_1V1", 0.15)     # pin 39
+        V(28.1, 8.65, "RP_1V1")                                               # ... and its capacitor underneath
+        T(B, [(28.1, 8.65), (28.1, 9.17), (28.18, 9.25)], "RP_1V1", 0.25)
+        # The ring took the places of three ground vias underneath. Those three capacitors' ground ends go to
+        # the ground area under the chip by a track instead: pin 1's and pins 44/45's straight in, the flash's
+        # by way of pin 1's
+        T(B, [(24.78, 7.5), (24.78, 8.9)], "GND", 0.25)
+        T(B, [(27.22, 7.7), (27.22, 9.25)], "GND", 0.25)
+        T(B, [(25.58, 5.09), (25.58, 6.6), (24.9, 7.28), (24.78, 7.5)], "GND", 0.25)
+
     def contact_joins(self):
         """The connector's supply and ground contacts that can be reached from behind it (CONTACT_ROWS,
         CONTACT_GND). Returns how many contacts were joined."""
@@ -1454,7 +1558,7 @@ def build():
     for chip, grow in (("U1", 0.7), ("U3", 0.8), ("U8", 0.5)):
         x0, y0, x1, y1 = k.box(chip)
         k.taken["F"].append((x0 - grow, y0 - grow, x1 + grow, y1 + grow, chip + "-escape"))
-    k.taken["F"] += [(25.15, 3.4, 27.1, 4.25, "usb-vias"), (29.95, 7.9, 31.55, 9.1, "serial-vias"),
+    k.taken["F"] += [(24.55, 3.4, 26.5, 4.25, "usb-vias"), (29.95, 7.9, 31.55, 9.1, "serial-vias"),
                      (37.9, 6.6, 41.25, 9.6, "card-fan"),                      # the card lines' fan and vias, west of the P4
                      (31.3, 9.4, 41.25, 13.3, "audio-bus"),                    # the audio bus: out of the P4 and west,
                      (31.3, 13.3, 34.3, 21.8, "audio-bus"),                    # south between the two crystals,
@@ -1577,6 +1681,7 @@ if __name__ == "__main__":
     k.speaker_amp()
     k.converter_3v3()
     k.converter_p4()
+    k.rp_regulator()
     joined, not_joined, inward, links = k.plane_joins()
     contacts = k.contact_joins()
     not_joined = [n for n in not_joined if not (n[1][0].startswith("J1.") and int(n[1][0][3:]) in

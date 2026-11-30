@@ -161,6 +161,9 @@ class Joiner:
                 if net not in self.nets:
                     continue
                 for ex, ey in ((s[0], s[1]), (s[2], s[3])):
+                    for k, z in enumerate(self.bzones):               # a ground track ending in a ground area underneath
+                        if side == "B" and net == "GND" and z[0] <= ex <= z[2] and z[1] <= ey <= z[3]:
+                            union(("seg", side, n), ("bzone", k))
                     for j, q in enumerate(self.pads):
                         if q["net"] == net and side in q["sides"] and q["r"][0] - 0.01 <= ex <= q["r"][2] + 0.01 and q["r"][1] - 0.01 <= ey <= q["r"][3] + 0.01:
                             union(("seg", side, n), ("pad", j))

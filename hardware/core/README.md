@@ -13,9 +13,9 @@ The audio corner is drawn too: headphones, line in, the references, and the spea
 outputs.**
 
 **Supply and ground, 2026-11-29.** The board has 180 supply and ground joins to make. David handed them back to
-the script the same day. 142 are drawn: a short stub and a via to its plane for each small part, 18 of the
-connector's 23 supply and ground contacts, the audio corner and two of the three converters laid out by hand.
-38 are left, each for a
+the script the same day. 153 are drawn: a short stub and a via to its plane for each small part, 18 of the
+connector's 23 supply and ground contacts, the audio corner and all three converters laid out by hand.
+27 are left, each for a
 reason: see "Supply and ground: what is left".
 
 **The lock is off.** The board was locked for routing by hand earlier the same day. David lifted the lock for
@@ -56,8 +56,8 @@ the board. It is not updated by hand routing.
     $KPY hardware/tools/core/mkboard.py
     python3 hardware/tools/core/pinlist.py > hardware/core/PINS.md
 
-KiCad's check on the board (2026-11-29, with the supply and ground joins, the audio corner and two converters): no part
-overlaps another, no clearance errors, no shorts. It lists 73 unconnected items (260 before the joins), two "isolated copper" notes (plane islands that nothing is joined to yet) and silkscreen warnings (part
+KiCad's check on the board (2026-11-30, with the supply and ground joins, the audio corner and the three converters): no part
+overlaps another, no clearance errors, no shorts. It lists 61 unconnected items (260 before the joins), two "isolated copper" notes (plane islands that nothing is joined to yet) and silkscreen warnings (part
 names overlap; they are not laid out yet). No track is on either inner layer.
 
 ## Audio first: what the placement does about noise
@@ -125,40 +125,36 @@ fine-pitch chips (P4: 0.35 mm, RP2350: 0.4 mm, the edge: 0.5 mm) have to be draw
 | **The speaker amp** (`speaker_amp()`) | Laid out by hand. **The codec's two outputs** are shut in on top by the headphone tracks, so each drops through a via just north of the regulator and runs east underneath, below the amp. The amp's four input parts were put by hand: each 100k against the end of its pin, each 100 nF where its line arrives. One line passes between the two pads of the other line's resistor; that is how they change places without a via. **Supply and ground**: one via each under the amp's body beside the pin. **Outputs**: amp, bead, contact, as a close pair underneath; the two contacts on the top face join through one via each. The left headphone line moved 0.2 mm to let the two vias stand below it. The two VREF capacitors now share one ground via |
 | **The 3.3 V converter** (`converter_3v3()`) | Laid out by hand, in a line down the card: 5 V capacitor, chip, coil, two 22 uF output capacitors. The chip was turned a quarter turn so that its switch pin is 0.6 mm from the coil (it faced away, 4.5 mm round). Input capacitor straight into the input pin. Ground from the chip's ground pin under its body to the capacitor's ground end, with a via under the body. Coil to both output capacitors in 0.8 mm copper. Underneath: the feedback divider beside the feedback pin's via, on the far side of the chip from the coil; the output is sensed at the output capacitor by a track of its own; the enable pull-up beside the enable pin's via. Every big capacitor pad has two vias of its own (`joins.py` now sees to that: KiCad's check does not notice a supply that passes through one via) |
 | **The P4's 1.1 V converter** (`converter_p4()`) | Chip, coil and 22 uF in a line under the card's top edge; the switch pin is 0.65 mm from the coil. Input and ground each drop through a via beside the pin to the 10 uF capacitors underneath. Feedback and enable each drop through a via in the 0.67 mm between the pin and the link's first lane. Underneath, the feedback divider was put by hand at the feedback via. Feedback and enable then run down side by side between two capacitors to the P4's own two pins, enable on the left where its pin is, so they do not cross. The output is sensed on the 1.1 V island beside the divider |
+| **The RP2350's own regulator** (`rp_regulator()`) | **Copied from Raspberry Pi's reference board** (RP2350A minimal design, R4, whose KiCad file gives every position; the datasheet, 6.3.8, says to follow it as closely as possible). Five parts were moved to where theirs stand, measured from the chip's middle: the input capacitor straight above the input and power-ground pins; the output capacitor above that; the coil above that, lying across, **its marked end on the left**; the filter resistor and capacitor in a column beside them. The switch track runs up between the two capacitors' pads into the coil. Power ground goes pin, input capacitor, output capacitor, then to the ground layer through two vias side by side and nowhere else. Feedback is taken from the output copper beside the output capacitor. The filter capacitor has a ground via of its own. Layer 2 is cut away under the switch track and the coil's switch pad, as the datasheet asks of a 4-layer board. The 1.1 V leaves through two vias, runs underneath to a via inside the chip's pad rows, and feeds a ring on the top face round the centre pad, which the chip's three 1.1 V pins tap: the same route as theirs. The two USB resistors moved 0.6 mm left to make room; three ground vias the ring displaced became short tracks underneath |
 
 Battery sense and the spare pin swapped places on the RP2350 (GPIO27 is battery sense now, GPIO26 the spare), so
 that their two tracks do not cross. The contacts did not change.
 
 The P4's crystal moved 1 mm to clear the bus's way south; it is 4.5 mm from its pins, as Espressif ask.
 
-The RP2350's regulator parts (coil, three 4.7 uF, 10 uF, 33 ohm) now stand on the top face beside its regulator
-pins, as Raspberry Pi lay them out. That also keeps the lane underneath clear. Their tracks are not drawn.
+The RP2350's regulator is drawn: see the table above.
 
 Left out on purpose, because each needs a person's judgement:
 
 - **The P4's 1.1 V pins (26, 54, 91)** and the joins from pin 76's via and the converter's output to the 1.1 V
   band on layer 3. Pin 91 has no room for a via outside the chip (signals leave there), so feed it underneath
   from pin 76's via.
-- **The RP2350's own regulator** (pins 46 to 50, the 3.3 uH coil and three 4.7 uF). Copy Raspberry Pi's Pico 2
-  layout exactly: input capacitor, coil and output capacitor tight together on the chip's side, no copper under
-  the coil, the feedback taken from the output capacitor.
 - **The contacts.** Every via behind the edge has to squeeze past its neighbours' tracks (the two faces are
   offset by a quarter of a millimetre). KiCad's interactive router does this well; a script did not.
 - **The codec's tracks.** Short and wide apart; quick by hand, and they decide the noise.
 
-### Supply and ground: what is left (38 of 180)
+### Supply and ground: what is left (27 of 180)
 
 | What | Pads | Why it is left |
 |---|---|---|
 | Ground contacts between the audio contacts: 4, 7, 11, 15, 19 | 5 | **Cannot be joined as the card stands.** Each lies between two audio lines, so on top it can only reach ground through a via of its own, and underneath the quiet lines run past half a millimetre apart: no via fits. See "Known open points" |
-| The two regulator pins of the RP2350 (47 and 49) | 2 | Its own regulator is the one converter still to draw |
-| The P4's 1.1 V: pin 91, a capacitor, two resistors | 4 | As before: pin 91 has no room for a via outside the chip |
+| The P4's 1.1 V: pin 91, a capacitor, a resistor | 3 | As before: pin 91 has no room for a via outside the chip |
 | Pads with lanes underneath and no way through: the RP2350 flash's supply pin, the RP2350 crystal's two ground pads with their capacitors, the ground end of the 5 V capacitor at the connector, and one capacitor beside the P4 | 7 | Each needs a longer track round something, drawn deliberately |
 | Three test pads (5 V, the codec's 3.3 V, the P4's 1.1 V) | 3 | No plane of their own net below them. They need tracks |
-| Supplies that have no plane (the RP2350's 1.1 V, both flash supplies, two more) | 19 joins | Real tracks, not vias |
+| Supplies that have no plane (both flash supplies, the P4's second 1.1 V, the RP2350's 1.1 V test pad) | 11 joins | Real tracks, not vias. The RP2350's 1.1 V is drawn; its test pad at the far end is not |
 
-KiCad counts the 38 as joins still to make between pads; the table counts pads, so its numbers do not add up to
-38 exactly.
+KiCad counts the 27 as joins still to make between pads; the table counts pads, so its numbers do not add up to
+27 exactly.
 
 The exact list is printed by `mkboard.py` every time it runs.
 
@@ -207,8 +203,8 @@ What to route, in this order:
 1. ~~Analogue, top face: line in, headphones, the references.~~ Drawn by the script on 2026-11-29 (see Stage 1).
 2. ~~Speaker and amp.~~ Drawn by the script on 2026-11-29 (see Stage 1).
 3. The supply pins and contacts still left (the table "Supply and ground: what is left").
-4. **The P4's crystal** (no vias, nothing beneath; the RP2350's is drawn), and the RP2350's own regulator (short and wide).
-   The 3.3 V converter and the P4's 1.1 V converter are drawn. Ground vias beside the RP2350 crystal's two ground pads.
+4. **The P4's crystal** (no vias, nothing beneath; the RP2350's is drawn), All three converters are
+   drawn. Ground vias beside the RP2350 crystal's two ground pads.
 
 ### Stage 3, autorouter then tidy
 
@@ -327,6 +323,14 @@ The card leaves these to the board it plugs into:
   this size the risk is small. **For the reviewer.**
 - The two VREF capacitors share one ground via, 2.3 mm from the larger one. The amp's input lines underneath
   took the places where each had its own.
+- **Where the RP2350's regulator differs from Raspberry Pi's board**, for the reviewer. (1) KiCad's ordinary 0402
+  footprint has wider pads than theirs, so the switch track between the capacitors' pads is 0.18 mm wide, not
+  0.3 mm, and the capacitors stand up to 0.08 mm from their places. (2) Vias are 0.45 / 0.2 mm, theirs 0.6 / 0.25.
+  (3) The 1.1 V ring inside the pad rows is a 0.3 mm track; theirs is a filled area. (4) The two 1.1 V vias are
+  0.17 mm to the right of theirs. (5) The datasheet also recommends a second 4.7 uF at pin 23; the circuit has
+  100 nF there, as their reference board does. An earlier version of this file said "no copper under the coil":
+  that was wrong. Their rule is no copper on layer 2 under the switch node, and no spare copper on top under
+  the coil.
 - The codec's ADC reference reaches its 10 uF capacitor by a 5 mm track (its 100 nF is at the pin). Short would
   be better; the short way is where the corner's two ground vias stand.
 - The P4's card lines will be about 45 mm on the card, plus the face board's. Espressif ask for 50 mm in all.
