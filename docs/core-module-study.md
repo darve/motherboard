@@ -281,7 +281,7 @@ There is no "unchanged firmware" outcome with two chips. This is the honest list
 | Sound | Removed from this chip. The app runs in its "remote sound" mode (`APP_SOUND_REMOTE`), which exists and was used with the Daisy Pod |
 | Link | `link.c` exists, written for the Daisy Seed: framed messages over a serial pair, with a ready line. It needs pointing at the P4 and its message set extending (levels, waveform pictures and file lists coming back) |
 | Card, codec, PSRAM, I2S | Dropped from this build (`sd_spi.c`, `es8388.c`, `psram.c`, `i2s_*.c`) |
-| Loading the P4 | New: the RP2350 restarts the P4 into its loader and passes a firmware file through. Until that works, load the P4 through its own USB pads |
+| Loading the P4 | New: the RP2350 restarts the P4 into its loader and passes a firmware file through. Until that works, load the P4 through its own USB pads. The plan for this is in [firmware-plan.md](firmware-plan.md) (2026-12-01) |
 
 **P4 side** (does not exist)
 
