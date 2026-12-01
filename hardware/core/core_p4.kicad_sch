@@ -15577,6 +15577,16 @@
 				(justify right)
 			)
 		)
+		(property "LCSC" "C17168"
+			(at 231.14 127.0 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
 		(pin "1"
 			(uuid "5073b663-6de8-5fb6-abdc-4532940ead73")
 		)
@@ -16191,6 +16201,16 @@
 				(justify right)
 			)
 		)
+		(property "LCSC" "C17168"
+			(at 231.14 157.48 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
 		(pin "1"
 			(uuid "78c92085-bb80-573d-9650-992a03b1b48e")
 		)
@@ -16484,6 +16504,16 @@
 			)
 		)
 		(property "Description" ""
+			(at 231.14 172.72 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "LCSC" "C17168"
 			(at 231.14 172.72 90)
 			(hide yes)
 			(effects

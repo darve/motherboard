@@ -331,9 +331,9 @@ Every bought part was looked up in **JLCPCB's parts store**, the one the assembl
 
 | | |
 |---|---|
-| Kinds of bought part on the card | 36 |
-| Listed at JLCPCB | All 36 |
-| In stock that day | 35 |
+| Kinds of bought part on the card | 37 |
+| Listed at JLCPCB | All 37 |
+| In stock (2026-12-01) | 36 |
 | **Not in stock** | **The P4 itself** (ESP32-P4NRW32X, number C54540373): 0 |
 | Lowest stock otherwise | The reset supervisor (APX803): 620. Its maker marks it "not for new designs" |
 
@@ -344,6 +344,9 @@ Every bought part was looked up in **JLCPCB's parts store**, the one the assembl
 - At LCSC three parts showed 0 that day (the P4, the RP2350's coil, the codec's regulator). At JLCPCB only the
   P4 does.
 - Stock is that day's figure and moves.
+- **The 0 ohm resistor (R26, R30, R31) had no shop number**, here or on megacondenser v5. It has one since
+  2026-12-01: C17168, UniRoyal 0402WGF0000TCE, the same maker and kind as the card's other resistors, one of
+  JLCPCB's standard parts. Making the parts list is what showed the gap.
 
 ## Not checked
 

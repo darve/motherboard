@@ -26,8 +26,9 @@ advice, for the reviewer. Put right the same day: the capacitor at the RP2350's 
 under the memory-card lines and under the USB pair, ground round the P4's crystal, a capacitor at the RP2350's
 flash, and a pull-up on the P4's open start-up pin. Every part's height is checked against the room under and
 over the card. A ground fill on the outer faces was tried in a copy and left out. **The script's work on the
-board is finished. Still to do: a person's review. Before any order, look at the parts' stock again
-(`check_stock.py`): the P4 chip had none at JLCPCB on 2026-11-30.**
+board is finished, and draft factory files are made (`fab/`, 2026-12-01). Still to do: a person's review.
+Before any order: the parts' stock again (the P4 chip had none at JLCPCB that day) and JLCPCB's placement
+preview. Nothing is ordered.**
 
 **Supply and ground, 2026-11-29.** The board had 180 supply and ground joins to make. Two went with the two
 supply test pads taken out on 2026-11-30, which leaves 178. David handed them back to
@@ -65,6 +66,8 @@ the board. It is not updated by hand routing.
 | `../tools/core/mksch.py` | **Draws the circuit** as KiCad sheets, straight from `circuit.py`: it adds no connection of its own. With `--check FILE` it compares a netlist KiCad exported from the drawing with `circuit.py`, pin by pin. The writer is adapted from megacondenser's (`hardware/tools/v4/schgen.py`). `pin_names.json` and `sch_symbols.txt` beside it hold the chips' pin names and the few stock symbols the sheets use |
 | `core.kicad_sch`, `core_rp.kicad_sch`, `core_p4.kicad_sch`, `core_audio.kicad_sch`, `core_power.kicad_sch` | **The circuit drawing**: a cover sheet and four sheets. Made by `mksch.py`. Do not edit by hand: change `circuit.py` and run the script |
 | `core_circuit.pdf` | The same drawing as a PDF, five A3 pages, for reading without KiCad |
+| `fab/` | **Draft factory files** (2026-12-01): Gerbers and drill files, zipped; the parts list and the placement list in JLCPCB's form. Its own README says what must be checked before an order. **Not reviewed; nothing ordered or uploaded** |
+| `../tools/core/mkfab.py` | Makes `fab/` again from the board and `circuit.py`. Stops if KiCad's check lists anything |
 | `../tools/core/check_stock.py` | Asks JLCPCB's parts store about every bought part: listed or not, and today's stock. Reads only |
 | `../tools/core/trial_fill.py` | A trial, not part of the build: fills both outer faces of a COPY with ground and measures what the fill reaches. Its result is why the card has no such fill (`CHECKLISTS.md`, cause 4) |
 | `CHECKLISTS.md` | **The makers' checklists, gone through against the card** (2026-11-30): every rule from Raspberry Pi and Espressif, each with what the card does and a measured number. 77 rules now: 56 met, 15 differ (6 causes), 2 not checked, 4 not used. The parts' own datasheets were read for it, and Espressif's drawings looked at: the card's P4 circuit is their reference circuit part for part. Homework for the person's review, not the review |
@@ -326,6 +329,7 @@ Why each thing is where it is:
 - No microphone: the codec's second input pair is open.
 - Two capacitors megacondenser's boards do not have, both added 2026-11-30: C84 (100 nF, 5 V to ground, for
   the memory-card lines) and C85 (a second 100 nF for the RP2350's flash, at the flash).
+- The three 0 ohm resistors have a shop number now (C17168, since 2026-12-01); megacondenser v5 left it open.
 - R59, 10k from the P4's GPIO34 to 3.3 V (added 2026-11-30). megacondenser v5 had the same pull-up on that pin,
   where it also carried the screen's select line. Here the pin carries nothing else.
 - The capacitor at the RP2350's 1.1 V pin 23 (C9) is 4.7 uF, where megacondenser v6 and Raspberry Pi's minimal
@@ -379,8 +383,10 @@ The card leaves these to the board it plugs into:
 5. A person's review, against Raspberry Pi's and Espressif's checklists. The homework is done: `CHECKLISTS.md`
    has every rule, what the card does, and the 15 places where it differs. Six of the first pass's findings were
    put right on 2026-11-30; the rest are left on purpose, each with its reason.
-6. Before any order: the parts' stock again (`check_stock.py`; the P4 chip had none at JLCPCB on 2026-11-30),
-   then the factory files. Nothing is ordered.
+6. ~~Factory files.~~ A draft was made on 2026-12-01 (`fab/`, by `mkfab.py`). Before any order: the review; the
+   parts' stock again (`check_stock.py`: the P4 chip had none at JLCPCB that day); and JLCPCB's placement
+   preview, part by part, for which way round each chip, crystal and regulator sits (`fab/README.md` lists
+   them). Nothing is ordered.
 
 ## Known open points
 
@@ -523,7 +529,7 @@ The card leaves these to the board it plugs into:
 - **Part heights: checked 2026-11-30.** Nothing under the card is over 1.45 mm (two 10 uF capacitors and the
   codec's regulator), against the 1.5 mm limit; on top the tallest is 1.8 mm, against 4.2 mm. The tall parts'
   figures are from their makers' sheets. The table is in `CHECKLISTS.md`, "Part heights".
-- **Parts at JLCPCB, looked up 2026-11-30** (`check_stock.py`; nothing ordered). All 36 kinds of bought part are
-  listed. One had no stock that day: the P4 itself (ESP32-P4NRW32X). The reset supervisor had 620. See
+- **Parts at JLCPCB, looked up 2026-11-30 and 2026-12-01** (`check_stock.py`; nothing ordered). All 37 kinds of
+  bought part are listed. One had no stock that day: the P4 itself (ESP32-P4NRW32X). The reset supervisor had 620. See
   `CHECKLISTS.md`, "At the shop". **For David, before an order.**
 - JLCPCB can only bevel the edge on a panel of 50 x 50 mm or more, at 30 or 45 degrees (the standard says 20).
