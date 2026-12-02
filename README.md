@@ -10,6 +10,7 @@ keys, screen, jacks and sockets.
 | [hardware/core/README.md](hardware/core/README.md) | The board itself: its state, the plan of the card, what is drawn and what is still to route |
 | [hardware/core/PINS.md](hardware/core/PINS.md) | The 67 contacts |
 | [docs/firmware-plan.md](docs/firmware-plan.md) | A plan for the two chips' firmware: one release, and the RP2350 loads the P4 |
+| [docs/core-h7-study.md](docs/core-h7-study.md) | A study for a second card: RP2350 + STM32H7 + 64 MB. Not designed yet |
 
 **State: a design in progress. Nothing has been ordered or built, and no person has reviewed it.**
 
