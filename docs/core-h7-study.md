@@ -2,6 +2,9 @@
 
 Written 2026-12-02. This is a study, not a design. No circuit is drawn and no board exists.
 
+**ON HOLD. David, 2026-12-02, after reading it: "hold fire on the ST board."** The P4 goes on a breadboard
+first, to be measured and played with. Nothing below is being worked on.
+
 David, the same day: "design a similar board that is the RP2350 and STM board instead of the P4. Ideally it
 would also have at least 64 MB of fast RAM... take our time to make something that is likely to work first
 time and be powerful as hell."
@@ -200,7 +203,7 @@ Steps 2 to 6 are script work, as on the P4 card. Step 5 is the big one.
 
 | # | Choice | Suggestion |
 |---|---|---|
-| 1 | Go ahead with this chip and this memory, knowing it matches the P4 and does not beat it, at about $58 a card | Yes, if the wait for the P4 is the trouble. Measure on the Pod first if you can |
+| 1 | Go ahead with this chip and this memory, knowing it matches the P4 and does not beat it, at about $58 a card | **DECIDED by David, 2026-12-02: not now.** On hold while the P4 is tried on a breadboard. (The suggestion had been: yes, if the wait for the P4 is the trouble; measure on the Pod first) |
 | 2 | STM32H743 or STM32H750 on the first cards | H743. The pads take either, so this can wait until an order |
 | 3 | Where it lives | Decided by David, 2026-12-02: "a separate repo, or a branch, whatever works." It goes in this repository: `hardware/core-h7/` and `hardware/tools/core_h7/` |
 
