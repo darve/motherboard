@@ -23,7 +23,7 @@ is not kept in the flash, so loading bad firmware cannot wipe it out.
 
 | # | Rule | Why |
 |---|---|---|
-| 1 | **One home.** One `firmware/` folder: a folder for each chip, and `common/` for what they share. One `make` builds both and runs the tests | Megacondenser does this already (`ui/`, `p4bench/`, `common/`) |
+| 1 | **One home, in this repository** (decided by David, 2026-12-02). One `firmware/` folder: a folder for each chip, and `common/` for what they share. One `make` builds both and runs the tests | Megacondenser's `firmware/` folder is laid out this way already (`ui/`, `p4bench/`, `common/`) |
 | 2 | **One version number for the pair.** Keep the HELLO check in `common/link/link_protocol.h`: each chip says its version at start-up and refuses a partner that does not match. Show a mismatch on the screen | Two chips loaded at different times will get out of step one day. This turns a strange fault into a plain message |
 | 3 | **Pinned tools.** The Pico SDK is pinned already. Pin ESP-IDF to one version too | So a build next year gives the same firmware as a build today |
 | 4 | **Build the P4's firmware for chip revision 3.** The card's chip is the "X" part. Use the settings in `p4bench/sdkconfig.defaults.rev3` | ESP-IDF builds for chips before revision 3 and from revision 3 do not run on each other (`p4bench`'s own notes) |
@@ -120,7 +120,7 @@ This holds as long as rule 8 is kept.
 
 | # | Needs | Do |
 |---|---|---|
-| 1 | Nothing | Settle where the firmware lives (below). Lay out the folders. Give the pair one version number |
+| 1 | Nothing | ~~Settle where the firmware lives~~ (decided: this repository). Bring the code over from megacondenser (below). Lay out the folders. Give the pair one version number |
 | 2 | A P4 development board with the revision 3 chip, and a Pico 2 | Wire three things from the Pico to the board: reset, BOOT and serial port 0. Get step A working. This proves the loading path before any card depends on it |
 | 3 | The same two boards | Step B with Espressif's library |
 | 4 | The card | The same code with the card's pin numbers. The RP2350 side needs a board file for the card (RP2350A, 16 MB flash) |
@@ -131,9 +131,35 @@ This fits step 3 of the study's own order of work ([core-module-study.md](core-m
 
 | # | Choice | Suggestion |
 |---|---|---|
-| 1 | Where the card's firmware lives: megacondenser's `firmware/` folder, or this repository | Megacondenser's. `ui/`, `common/` and `p4bench/` are there already, and the study's section 4 names those files. This repository stays hardware only |
+| 1 | Where the card's firmware lives: megacondenser's `firmware/` folder, or this repository | **DECIDED by David, 2026-12-02: this repository.** (The suggestion had been megacondenser's) |
 | 2 | One release file, or one for each chip | One for each chip while developing. One for a release |
 | 3 | Try the loading path on development boards before a card is ordered | Yes: it is order-of-work step 2, and it costs no card |
+| 4 | How the code already written comes over: copied once, or linked (megacondenser as a git submodule) | Copied once, with a note of the commit it came from. The card's firmware will part ways with megacondenser's boards anyway |
+
+### What choice 1 means
+
+The code written so far is in megacondenser's `firmware/` folder. Nothing has been brought over yet. Read there
+on 2026-12-02 (branch `v4b-unrouted`, last commit `ab77c75` of 2026-11-23):
+
+| Folder there | Size | For the card? (my reading) |
+|---|---|---|
+| `ui/` | 46 files, 253 kB | Yes: the RP2350's firmware |
+| `app/` | 34 files, 613 kB | Yes: the screens. `ui/` builds it |
+| `seq/` | 4 files, 34 kB | Yes: the sequencer. `ui/` builds it |
+| `synth/` | 43 files, 636 kB | Yes: the sound engines, to be moved to the P4 |
+| `common/` | 14 files, 64 kB | Yes: the link's messages and their tests |
+| `p4bench/` | 10 files, 37 kB | Yes: the start of the P4's side |
+| `tools/`, `scripts/` | 3 files, 19 kB | Likely: the media pack tool and the set-up script |
+| `audio/`, `seedsynth/` | 4 files, 21 kB | No: these are for the Daisy Seed |
+
+Three things to know before the code comes over:
+
+- **Two files in megacondenser's `firmware/` folder had changes that were not committed** on 2026-12-02. A copy
+  should come from a commit, so those want committing there first. That is David's to do: megacondenser is
+  read-only to the scripts and to Claude.
+- **The Pico SDK is a git submodule there** (version 2.1.1). This repository needs its own.
+- **The study's section 4 names files by their megacondenser paths** (`firmware/ui/src/`). Those lines stay as
+  they are until the code is here.
 
 ## What is checked and what is not
 
