@@ -134,12 +134,13 @@ This fits step 3 of the study's own order of work ([core-module-study.md](core-m
 | 1 | Where the card's firmware lives: megacondenser's `firmware/` folder, or this repository | **DECIDED by David, 2026-12-02: this repository.** (The suggestion had been megacondenser's) |
 | 2 | One release file, or one for each chip | One for each chip while developing. One for a release |
 | 3 | Try the loading path on development boards before a card is ordered | Yes: it is order-of-work step 2, and it costs no card |
-| 4 | How the code already written comes over: copied once, or linked (megacondenser as a git submodule) | Copied once, with a note of the commit it came from. The card's firmware will part ways with megacondenser's boards anyway |
+| 4 | How the code already written comes over: copied once, or linked (megacondenser as a git submodule) | **DECIDED by David, 2026-12-02: copied once**, from megacondenser's commit `ab77c75`. The card's firmware will part ways with megacondenser's boards anyway |
+| 5 | **This repository is public on GitHub. Megacondenser is private.** Pushing the copied code here would make it public | **Open.** Found on 2026-12-02, after the choices above were made. The copy is not pushed until David says so. The other ways: make this repository private, or keep the firmware in a private repository after all |
 
 ### What choice 1 means
 
-The code written so far is in megacondenser's `firmware/` folder. Nothing has been brought over yet. Read there
-on 2026-12-02 (branch `v4b-unrouted`, last commit `ab77c75` of 2026-11-23):
+The code written so far is in megacondenser's `firmware/` folder. Nothing of it is in this repository on GitHub
+yet (choice 5). Read there on 2026-12-02 (branch `v4b-unrouted`, last commit `ab77c75` of 2026-11-23):
 
 | Folder there | Size | For the card? (my reading) |
 |---|---|---|
@@ -150,13 +151,15 @@ on 2026-12-02 (branch `v4b-unrouted`, last commit `ab77c75` of 2026-11-23):
 | `common/` | 14 files, 64 kB | Yes: the link's messages and their tests |
 | `p4bench/` | 10 files, 37 kB | Yes: the start of the P4's side |
 | `tools/`, `scripts/` | 3 files, 19 kB | Likely: the media pack tool and the set-up script |
+| `lib/fatfs/`, `lib/tjpgd/` | 12 files, 1.7 MB | Yes: the memory card's file system and the picture decoder. `ui/` and the tests build them. (This row was missing at first) |
 | `audio/`, `seedsynth/` | 4 files, 21 kB | No: these are for the Daisy Seed |
 
 Three things to know before the code comes over:
 
-- **Two files in megacondenser's `firmware/` folder had changes that were not committed** on 2026-12-02. A copy
-  should come from a commit, so those want committing there first. That is David's to do: megacondenser is
-  read-only to the scripts and to Claude.
+- **Nothing of David's in megacondenser's `firmware/` folder is uncommitted.** Git showed two folders there as
+  changed on 2026-12-02: its two libraries, `lib/pico-sdk` and `lib/libDaisy`. Looked at again the same day,
+  only the files' permissions differ, and not one line of text. So a copy from commit `ab77c75` leaves nothing
+  out. (This note first said "two files had changes that were not committed". That was read wrongly.)
 - **The Pico SDK is a git submodule there** (version 2.1.1). This repository needs its own.
 - **The study's section 4 names files by their megacondenser paths** (`firmware/ui/src/`). Those lines stay as
   they are until the code is here.
