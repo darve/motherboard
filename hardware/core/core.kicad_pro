@@ -731,8 +731,8 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "megacondenser_v6.kicad_sch",
-        "name": "megacondenser_v6",
+        "filename": "core.kicad_sch",
+        "name": "core",
         "uuid": "c20fbeb7-81f4-5b35-ba34-584ea33bd367"
       }
     ],
